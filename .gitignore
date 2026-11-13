@@ -10,11 +10,10 @@ out/
 *.a
 *.out
 
-# CMake artifacts
+# CMake artifacts (build/ ya ignora sus archivos internos)
 CMakeCache.txt
 CMakeFiles/
 cmake_install.cmake
-Makefile
 
 # IDEs and editors
 .vscode/
