@@ -3,38 +3,254 @@ in vec3 FragPos;
 in vec3 Normal;
 in vec2 TexCoords;
 in vec3 VertexColor;
+in vec4 FragPosLightSpace;
 
 out vec4 FragColor;
 
+struct DirectionalLight
+{
+    vec3 direction;
+    vec3 color;
+    float ambientIntensity;
+    float diffuseIntensity;
+    float specularIntensity;
+    bool enabled;
+};
+
+struct PointLight
+{
+    vec3 position;
+    vec3 color;
+    float constant;
+    float linear;
+    float quadratic;
+    float ambientIntensity;
+    float diffuseIntensity;
+    float specularIntensity;
+    bool enabled;
+};
+
+struct SpotLight
+{
+    vec3 position;
+    vec3 direction;
+    vec3 color;
+    float cutOff;
+    float outerCutOff;
+    float constant;
+    float linear;
+    float quadratic;
+    float ambientIntensity;
+    float diffuseIntensity;
+    float specularIntensity;
+    bool enabled;
+};
+
+struct Material
+{
+    vec3 ambient;
+    vec3 diffuse;
+    vec3 specular;
+    float shininess;
+};
+
+uniform DirectionalLight dirLight;
+uniform PointLight pointLight;
+uniform SpotLight spotLight;
+uniform Material material;
+
 uniform sampler2D texture_diffuse1;
+uniform sampler2D texture_specular1;
+uniform sampler2D shadowMap;
+
 uniform bool hasTexture;
+uniform bool hasSpecularMap;
 uniform bool isSelected;
 uniform vec3 tintColor;
+uniform vec3 viewPos;
+
+// 0 = Phong, 1 = Blinn-Phong
+uniform int u_LightingModel;
+
+// Sombras
+uniform bool u_ShadowsEnabled;
+uniform float u_ShadowBias;
+
+// Iluminación dinámica de emergencia
+uniform bool u_EmergencyActive;
+uniform vec3 u_EmergencyColor;
+uniform float u_EmergencyStrobeFreq;
+uniform float u_EmergencyIntensity;
+uniform float u_Time;
+
+// Función para calcular sombras con PCF (Percentage Closer Filtering)
+float CalcShadow(vec4 fragPosLightSpace, vec3 normal, vec3 lightDir)
+{
+    if (!u_ShadowsEnabled) return 0.0;
+
+    // Transformación a coordenadas normalizadas del dispositivo (NDC) [-1, 1]
+    vec3 projCoords = fragPosLightSpace.xyz / fragPosLightSpace.w;
+    // Transformar a rango de textura de profundidad [0, 1]
+    projCoords = projCoords * 0.5 + 0.5;
+
+    // Si el fragmento se sale del frustum de la luz, no proyectar sombra
+    if (projCoords.z > 1.0) return 0.0;
+
+    // Sesgo adaptativo según ángulo del rayo incidente para prevenir shadow acne
+    float bias = max(u_ShadowBias * (1.0 - dot(normal, lightDir)), u_ShadowBias * 0.15);
+
+    // Suavizado PCF (filtro kernel 3x3)
+    float shadow = 0.0;
+    vec2 texelSize = 1.0 / textureSize(shadowMap, 0);
+    for (int x = -1; x <= 1; ++x)
+    {
+        for (int y = -1; y <= 1; ++y)
+        {
+            float pcfDepth = texture(shadowMap, projCoords.xy + vec2(x, y) * texelSize).r;
+            shadow += (projCoords.z - bias > pcfDepth) ? 1.0 : 0.0;
+        }
+    }
+    shadow /= 9.0;
+    return shadow;
+}
+
+// Cálculo del factor especular (Phong vs Blinn-Phong)
+float CalcSpecularFactor(vec3 lightDir, vec3 normal, vec3 viewDir, float shininess)
+{
+    if (u_LightingModel == 1)
+    {
+        // BLINN-PHONG: Vector a medio camino (Halfway Vector)
+        // H = normalize(L + V)
+        // I_spec = (N · H)^shininess
+        vec3 halfwayDir = normalize(lightDir + viewDir);
+        return pow(max(dot(normal, halfwayDir), 0.0), shininess * 2.0);
+    }
+    else
+    {
+        // PHONG: Vector reflejado
+        // R = reflect(-L, N)
+        // I_spec = (R · V)^shininess
+        vec3 reflectDir = reflect(-lightDir, normal);
+        return pow(max(dot(viewDir, reflectDir), 0.0), shininess);
+    }
+}
+
+// Luz Direccional
+vec3 CalcDirLight(DirectionalLight light, vec3 normal, vec3 viewDir, float shadow, vec3 diffColor, vec3 specColor)
+{
+    if (!light.enabled) return vec3(0.0);
+
+    vec3 lightDir = normalize(-light.direction);
+
+    // Ambiental
+    vec3 ambient = light.ambientIntensity * light.color * diffColor * material.ambient;
+
+    // Difusa (Lambertian)
+    float diff = max(dot(normal, lightDir), 0.0);
+    vec3 diffuse = light.diffuseIntensity * diff * light.color * diffColor * material.diffuse;
+
+    // Especular
+    float spec = CalcSpecularFactor(lightDir, normal, viewDir, material.shininess);
+    vec3 specular = light.specularIntensity * spec * light.color * specColor * material.specular;
+
+    return ambient + (1.0 - shadow) * (diffuse + specular);
+}
+
+// Luz Puntual (Atenuación cuadrática)
+vec3 CalcPointLight(PointLight light, vec3 normal, vec3 fragPos, vec3 viewDir, vec3 diffColor, vec3 specColor)
+{
+    if (!light.enabled) return vec3(0.0);
+
+    vec3 lightDir = normalize(light.position - fragPos);
+    float distance = length(light.position - fragPos);
+    float attenuation = 1.0 / (light.constant + light.linear * distance + light.quadratic * (distance * distance));
+
+    // Ambiental
+    vec3 ambient = light.ambientIntensity * light.color * diffColor * material.ambient;
+
+    // Difusa
+    float diff = max(dot(normal, lightDir), 0.0);
+    vec3 diffuse = light.diffuseIntensity * diff * light.color * diffColor * material.diffuse;
+
+    // Especular
+    float spec = CalcSpecularFactor(lightDir, normal, viewDir, material.shininess);
+    vec3 specular = light.specularIntensity * spec * light.color * specColor * material.specular;
+
+    return (ambient + diffuse + specular) * attenuation;
+}
+
+// Luz Focal (Spotlight con cono suave)
+vec3 CalcSpotLight(SpotLight light, vec3 normal, vec3 fragPos, vec3 viewDir, vec3 diffColor, vec3 specColor)
+{
+    if (!light.enabled) return vec3(0.0);
+
+    vec3 lightDir = normalize(light.position - fragPos);
+    float distance = length(light.position - fragPos);
+    float attenuation = 1.0 / (light.constant + light.linear * distance + light.quadratic * (distance * distance));
+
+    // Intensidad angular del cono
+    float theta = dot(lightDir, normalize(-light.direction));
+    float epsilon = cos(radians(light.cutOff)) - cos(radians(light.outerCutOff));
+    float intensity = clamp((theta - cos(radians(light.outerCutOff))) / epsilon, 0.0, 1.0);
+
+    // Ambiental
+    vec3 ambient = light.ambientIntensity * light.color * diffColor * material.ambient;
+
+    // Difusa
+    float diff = max(dot(normal, lightDir), 0.0);
+    vec3 diffuse = light.diffuseIntensity * diff * light.color * diffColor * material.diffuse;
+
+    // Especular
+    float spec = CalcSpecularFactor(lightDir, normal, viewDir, material.shininess);
+    vec3 specular = light.specularIntensity * spec * light.color * specColor * material.specular;
+
+    return (ambient + diffuse + specular) * attenuation * intensity;
+}
 
 void main()
 {
-    // Vector de luz direccional clave para apreciar volumen 3D
-    vec3 lightDir = normalize(vec3(0.4, 0.9, 0.6));
     vec3 norm = normalize(Normal);
+    vec3 viewDir = normalize(viewPos - FragPos);
 
-    // Componente ambiental y difusa básica
-    float ambient = 0.40;
-    float diff = max(dot(norm, lightDir), 0.0) * 0.60;
-    float lighting = ambient + diff;
-
-    vec3 baseColor = VertexColor;
+    // Muestreo o cálculo del color difuso
+    vec3 diffColor = VertexColor;
     if (hasTexture)
     {
-        baseColor = texture(texture_diffuse1, TexCoords).rgb;
+        diffColor = texture(texture_diffuse1, TexCoords).rgb;
     }
-    baseColor *= tintColor;
+    diffColor *= tintColor;
 
-    vec3 result = baseColor * lighting;
+    // Muestreo o estimación del color especular
+    vec3 specColor = vec3(1.0);
+    if (hasSpecularMap)
+    {
+        specColor = texture(texture_specular1, TexCoords).rgb;
+    }
 
-    // Resaltado visual si el objeto está seleccionado mediante Ray Casting
+    // Cálculo de sombra direccional
+    vec3 dirLightDir = normalize(-dirLight.direction);
+    float shadow = CalcShadow(FragPosLightSpace, norm, dirLightDir);
+
+    // Acumulación de iluminación
+    vec3 result = vec3(0.0);
+    result += CalcDirLight(dirLight, norm, viewDir, shadow, diffColor, specColor);
+    result += CalcPointLight(pointLight, norm, FragPos, viewDir, diffColor, specColor);
+    result += CalcSpotLight(spotLight, norm, FragPos, viewDir, diffColor, specColor);
+
+    // Iluminación dinámica de emergencia (estroboscópica / alarma)
+    if (u_EmergencyActive)
+    {
+        float strobe = 0.5 + 0.5 * sin(u_Time * u_EmergencyStrobeFreq * 6.2831853);
+        // Luz de alarma difusa y ambiental tintada
+        vec3 emergLight = u_EmergencyColor * strobe * u_EmergencyIntensity;
+        float diffEmerg = max(dot(norm, vec3(0.0, 1.0, 0.0)), 0.2);
+        result += emergLight * diffColor * diffEmerg * 0.85;
+    }
+
+    // Resaltado visual interactivo si está seleccionada
     if (isSelected)
     {
-        result = mix(result, vec3(1.0, 0.85, 0.25), 0.40) + vec3(0.12, 0.10, 0.02);
+        result = mix(result, vec3(1.0, 0.85, 0.25), 0.35) + vec3(0.15, 0.12, 0.03);
     }
 
     FragColor = vec4(result, 1.0);

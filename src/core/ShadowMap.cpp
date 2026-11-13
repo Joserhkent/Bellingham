@@ -1,0 +1,152 @@
+#include "ShadowMap.h"
+#include <iostream>
+
+ShadowMap::ShadowMap(unsigned int width, unsigned int height)
+    : width(width), height(height), depthMapFBO(0), depthMapTexture(0), isInitialized(false)
+{
+}
+
+ShadowMap::~ShadowMap()
+{
+    cleanUp();
+}
+
+ShadowMap::ShadowMap(ShadowMap&& other) noexcept
+    : bias(other.bias),
+      enabled(other.enabled),
+      width(other.width),
+      height(other.height),
+      depthMapFBO(other.depthMapFBO),
+      depthMapTexture(other.depthMapTexture),
+      isInitialized(other.isInitialized)
+{
+    other.depthMapFBO = 0;
+    other.depthMapTexture = 0;
+    other.isInitialized = false;
+}
+
+ShadowMap& ShadowMap::operator=(ShadowMap&& other) noexcept
+{
+    if (this != &other)
+    {
+        cleanUp();
+        depthMapFBO = other.depthMapFBO;
+        depthMapTexture = other.depthMapTexture;
+        width = other.width;
+        height = other.height;
+        isInitialized = other.isInitialized;
+        bias = other.bias;
+        enabled = other.enabled;
+
+        other.depthMapFBO = 0;
+        other.depthMapTexture = 0;
+        other.isInitialized = false;
+    }
+    return *this;
+}
+
+bool ShadowMap::init()
+{
+    if (isInitialized)
+    {
+        return true;
+    }
+
+    // 1. Generar Framebuffer Object (FBO) para mapa de profundidad
+    glGenFramebuffers(1, &depthMapFBO);
+
+    // 2. Generar textura de profundidad 2D
+    glGenTextures(1, &depthMapTexture);
+    glBindTexture(GL_TEXTURE_2D, depthMapTexture);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT,
+                 width, height, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+    // Para evitar sombras fuera del frustum de la luz, usamos GL_CLAMP_TO_BORDER con valor 1.0 (profundidad máxima)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
+    float borderColor[] = { 1.0f, 1.0f, 1.0f, 1.0f };
+    glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, borderColor);
+
+    // 3. Asociar textura de profundidad al FBO
+    glBindFramebuffer(GL_FRAMEBUFFER, depthMapFBO);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depthMapTexture, 0);
+
+    // Indicamos a OpenGL que no vamos a renderizar ningún búfer de color
+    glDrawBuffer(GL_NONE);
+    glReadBuffer(GL_NONE);
+
+    GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+    if (status != GL_FRAMEBUFFER_COMPLETE)
+    {
+        std::cerr << "[ShadowMap ERROR] El framebuffer de sombras no está completo! Estado: " << status << "\n";
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        return false;
+    }
+
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    isInitialized = true;
+    std::cout << "[ShadowMap INFO] Framebuffer de sombras inicializado exitosamente (" << width << "x" << height << ")\n";
+    return true;
+}
+
+void ShadowMap::cleanUp()
+{
+    if (depthMapFBO != 0)
+    {
+        glDeleteFramebuffers(1, &depthMapFBO);
+        depthMapFBO = 0;
+    }
+    if (depthMapTexture != 0)
+    {
+        glDeleteTextures(1, &depthMapTexture);
+        depthMapTexture = 0;
+    }
+    isInitialized = false;
+}
+
+void ShadowMap::bindForWriting()
+{
+    glViewport(0, 0, width, height);
+    glBindFramebuffer(GL_FRAMEBUFFER, depthMapFBO);
+    glClear(GL_DEPTH_BUFFER_BIT);
+}
+
+void ShadowMap::unbindWriting(int screenWidth, int screenHeight)
+{
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glViewport(0, 0, screenWidth, screenHeight);
+}
+
+void ShadowMap::bindForReading(GLenum textureUnit)
+{
+    glActiveTexture(textureUnit);
+    glBindTexture(GL_TEXTURE_2D, depthMapTexture);
+}
+
+glm::mat4 ShadowMap::computeLightSpaceMatrix(const glm::vec3& lightDir,
+                                             const glm::vec3& target,
+                                             float orthoSize,
+                                             float nearPlane,
+                                             float farPlane) const
+{
+    glm::vec3 normDir = glm::normalize(lightDir);
+    // Posición virtual de la luz direccional alejada en la dirección opuesta al rayo de luz
+    glm::vec3 lightPos = target - normDir * 20.0f;
+
+    // Matriz de vista desde la luz
+    glm::vec3 up = glm::vec3(0.0f, 1.0f, 0.0f);
+    // Si la dirección de la luz es casi paralela a up, usar z como up para evitar singularidad
+    if (std::abs(glm::dot(normDir, up)) > 0.95f)
+    {
+        up = glm::vec3(0.0f, 0.0f, 1.0f);
+    }
+    glm::mat4 lightView = glm::lookAt(lightPos, target, up);
+
+    // Matriz de proyección ortográfica para luz direccional
+    glm::mat4 lightProjection = glm::ortho(-orthoSize, orthoSize, -orthoSize, orthoSize, nearPlane, farPlane);
+
+    return lightProjection * lightView;
+}

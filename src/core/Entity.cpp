@@ -85,6 +85,30 @@ void Entity::draw(const Shader& shader) const
     shader.setBool("isSelected", isSelected);
     shader.setVec3("tintColor", tintColor);
 
+    shader.setVec3("material.ambient", material.ambient);
+    shader.setVec3("material.diffuse", material.diffuse);
+    shader.setVec3("material.specular", material.specular);
+    shader.setFloat("material.shininess", material.shininess);
+
+    if (material.hasDiffuseMap)
+    {
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, material.diffuseMap);
+        shader.setInt("texture_diffuse1", 0);
+        shader.setBool("hasTexture", true);
+    }
+    if (material.hasSpecularMap)
+    {
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, material.specularMap);
+        shader.setInt("texture_specular1", 1);
+        shader.setBool("hasSpecularMap", true);
+    }
+    else
+    {
+        shader.setBool("hasSpecularMap", false);
+    }
+
     if (model)
     {
         model->draw(shader);

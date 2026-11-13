@@ -10,6 +10,7 @@
 #include "Shader.h"
 #include "Model.h"
 #include "CubeMesh.h"
+#include "Material.h"
 
 class Entity
 {
@@ -18,6 +19,7 @@ public:
     std::string name;
     Transform transform;
     Transform initialTransform;
+    Material material;
 
     Model* model;
     CubeMesh* cubeMesh;

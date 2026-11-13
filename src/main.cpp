@@ -15,6 +15,10 @@
 #include "core/Entity.h"
 #include "core/Ray.h"
 #include "core/AABBRenderer.h"
+#include "core/Light.h"
+#include "core/Material.h"
+#include "core/ShadowMap.h"
+#include "core/TextureGenerator.h"
 #include "ui/Inspector.h"
 
 // Dimensiones iniciales de la ventana
@@ -23,6 +27,13 @@ const unsigned int SCR_HEIGHT = 720;
 
 // Estado global de la cámara
 Camera camera(glm::vec3(0.0f, 6.0f, 15.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, -20.0f);
+
+// Estado del Sistema de Iluminación y Sombras (Etapa 5)
+LightingModel lightingModel = LightingModel::BLINN_PHONG;
+DirectionalLight dirLight;
+PointLight pointLight;
+SpotLight spotLight;
+EmergencyLighting emergency;
 
 // Control de entrada del ratón
 float lastX = SCR_WIDTH / 2.0f;
@@ -166,9 +177,25 @@ int main()
         inspector.init(window);
 
         // Compilar shaders del motor
-        Shader basicShader("shaders/basic.vert", "shaders/basic.frag");
         Shader modelShader("shaders/model.vert", "shaders/model.frag");
         Shader lineShader("shaders/line.vert", "shaders/line.frag");
+        Shader shadowDepthShader("shaders/shadow_depth.vert", "shaders/shadow_depth.frag");
+
+        // Inicializar Framebuffer para Shadow Mapping (2048x2048)
+        ShadowMap shadowMap(2048, 2048);
+        if (!shadowMap.init())
+        {
+            std::cerr << "[ShadowMap WARN] No se pudo inicializar el mapa de sombras. Continuando sin sombras.\n";
+        }
+
+        // Generar texturas de apoyo procedimentales (difusas, franjas de peligro y especulares)
+        unsigned int floorTex = TextureGenerator::createCheckerboard(512, 512, 32,
+                                                                     glm::vec3(0.82f, 0.83f, 0.86f),
+                                                                     glm::vec3(0.68f, 0.69f, 0.72f));
+        unsigned int hazardTex = TextureGenerator::createHazardStripes(512, 512, 40,
+                                                                       glm::vec3(0.95f, 0.75f, 0.05f),
+                                                                       glm::vec3(0.12f, 0.12f, 0.12f));
+        unsigned int specGridTex = TextureGenerator::createSpecularGrid(512, 512, 32);
 
         // Cargar modelos 3D y geometrías
         CubeMesh cubeMesh;
@@ -186,17 +213,36 @@ int main()
         Transform buildingTransform(glm::vec3(0.0f, 0.0f, 0.0f));
         buildingEntity.setInitialTransform(buildingTransform);
         buildingEntity.tintColor = glm::vec3(0.92f, 0.94f, 0.98f);
+        buildingEntity.material.ambient = glm::vec3(0.20f);
+        buildingEntity.material.diffuse = glm::vec3(0.85f);
+        buildingEntity.material.specular = glm::vec3(0.35f);
+        buildingEntity.material.shininess = 32.0f;
         entities.push_back(&buildingEntity);
 
         Entity obstacleEntity(1, "Obstaculo 1 (Caja de Emergencia)", &obstacleModel);
         Transform obstacleTransform(glm::vec3(-1.0f, 0.0f, 3.5f));
         obstacleEntity.setInitialTransform(obstacleTransform);
         obstacleEntity.tintColor = glm::vec3(0.95f, 0.50f, 0.20f);
+        obstacleEntity.material.ambient = glm::vec3(0.25f);
+        obstacleEntity.material.diffuse = glm::vec3(0.90f);
+        obstacleEntity.material.specular = glm::vec3(0.60f);
+        obstacleEntity.material.shininess = 64.0f;
+        obstacleEntity.material.diffuseMap = hazardTex;
+        obstacleEntity.material.hasDiffuseMap = true;
         entities.push_back(&obstacleEntity);
 
         Entity calibrationCube(2, "Cubo de Calibración 3D", &cubeMesh, cubeAABB);
         Transform cubeTransformObj(glm::vec3(6.5f, 1.0f, -1.0f), glm::vec3(15.0f, 25.0f, 0.0f), glm::vec3(1.4f));
         calibrationCube.setInitialTransform(cubeTransformObj);
+        calibrationCube.tintColor = glm::vec3(1.0f);
+        calibrationCube.material.ambient = glm::vec3(0.30f);
+        calibrationCube.material.diffuse = glm::vec3(0.80f);
+        calibrationCube.material.specular = glm::vec3(1.0f);
+        calibrationCube.material.shininess = 128.0f;
+        calibrationCube.material.diffuseMap = floorTex;
+        calibrationCube.material.hasDiffuseMap = true;
+        calibrationCube.material.specularMap = specGridTex;
+        calibrationCube.material.hasSpecularMap = true;
         entities.push_back(&calibrationCube);
 
         g_Entities = entities;
@@ -237,24 +283,107 @@ int main()
             glm::mat4 view = camera.getViewMatrix();
             glm::mat4 projection = camera.getProjectionMatrix(aspectRatio);
 
-            // Renderizado 3D
+            // Matriz en espacio de luz para cálculo de sombras
+            glm::mat4 lightSpaceMatrix = shadowMap.computeLightSpaceMatrix(dirLight.direction, glm::vec3(0.0f, 0.0f, 0.0f), 18.0f);
+
+            // =====================================================================
+            // PASE 1: RENDERIZADO DEL MAPA DE PROFUNDIDAD PARA SOMBRAS DINÁMICAS
+            // =====================================================================
+            if (shadowMap.enabled)
+            {
+                shadowMap.bindForWriting();
+                shadowDepthShader.use();
+                shadowDepthShader.setMat4("lightSpaceMatrix", lightSpaceMatrix);
+
+                for (auto* entity : entities)
+                {
+                    if (entity)
+                    {
+                        shadowDepthShader.setMat4("model", entity->transform.getModelMatrix());
+                        if (entity->model)
+                        {
+                            entity->model->draw(shadowDepthShader);
+                        }
+                        else if (entity->cubeMesh)
+                        {
+                            entity->cubeMesh->draw();
+                        }
+                    }
+                }
+
+                shadowMap.unbindWriting(display_w, display_h);
+            }
+
+            // =====================================================================
+            // PASE 2: RENDERIZADO PRINCIPAL CON ILUMINACIÓN Y MATERIALES
+            // =====================================================================
             glViewport(0, 0, display_w, display_h);
             glClearColor(0.08f, 0.10f, 0.14f, 1.0f); // Azul grisáceo profundo
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-            // 1. Renderizar modelos 3D con modelShader
             modelShader.use();
             modelShader.setMat4("view", view);
             modelShader.setMat4("projection", projection);
+            modelShader.setVec3("viewPos", camera.Position);
+            modelShader.setMat4("lightSpaceMatrix", lightSpaceMatrix);
 
-            buildingEntity.draw(modelShader);
-            obstacleEntity.draw(modelShader);
+            // Parámetros de modelo de iluminación
+            modelShader.setInt("u_LightingModel", (lightingModel == LightingModel::PHONG) ? 0 : 1);
+            modelShader.setBool("u_ShadowsEnabled", shadowMap.enabled);
+            modelShader.setFloat("u_ShadowBias", shadowMap.bias);
 
-            // 2. Renderizar cubo de prueba con basicShader
-            basicShader.use();
-            basicShader.setMat4("view", view);
-            basicShader.setMat4("projection", projection);
-            calibrationCube.draw(basicShader);
+            // Parámetros de emergencia dinámica
+            modelShader.setBool("u_EmergencyActive", emergency.active);
+            modelShader.setVec3("u_EmergencyColor", emergency.color);
+            modelShader.setFloat("u_EmergencyStrobeFreq", emergency.strobeFrequency);
+            modelShader.setFloat("u_EmergencyIntensity", emergency.intensity);
+            modelShader.setFloat("u_Time", currentFrame);
+
+            // Uniforms de Luz Direccional
+            modelShader.setVec3("dirLight.direction", dirLight.direction);
+            modelShader.setVec3("dirLight.color", dirLight.color);
+            modelShader.setFloat("dirLight.ambientIntensity", dirLight.ambientIntensity);
+            modelShader.setFloat("dirLight.diffuseIntensity", dirLight.diffuseIntensity);
+            modelShader.setFloat("dirLight.specularIntensity", dirLight.specularIntensity);
+            modelShader.setBool("dirLight.enabled", dirLight.enabled);
+
+            // Uniforms de Luz Puntual
+            modelShader.setVec3("pointLight.position", pointLight.position);
+            modelShader.setVec3("pointLight.color", pointLight.color);
+            modelShader.setFloat("pointLight.constant", pointLight.constant);
+            modelShader.setFloat("pointLight.linear", pointLight.linear);
+            modelShader.setFloat("pointLight.quadratic", pointLight.quadratic);
+            modelShader.setFloat("pointLight.ambientIntensity", pointLight.ambientIntensity);
+            modelShader.setFloat("pointLight.diffuseIntensity", pointLight.diffuseIntensity);
+            modelShader.setFloat("pointLight.specularIntensity", pointLight.specularIntensity);
+            modelShader.setBool("pointLight.enabled", pointLight.enabled);
+
+            // Uniforms de Luz Focal (Spotlight)
+            modelShader.setVec3("spotLight.position", spotLight.position);
+            modelShader.setVec3("spotLight.direction", spotLight.direction);
+            modelShader.setVec3("spotLight.color", spotLight.color);
+            modelShader.setFloat("spotLight.cutOff", spotLight.cutOff);
+            modelShader.setFloat("spotLight.outerCutOff", spotLight.outerCutOff);
+            modelShader.setFloat("spotLight.constant", spotLight.constant);
+            modelShader.setFloat("spotLight.linear", spotLight.linear);
+            modelShader.setFloat("spotLight.quadratic", spotLight.quadratic);
+            modelShader.setFloat("spotLight.ambientIntensity", spotLight.ambientIntensity);
+            modelShader.setFloat("spotLight.diffuseIntensity", spotLight.diffuseIntensity);
+            modelShader.setFloat("spotLight.specularIntensity", spotLight.specularIntensity);
+            modelShader.setBool("spotLight.enabled", spotLight.enabled);
+
+            // Vincular textura del mapa de sombras en GL_TEXTURE2
+            shadowMap.bindForReading(GL_TEXTURE2);
+            modelShader.setInt("shadowMap", 2);
+
+            // Renderizar todas las entidades con el pipeline de iluminación completo
+            for (auto* entity : entities)
+            {
+                if (entity)
+                {
+                    entity->draw(modelShader);
+                }
+            }
 
             // 3. Renderizar Cajas Delimitadoras (AABB) si están activas
             if (showAABB)
@@ -276,11 +405,18 @@ int main()
             inspector.render(entities, selectedEntityIndex, camera, view, projection,
                              win_w, win_h, currentMouseX, currentMouseY,
                              lastRay, lastRayHit, lastHitDistance, lastHitPoint,
-                             autoRotate, autoRotateSpeed, showAABB, cursorCaptured);
+                             autoRotate, autoRotateSpeed, showAABB, cursorCaptured,
+                             lightingModel, dirLight, pointLight, spotLight, shadowMap, emergency);
             inspector.endFrame();
 
             glfwSwapBuffers(window);
         }
+
+        // Liberar texturas procedimentales y mapa de sombras
+        glDeleteTextures(1, &floorTex);
+        glDeleteTextures(1, &hazardTex);
+        glDeleteTextures(1, &specGridTex);
+        shadowMap.cleanUp();
 
         // Limpiar contenedor global para evitar punteros colgantes al salir del bloque
         g_Entities.clear();
@@ -439,6 +575,22 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
         }
         autoRotate = false;
         camera.reset();
+    }
+
+    // M: Alternar entre modelo Phong y Blinn-Phong
+    if (key == GLFW_KEY_M)
+    {
+        lightingModel = (lightingModel == LightingModel::PHONG) ? LightingModel::BLINN_PHONG : LightingModel::PHONG;
+        std::cout << "[Iluminacion] Modelo conmutado a: "
+                  << ((lightingModel == LightingModel::PHONG) ? "PHONG" : "BLINN-PHONG") << std::endl;
+    }
+
+    // F: Alternar luces de emergencia
+    if (key == GLFW_KEY_F)
+    {
+        emergency.active = !emergency.active;
+        std::cout << "[Emergencia] Sistema de alerta estroboscopica: "
+                  << (emergency.active ? "ACTIVADO" : "DESACTIVADO") << std::endl;
     }
 }
 

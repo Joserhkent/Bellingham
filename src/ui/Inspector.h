@@ -6,6 +6,9 @@
 #include "../core/Camera.h"
 #include "../core/Entity.h"
 #include "../core/Ray.h"
+#include "../core/Light.h"
+#include "../core/Material.h"
+#include "../core/ShadowMap.h"
 
 struct GLFWwindow;
 
@@ -33,7 +36,13 @@ public:
                 bool& autoRotate,
                 float& autoRotateSpeed,
                 bool& showAABB,
-                bool cursorCaptured);
+                bool cursorCaptured,
+                LightingModel& lightingModel,
+                DirectionalLight& dirLight,
+                PointLight& pointLight,
+                SpotLight& spotLight,
+                ShadowMap& shadowMap,
+                EmergencyLighting& emergency);
     void endFrame();
     void shutdown();
 

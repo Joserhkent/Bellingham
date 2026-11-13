@@ -98,7 +98,13 @@ void Inspector::render(std::vector<Entity*>& entities,
                        bool& autoRotate,
                        float& autoRotateSpeed,
                        bool& showAABB,
-                       bool cursorCaptured)
+                       bool cursorCaptured,
+                       LightingModel& lightingModel,
+                       DirectionalLight& dirLight,
+                       PointLight& pointLight,
+                       SpotLight& spotLight,
+                       ShadowMap& shadowMap,
+                       EmergencyLighting& emergency)
 {
     ImGui::SetNextWindowPos(ImVec2(10, 10), ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowSize(ImVec2(520, 750), ImGuiCond_FirstUseEver);
@@ -237,10 +243,127 @@ void Inspector::render(std::vector<Entity*>& entities,
                     selected->resetTransform();
                     autoRotate = false;
                 }
+
+                // Propiedades de Material del Objeto Seleccionado
+                if (ImGui::TreeNode("Propiedades del Material"))
+                {
+                    ImGui::ColorEdit3("Ambiental", &selected->material.ambient.r);
+                    ImGui::ColorEdit3("Difuso", &selected->material.diffuse.r);
+                    ImGui::ColorEdit3("Especular", &selected->material.specular.r);
+                    ImGui::SliderFloat("Brillo (Shininess)", &selected->material.shininess, 1.0f, 256.0f, "%.1f");
+                    ImGui::TreePop();
+                }
             }
         }
 
-        // 4. Cámara y Proyecciones
+        // =========================================================================
+        // 4. SISTEMA DE ILUMINACIÓN, SOMBRAS Y MATERIALES (ETAPA 5)
+        // =========================================================================
+        ImGui::Spacing();
+        ImGui::SeparatorText("Iluminación y Sombras (Etapa 5)");
+
+        // Selector de Modelo de Iluminación
+        int currentModel = (lightingModel == LightingModel::PHONG) ? 0 : 1;
+        ImGui::Text("Modelo de Iluminación:");
+        if (ImGui::RadioButton("Phong", &currentModel, 0))
+        {
+            lightingModel = LightingModel::PHONG;
+        }
+        ImGui::SameLine();
+        if (ImGui::RadioButton("Blinn-Phong", &currentModel, 1))
+        {
+            lightingModel = LightingModel::BLINN_PHONG;
+        }
+
+        if (lightingModel == LightingModel::PHONG)
+        {
+            ImGui::TextColored(ImVec4(0.4f, 0.8f, 1.0f, 1.0f), "Phong: R = reflect(-L, N) | I_spec = (R · V)^shininess");
+        }
+        else
+        {
+            ImGui::TextColored(ImVec4(0.4f, 1.0f, 0.6f, 1.0f), "Blinn-Phong: H = (L + V) / ||L + V|| | I_spec = (N · H)^(2*shininess)");
+        }
+
+        // Luz Direccional (Sol / Global)
+        if (ImGui::TreeNode("Luz Direccional (Sol)"))
+        {
+            ImGui::Checkbox("Habilitada##Dir", &dirLight.enabled);
+            ImGui::SliderFloat3("Dirección", &dirLight.direction.x, -1.0f, 1.0f);
+            ImGui::ColorEdit3("Color##Dir", &dirLight.color.r);
+            ImGui::SliderFloat("Intensidad Ambiental##Dir", &dirLight.ambientIntensity, 0.0f, 1.0f);
+            ImGui::SliderFloat("Intensidad Difusa##Dir", &dirLight.diffuseIntensity, 0.0f, 2.0f);
+            ImGui::SliderFloat("Intensidad Especular##Dir", &dirLight.specularIntensity, 0.0f, 2.0f);
+            ImGui::TreePop();
+        }
+
+        // Luz Puntual (Interior)
+        if (ImGui::TreeNode("Luz Puntual (Interior / Pasillo)"))
+        {
+            ImGui::Checkbox("Habilitada##Point", &pointLight.enabled);
+            ImGui::DragFloat3("Posición##Point", &pointLight.position.x, 0.1f);
+            ImGui::ColorEdit3("Color##Point", &pointLight.color.r);
+            ImGui::SliderFloat("Intensidad Difusa##Point", &pointLight.diffuseIntensity, 0.0f, 3.0f);
+            ImGui::SliderFloat("Intensidad Especular##Point", &pointLight.specularIntensity, 0.0f, 3.0f);
+            ImGui::Text("Atenuación: 1.0 / (%.2f + %.3fd + %.4fd²)", pointLight.constant, pointLight.linear, pointLight.quadratic);
+            ImGui::TreePop();
+        }
+
+        // Luz Focal (Spotlight)
+        if (ImGui::TreeNode("Luz Focal (Spotlight / Linterna)"))
+        {
+            ImGui::Checkbox("Habilitada##Spot", &spotLight.enabled);
+            ImGui::DragFloat3("Posición##Spot", &spotLight.position.x, 0.1f);
+            ImGui::SliderFloat3("Dirección##Spot", &spotLight.direction.x, -1.0f, 1.0f);
+            ImGui::ColorEdit3("Color##Spot", &spotLight.color.r);
+            ImGui::SliderFloat("Ángulo Interior (CutOff)", &spotLight.cutOff, 1.0f, 45.0f, "%.1f°");
+            ImGui::SliderFloat("Ángulo Exterior (OuterCutOff)", &spotLight.outerCutOff, spotLight.cutOff + 0.1f, 60.0f, "%.1f°");
+            ImGui::SliderFloat("Intensidad Difusa##Spot", &spotLight.diffuseIntensity, 0.0f, 3.0f);
+            ImGui::TreePop();
+        }
+
+        // Sombras Dinámicas (Shadow Mapping)
+        if (ImGui::TreeNode("Sombras Dinámicas (Shadow Mapping)"))
+        {
+            ImGui::Checkbox("Habilitar Sombras", &shadowMap.enabled);
+            ImGui::SliderFloat("Sesgo (Shadow Bias)", &shadowMap.bias, 0.0005f, 0.0150f, "%.4f");
+            ImGui::Text("Resolución FBO Profundidad: %ux%u", shadowMap.getWidth(), shadowMap.getHeight());
+            ImGui::Text("Filtro Suavizado: PCF 3x3 (Percentage Closer Filtering)");
+            ImGui::TreePop();
+        }
+
+        // Módulo de Luces de Emergencia (Gemelo Digital)
+        if (ImGui::TreeNodeEx("Luces de Emergencia (Alarma Visual)", ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            if (emergency.active)
+            {
+                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.85f, 0.15f, 0.10f, 1.0f));
+                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.95f, 0.25f, 0.20f, 1.0f));
+                if (ImGui::Button("DESACTIVAR ESTADO DE EMERGENCIA", ImVec2(-1, 32)))
+                {
+                    emergency.active = false;
+                }
+                ImGui::PopStyleColor(2);
+            }
+            else
+            {
+                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.20f, 0.60f, 0.25f, 1.0f));
+                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.25f, 0.75f, 0.35f, 1.0f));
+                if (ImGui::Button("ACTIVAR ESTADO DE EMERGENCIA", ImVec2(-1, 32)))
+                {
+                    emergency.active = true;
+                }
+                ImGui::PopStyleColor(2);
+            }
+
+            ImGui::ColorEdit3("Color de Alarma", &emergency.color.r);
+            ImGui::SliderFloat("Frecuencia Estroboscópica", &emergency.strobeFrequency, 0.5f, 8.0f, "%.1f Hz");
+            ImGui::SliderFloat("Intensidad de Alerta", &emergency.intensity, 0.5f, 3.0f, "%.2f");
+            ImGui::TreePop();
+        }
+
+        // =========================================================================
+        // 5. Cámara y Proyecciones
+        // =========================================================================
         ImGui::Spacing();
         ImGui::SeparatorText("Cámara y Modos de Vista");
         ImGui::Text("Posición Cámara: (%.2f, %.2f, %.2f)", camera.Position.x, camera.Position.y, camera.Position.z);

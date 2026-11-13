@@ -25,6 +25,8 @@ set(SOURCES
     src/core/Model.cpp
     src/core/Entity.cpp
     src/core/AABBRenderer.cpp
+    src/core/ShadowMap.cpp
+    src/core/TextureGenerator.cpp
     src/core/stb_image.cpp
     src/ui/Inspector.cpp
     external/glad/src/gl.c
