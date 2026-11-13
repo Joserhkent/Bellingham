@@ -75,51 +75,87 @@ int main()
         std::cout << "[TEST] ¿El obstaculo esta dentro del AABB del edificio? " << (isInsideAABB ? "SI" : "NO") << "\n";
         assert(isInsideAABB && "El obstaculo debe estar dentro del AABB del edificio para el caso de prueba critico");
 
-        // 3. Trazar un rayo desde arriba (techo abierto) apuntando hacia el Cubo de Calibracion
-        // El Cubo de Calibracion se encuentra en (6.5, 1.0, -1.0), completamente dentro del AABB del Edificio [-10..10, -0.2..2.5, -7.5..7.5]
-        // pero en un area despejada sin techo ni paredes del edificio encima de el.
-        AABB cubeWorldAABB = calibrationCube.getWorldAABB();
-        glm::vec3 targetPoint = cubeWorldAABB.getCenter();
-        glm::vec3 rayOrigin(targetPoint.x, 5.0f, targetPoint.z);
-        glm::vec3 rayDir(0.0f, -1.0f, 0.0f);
-        Ray ray(rayOrigin, rayDir);
+        // =========================================================================
+        // CASO A: Obstáculo dentro del AABB del edificio (Selección en 2 Fases)
+        // =========================================================================
+        std::cout << "\n--- CASO A: Obstaculo dentro del AABB del edificio ---\n";
+        // Ubicar obstáculo en una zona abierta dentro del volumen envolvente del edificio (Sala 2)
+        obstacleEntity.transform.Position = glm::vec3(6.0f, 0.0f, -2.0f);
+        AABB obsWorldAABB = obstacleEntity.getWorldAABB();
+        glm::vec3 obsCenter = obsWorldAABB.getCenter();
 
-        std::cout << "\nRayo disparado hacia Cubo de Calibracion dentro del AABB del Edificio:\n";
-        std::cout << "  Origen: (" << ray.origin.x << ", " << ray.origin.y << ", " << ray.origin.z << ")\n";
-        std::cout << "  Direccion: (" << ray.direction.x << ", " << ray.direction.y << ", " << ray.direction.z << ")\n";
+        bool obsInBldgAABB = (obsWorldAABB.min.x >= bldgAABB.min.x && obsWorldAABB.max.x <= bldgAABB.max.x &&
+                              obsWorldAABB.min.z >= bldgAABB.min.z && obsWorldAABB.max.z <= bldgAABB.max.z);
+        std::cout << "  ¿Obstaculo dentro del AABB del edificio? " << (obsInBldgAABB ? "SI" : "NO") << "\n";
+        assert(obsInBldgAABB && "El obstaculo debe estar contenido en el AABB del edificio");
 
-        // Prueba 1: Con solo AABB (metodo antiguo defectuoso)
-        float tBldgAABB = 0.0f, tCubeAABB = 0.0f;
+        Ray rayA(glm::vec3(obsCenter.x, 5.0f, obsCenter.z), glm::vec3(0.0f, -1.0f, 0.0f));
+        float tBldgAABB = 0.0f, tObsAABB = 0.0f;
         glm::vec3 dummyPt;
-        bool hitBldgAABB = buildingEntity.intersectRay(ray, tBldgAABB, dummyPt, false);
-        bool hitCubeAABB = calibrationCube.intersectRay(ray, tCubeAABB, dummyPt, false);
-        std::cout << "\n[Metodo ANTIGUO - Solo AABB]:\n";
-        std::cout << "  Edificio AABB hit: " << hitBldgAABB << ", t = " << tBldgAABB << "\n";
-        std::cout << "  Cubo AABB hit: " << hitCubeAABB << ", t = " << tCubeAABB << "\n";
-        if (hitBldgAABB && hitCubeAABB && tBldgAABB < tCubeAABB)
-        {
-            std::cout << "  -> FALLO CONFIRMADO EN METODO ANTIGUO: El edificio ganaba falsamente porque tAABB ("
-                      << tBldgAABB << ") < tCubo (" << tCubeAABB << ")\n";
-        }
+        buildingEntity.intersectRay(rayA, tBldgAABB, dummyPt, false);
+        obstacleEntity.intersectRay(rayA, tObsAABB, dummyPt, false);
 
-        // Prueba 2: Con Möller-Trumbore 2-Fases (metodo NUEVO)
-        float tBldgTri = 0.0f, tCubeTri = 0.0f;
-        glm::vec3 hitPointBldg(0.0f), hitPointCube(0.0f);
-        bool hitBldgTri = buildingEntity.intersectRay(ray, tBldgTri, hitPointBldg, true);
-        bool hitCubeTri = calibrationCube.intersectRay(ray, tCubeTri, hitPointCube, true);
-        std::cout << "\n[Metodo NUEVO - 2 Fases (AABB + Möller-Trumbore)]:\n";
-        std::cout << "  Edificio Triangulo hit: " << hitBldgTri << " (t = " << tBldgTri << ")\n";
-        std::cout << "  Cubo Triangulo hit: " << hitCubeTri << " (t = " << tCubeTri << ")\n";
+        std::cout << "  [Metodo Antiguo AABB] tEdificio = " << tBldgAABB << " | tObstaculo = " << tObsAABB << "\n";
+        assert(tBldgAABB < tObsAABB && "En el metodo antiguo el edificio ganaba falsamente");
 
-        assert(hitCubeTri && "El cubo debe ser alcanzado geometricamente");
-        if (!hitBldgTri || (hitCubeTri && tCubeTri < tBldgTri))
-        {
-            std::cout << "  -> EXITO TOTAL: El cubo es seleccionado correctamente con precision geometrica!\n";
-        }
-        else
-        {
-            assert(false && "El cubo debio ganar la seleccion geometrica");
-        }
+        float tBldgTri = 0.0f, tObsTri = 0.0f;
+        glm::vec3 hitPointBldg(0.0f), hitPointObs(0.0f);
+        bool bldgIntersected = buildingEntity.intersectRay(rayA, tBldgTri, hitPointBldg, true);
+        bool obsIntersected  = obstacleEntity.intersectRay(rayA, tObsTri, hitPointObs, true);
+
+        std::cout << "  [Metodo Nuevo 2 Fases] obsIntersected = " << obsIntersected << " (t=" << tObsTri << ") | bldgIntersected = " << bldgIntersected << " (t=" << tBldgTri << ")\n";
+        assert(obsIntersected && "El obstaculo debe ser intersectado por sus triangulos");
+        assert(tObsTri < tBldgTri && "El obstaculo debe ganar la seleccion sobre el piso del edificio");
+        std::cout << "  -> CASO A APROBADO: El obstaculo gana correctamente por precision geometrica real.\n";
+
+        // =========================================================================
+        // CASO B: Entidad rotada y con escala no uniforme
+        // =========================================================================
+        std::cout << "\n--- CASO B: Entidad con Rotacion y Escala No Uniforme ---\n";
+        calibrationCube.transform.Position = glm::vec3(2.0f, 1.5f, -1.0f);
+        calibrationCube.transform.Rotation = glm::vec3(35.0f, 60.0f, 20.0f);
+        calibrationCube.transform.Scale    = glm::vec3(2.8f, 0.6f, 1.5f); // Escala altamente no uniforme
+
+        AABB rotAABB = calibrationCube.getWorldAABB();
+        glm::vec3 rotCenter = rotAABB.getCenter();
+
+        // Rayo apuntando directamente hacia el centro transformado
+        glm::vec3 rayB_origin = rotCenter + glm::vec3(0.0f, 4.0f, 3.0f);
+        glm::vec3 rayB_dir = glm::normalize(rotCenter - rayB_origin);
+        Ray rayB(rayB_origin, rayB_dir);
+
+        float tRot = 0.0f;
+        glm::vec3 hitRot(0.0f);
+        bool hitRotResult = calibrationCube.intersectRay(rayB, tRot, hitRot, true);
+        std::cout << "  Impacto frontal en cubo rotado/escalado: " << (hitRotResult ? "SI" : "NO")
+                  << " (t = " << tRot << ", punto: " << hitRot.x << ", " << hitRot.y << ", " << hitRot.z << ")\n";
+        assert(hitRotResult && "Debe intersectar el cubo rotado con escala no uniforme");
+
+        // Prueba de Möller-Trumbore sin descarte de caras traseras (disparando desde atrás del objeto)
+        Ray rayB_back(rotCenter - rayB_dir * 4.0f, rayB_dir);
+        float tBack = 0.0f;
+        glm::vec3 hitBack(0.0f);
+        bool hitBackResult = calibrationCube.intersectRay(rayB_back, tBack, hitBack, true);
+        std::cout << "  Impacto trasero (sin descarte de caras): " << (hitBackResult ? "SI" : "NO")
+                  << " (t = " << tBack << ")\n";
+        assert(hitBackResult && "Möller-Trumbore debe aceptar caras traseras (two-sided intersection)");
+        std::cout << "  -> CASO B APROBADO: Entidad con rotacion 3D y escala no uniforme validada exitosamente.\n";
+
+        // =========================================================================
+        // CASO C: Rayo sin impacto (Miss total)
+        // =========================================================================
+        std::cout << "\n--- CASO C: Rayo sin impacto hacia espacio vacio ---\n";
+        Ray rayC_miss(glm::vec3(50.0f, 50.0f, 50.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+        float tMiss = 0.0f;
+        glm::vec3 hitMiss(0.0f);
+
+        bool hitBldgMiss = buildingEntity.intersectRay(rayC_miss, tMiss, hitMiss, true);
+        bool hitObsMiss  = obstacleEntity.intersectRay(rayC_miss, tMiss, hitMiss, true);
+        bool hitCubeMiss = calibrationCube.intersectRay(rayC_miss, tMiss, hitMiss, true);
+
+        std::cout << "  Impactos detectados: Edificio=" << hitBldgMiss << ", Obstaculo=" << hitObsMiss << ", Cubo=" << hitCubeMiss << "\n";
+        assert(!hitBldgMiss && !hitObsMiss && !hitCubeMiss && "Un rayo al vacio no debe intersectar ninguna entidad");
+        std::cout << "  -> CASO C APROBADO: Descarte estricto de rayos sin impacto confirmado.\n";
 
         // 4. Probar restablecimiento con R (individualidad)
         obstacleEntity.transform.Position += glm::vec3(5.0f, 2.0f, -3.0f);
@@ -133,7 +169,7 @@ int main()
         assert(calibrationCube.transform.Scale == cubeTransform.Scale);
         std::cout << "\n[TEST] Restauracion individual con R: 100% CORRECTA\n";
 
-        std::cout << "\nTODAS LAS PRUEBAS UNITARIAS DE LA ETAPA 4 PASARON EXITOSAMENTE.\n";
+        std::cout << "\nTODAS LAS PRUEBAS UNITARIAS DE LA ETAPA 4 Y 5 PASARON EXITOSAMENTE (3/3 CASOS).\n";
     }
 
     glfwDestroyWindow(dummyWindow);

@@ -104,27 +104,28 @@ void Inspector::render(std::vector<Entity*>& entities,
                        PointLight& pointLight,
                        SpotLight& spotLight,
                        ShadowMap& shadowMap,
-                       EmergencyLighting& emergency)
+                       EmergencyLighting& emergency,
+                       NavGraph* navGraph,
+                       Avatar* avatar,
+                       const std::vector<int>* activePath,
+                       float* flySpeedScale,
+                       const char* navModeStr)
 {
+    (void)cursorCaptured;
     ImGui::SetNextWindowPos(ImVec2(10, 10), ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowSize(ImVec2(520, 750), ImGuiCond_FirstUseEver);
 
     if (ImGui::Begin("Inspector Gráfico - Gemelo Digital", nullptr, ImGuiWindowFlags_None))
     {
         // 1. Estado y Modo de Navegación
-        ImGui::SeparatorText("Interacción y Selección 3D");
-        if (cursorCaptured)
+        ImGui::SeparatorText("Sistema de Navegación 3D (Etapa 6)");
+        ImGui::TextColored(ImVec4(0.2f, 0.9f, 1.0f, 1.0f), "Modo Actual: [%s]", navModeStr ? navModeStr : "Idle");
+        ImGui::TextDisabled("Clic Izq: Seleccionar | Arrastrar Izq: Orbitar | Mantener Der: Mirar | Central: Pan | Rueda: Zoom");
+        ImGui::SliderFloat("Sensibilidad Ratón (°/px)", &camera.MouseSensitivity, 0.02f, 0.40f, "%.3f");
+        if (flySpeedScale)
         {
-            ImGui::TextColored(ImVec4(0.3f, 1.0f, 0.4f, 1.0f), "Modo CÁMARA LIBRE (Mouse Bloqueado)");
-            ImGui::TextDisabled("Presiona [TAB] para liberar el cursor.");
+            ImGui::SliderFloat("Escala Velocidad Vuelo", flySpeedScale, 0.1f, 20.0f, "%.1fx");
         }
-        else
-        {
-            ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.2f, 1.0f), "Modo INTERACTIVO (Cursor Libre)");
-            ImGui::TextColored(ImVec4(0.2f, 0.9f, 1.0f, 1.0f), "-> Haz CLICK IZQUIERDO sobre un objeto para seleccionarlo con Ray Casting");
-            ImGui::TextDisabled("Mantén Click Derecho para rotar la cámara con el ratón.");
-        }
-        ImGui::TextDisabled("Vuelo de cámara: W, A, S, D | Espacio: Subir | Shift: Bajar");
 
         // 2. Información del Ray Casting
         ImGui::Spacing();
@@ -304,7 +305,8 @@ void Inspector::render(std::vector<Entity*>& entities,
             ImGui::ColorEdit3("Color##Point", &pointLight.color.r);
             ImGui::SliderFloat("Intensidad Difusa##Point", &pointLight.diffuseIntensity, 0.0f, 3.0f);
             ImGui::SliderFloat("Intensidad Especular##Point", &pointLight.specularIntensity, 0.0f, 3.0f);
-            ImGui::Text("Atenuación: 1.0 / (%.2f + %.3fd + %.4fd²)", pointLight.constant, pointLight.linear, pointLight.quadratic);
+            ImGui::Text("Atenuación: 1.0 / (%.2f + %.3fd + %.4fd²) [Alcance ~50 m]", pointLight.constant, pointLight.linear, pointLight.quadratic);
+            ImGui::TextDisabled("Límite de radio: 5.5 m (Luz confinada en sala sin fuga a paredes)");
             ImGui::TreePop();
         }
 
@@ -356,9 +358,80 @@ void Inspector::render(std::vector<Entity*>& entities,
             }
 
             ImGui::ColorEdit3("Color de Alarma", &emergency.color.r);
-            ImGui::SliderFloat("Frecuencia Estroboscópica", &emergency.strobeFrequency, 0.5f, 8.0f, "%.1f Hz");
+            ImGui::SliderFloat("Frecuencia Estroboscópica", &emergency.strobeFrequency, 0.2f, 2.0f, "%.1f Hz");
             ImGui::SliderFloat("Intensidad de Alerta", &emergency.intensity, 0.5f, 3.0f, "%.2f");
             ImGui::TreePop();
+        }
+
+        // =========================================================================
+        // 5. SIMULACIÓN DE EVACUACIÓN Y GRAFO DE NAVEGACIÓN A* (ETAPA 6)
+        // =========================================================================
+        if (navGraph && avatar)
+        {
+            ImGui::Spacing();
+            ImGui::SeparatorText("Simulación de Evacuación y Grafo A* (Etapa 6)");
+
+            bool rutaBBlocked = (navGraph->nodes.size() > 5 && navGraph->nodes[5].isBlocked);
+            if (rutaBBlocked)
+            {
+                ImGui::TextColored(ImVec4(0.95f, 0.25f, 0.20f, 1.0f), "[BLOQUEO DETECTADO] Corredor Sur (Ruta B) bloqueado por el obstáculo");
+            }
+            else
+            {
+                ImGui::TextColored(ImVec4(0.25f, 0.95f, 0.35f, 1.0f), "[RUTAS DESPEJADAS] Ambos corredores están habilitados");
+            }
+
+            if (activePath && !activePath->empty())
+            {
+                std::string pathStr = "";
+                for (size_t i = 0; i < activePath->size(); ++i)
+                {
+                    pathStr += std::to_string((*activePath)[i]);
+                    if (i + 1 < activePath->size()) pathStr += " -> ";
+                }
+                ImGui::Text("Ruta Óptima Calculada (A*): %s", pathStr.c_str());
+                ImGui::BulletText("Nodos en la ruta: %zu | Waypoints: %zu", activePath->size(), avatar->getTotalWaypoints());
+            }
+            else
+            {
+                ImGui::TextColored(ImVec4(1.0f, 0.3f, 0.3f, 1.0f), "No se encontró ruta transitable hacia la salida.");
+            }
+
+            // Controles del Avatar
+            ImGui::Spacing();
+            if (avatar->isMoving)
+            {
+                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.85f, 0.30f, 0.15f, 1.0f));
+                if (ImGui::Button("Pausar Evacuación del Avatar", ImVec2(-1, 28)))
+                {
+                    avatar->pauseNavigation();
+                }
+                ImGui::PopStyleColor();
+            }
+            else
+            {
+                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.15f, 0.70f, 0.35f, 1.0f));
+                if (ImGui::Button("Iniciar Evacuación del Avatar (A*)", ImVec2(-1, 28)))
+                {
+                    avatar->startNavigation();
+                }
+                ImGui::PopStyleColor();
+            }
+
+            if (ImGui::Button("Reiniciar Avatar al Inicio"))
+            {
+                avatar->resetToStart();
+            }
+
+            ImGui::SliderFloat("Velocidad Avatar (m/s)", &avatar->speed, 1.0f, 8.0f, "%.1f m/s");
+            ImGui::Checkbox("Recorrido Cíclico Continuo", &avatar->isLooping);
+
+            float progress = avatar->getProgressPercentage() / 100.0f;
+            ImGui::ProgressBar(progress, ImVec2(-1, 0), (std::to_string(static_cast<int>(avatar->getProgressPercentage())) + "%").c_str());
+            if (avatar->reachedDestination)
+            {
+                ImGui::TextColored(ImVec4(0.2f, 1.0f, 0.4f, 1.0f), "¡El avatar ha alcanzado exitosamente la salida de emergencia!");
+            }
         }
 
         // =========================================================================

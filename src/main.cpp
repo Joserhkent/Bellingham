@@ -19,7 +19,12 @@
 #include "core/Material.h"
 #include "core/ShadowMap.h"
 #include "core/TextureGenerator.h"
+#include "nav/NavGraph.h"
+#include "nav/Avatar.h"
 #include "ui/Inspector.h"
+
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include <stb/stb_image_write.h>
 
 // Dimensiones iniciales de la ventana
 const unsigned int SCR_WIDTH = 1280;
@@ -35,6 +40,31 @@ PointLight pointLight;
 SpotLight spotLight;
 EmergencyLighting emergency;
 
+// =============================================================================
+// SISTEMA DE NAVEGACIÓN Y CONTROL 3D PROFESIONAL (ETAPA 6)
+// =============================================================================
+enum class NavMode { Idle, Look, Orbit, Pan, FPS };
+static NavMode navMode = NavMode::Idle;
+static bool lmbDown = false, lmbDragging = false;
+static double lmbPressX = 0.0, lmbPressY = 0.0;
+static glm::vec3 orbitPivot(0.0f);
+static float orbitDistance = 5.0f;
+static float flySpeedScale = 1.0f;
+constexpr double DRAG_THRESHOLD_PX = 4.0;
+
+static const char* getNavModeName(NavMode m)
+{
+    switch (m)
+    {
+    case NavMode::Idle: return "Idle (Seleccion / Orbitar)";
+    case NavMode::Look: return "Look (Fly-Look)";
+    case NavMode::Orbit: return "Orbit (Orbitando Objeto)";
+    case NavMode::Pan: return "Pan (Desplazamiento Lateral)";
+    case NavMode::FPS: return "FPS (Camara Primera Persona)";
+    default: return "Desconocido";
+    }
+}
+
 // Control de entrada del ratón
 float lastX = SCR_WIDTH / 2.0f;
 float lastY = SCR_HEIGHT / 2.0f;
@@ -42,7 +72,6 @@ double currentMouseX = lastX;
 double currentMouseY = lastY;
 bool firstMouse = true;
 bool cursorCaptured = false;
-bool rightMouseDragging = false;
 
 // Estado de selección y Ray Casting
 int selectedEntityIndex = 0;
@@ -65,6 +94,7 @@ std::vector<Entity*> g_Entities;
 
 // Prototipos de funciones
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
+void window_focus_callback(GLFWwindow* window, int focused);
 void mouse_callback(GLFWwindow* window, double xpos, double ypos);
 void mouse_button_callback(GLFWwindow* window, int button, int action, int mods);
 void scroll_callback(GLFWwindow* window, double xoffset, double yoffset);
@@ -72,12 +102,29 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
 void processInput(GLFWwindow* window);
 void performRaycastSelection(int windowWidth, int windowHeight, const glm::mat4& view, const glm::mat4& projection);
 void glfw_error_callback(int error, const char* description);
+void glfw_error_callback(int error, const char* description);
 static void setCursorMode(GLFWwindow* window, bool captured);
+static void captureScreenshot(const std::string& path, int width, int height);
 static float normalizeAngle(float angle);
 
 void glfw_error_callback(int error, const char* description)
 {
     std::cerr << "[GLFW Error " << error << "]: " << description << std::endl;
+}
+
+static void captureScreenshot(const std::string& path, int width, int height)
+{
+    std::vector<unsigned char> pixels(width * height * 3);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadPixels(0, 0, width, height, GL_RGB, GL_UNSIGNED_BYTE, pixels.data());
+
+    std::vector<unsigned char> flipped(width * height * 3);
+    for (int y = 0; y < height; ++y)
+    {
+        memcpy(&flipped[y * width * 3], &pixels[(height - 1 - y) * width * 3], width * 3);
+    }
+    stbi_write_png(path.c_str(), width, height, 3, flipped.data(), width * 3);
+    std::cout << "[Screenshot] Captura guardada exitosamente: " << path << std::endl;
 }
 
 static void setCursorMode(GLFWwindow* window, bool captured)
@@ -160,6 +207,7 @@ int main()
 
     // 5. Registro de callbacks propios antes de ImGui para permitir el encadenamiento correcto
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    glfwSetWindowFocusCallback(window, window_focus_callback);
     glfwSetCursorPosCallback(window, mouse_callback);
     glfwSetMouseButtonCallback(window, mouse_button_callback);
     glfwSetScrollCallback(window, scroll_callback);
@@ -251,6 +299,12 @@ int main()
             entities[selectedEntityIndex]->isSelected = true;
         }
 
+        // Inicializar Grafo de Navegación A* y Avatar (Etapa 6)
+        NavGraph navGraph;
+        Avatar avatar;
+        std::vector<int> activePath = navGraph.findPathAStar(0, 7);
+        avatar.setPath(navGraph.getPathWaypoints(activePath));
+
         // Inicializar tiempo
         lastFrame = static_cast<float>(glfwGetTime());
 
@@ -263,6 +317,15 @@ int main()
 
             glfwPollEvents();
             processInput(window);
+
+            // Actualización dinámica del grafo de navegación con el AABB del obstáculo
+            navGraph.updateDynamicObstacle(obstacleEntity.getWorldAABB(), 0.6f);
+            activePath = navGraph.findPathAStar(0, 7);
+            if (!avatar.isMoving && avatar.getTotalWaypoints() != activePath.size())
+            {
+                avatar.setPath(navGraph.getPathWaypoints(activePath));
+            }
+            avatar.update(deltaTime);
 
             // Rotación automática si está activa sobre la entidad seleccionada
             if (autoRotate && selectedEntityIndex >= 0 && selectedEntityIndex < static_cast<int>(entities.size()))
@@ -310,6 +373,9 @@ int main()
                         }
                     }
                 }
+
+                // El avatar también proyecta sombras dinámicas
+                avatar.draw(shadowDepthShader);
 
                 shadowMap.unbindWriting(display_w, display_h);
             }
@@ -385,6 +451,12 @@ int main()
                 }
             }
 
+            // Renderizar el Avatar de Evacuación (Etapa 6)
+            avatar.draw(modelShader);
+
+            // Renderizar Grafo de Navegación 3D (Rutas y aristas)
+            navGraph.draw(view, projection, lineShader, activePath);
+
             // 3. Renderizar Cajas Delimitadoras (AABB) si están activas
             if (showAABB)
             {
@@ -402,11 +474,20 @@ int main()
 
             // 4. Renderizado del Inspector UI (recibe win_w, win_h para NDC del cursor)
             inspector.beginFrame();
+
+            // Dibujar mira central (Crosshair) cuando se está en modo FPS
+            if (navMode == NavMode::FPS)
+            {
+                ImVec2 c(ImGui::GetIO().DisplaySize.x * 0.5f, ImGui::GetIO().DisplaySize.y * 0.5f);
+                ImGui::GetForegroundDrawList()->AddCircle(c, 5.0f, IM_COL32(255, 255, 255, 200), 16, 1.5f);
+            }
+
             inspector.render(entities, selectedEntityIndex, camera, view, projection,
                              win_w, win_h, currentMouseX, currentMouseY,
                              lastRay, lastRayHit, lastHitDistance, lastHitPoint,
                              autoRotate, autoRotateSpeed, showAABB, cursorCaptured,
-                             lightingModel, dirLight, pointLight, spotLight, shadowMap, emergency);
+                             lightingModel, dirLight, pointLight, spotLight, shadowMap, emergency,
+                             &navGraph, &avatar, &activePath, &flySpeedScale, getNavModeName(navMode));
             inspector.endFrame();
 
             glfwSwapBuffers(window);
@@ -488,52 +569,178 @@ void framebuffer_size_callback(GLFWwindow* window, int width, int height)
     glViewport(0, 0, width, height);
 }
 
-void mouse_button_callback(GLFWwindow* window, int button, int action, int mods)
+static glm::vec3 currentPivot()
+{
+    if (selectedEntityIndex >= 0 && selectedEntityIndex < static_cast<int>(g_Entities.size()))
+    {
+        AABB b = g_Entities[selectedEntityIndex]->getWorldAABB();
+        return (b.min + b.max) * 0.5f;
+    }
+    return glm::vec3(0.0f, 1.0f, 0.0f);
+}
+
+static void setNavMode(GLFWwindow* w, NavMode m)
+{
+    if (m == navMode) return;
+    navMode = m;
+    cursorCaptured = (m == NavMode::FPS);
+    firstMouse = true;
+    if (m == NavMode::Orbit || m == NavMode::Pan)
+    {
+        orbitPivot = currentPivot();
+        orbitDistance = std::max(glm::length(camera.Position - orbitPivot), 0.5f);
+    }
+    setCursorMode(w, m != NavMode::Idle);
+}
+
+static void doSelection(GLFWwindow* w, double cx, double cy)
+{
+    int winW, winH, fbW, fbH;
+    glfwGetWindowSize(w, &winW, &winH);
+    glfwGetFramebufferSize(w, &fbW, &fbH);
+    float aspect = (fbH > 0) ? static_cast<float>(fbW) / static_cast<float>(fbH) : 1.0f;
+    currentMouseX = cx; currentMouseY = cy;
+    performRaycastSelection(winW, winH, camera.getViewMatrix(), camera.getProjectionMatrix(aspect));
+}
+
+void window_focus_callback(GLFWwindow* w, int focused)
+{
+    if (!focused)
+    {
+        setNavMode(w, NavMode::Idle);
+        lmbDown = lmbDragging = false;
+    }
+}
+
+void mouse_button_callback(GLFWwindow* w, int button, int action, int mods)
 {
     (void)mods;
     ImGuiIO& io = ImGui::GetIO();
 
-    // Click Izquierdo: Selección por Ray Casting
-    if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS)
+    if (action == GLFW_PRESS)
     {
-        // Solo disparar ray casting si el cursor NO está sobre una ventana o botón de ImGui,
-        // no está en captura permanente y no está en arrastre con click derecho
-        if (!io.WantCaptureMouse && !cursorCaptured && !rightMouseDragging)
+        if (navMode == NavMode::FPS)
         {
-            int winW, winH;
-            glfwGetWindowSize(window, &winW, &winH);
+            if (button == GLFW_MOUSE_BUTTON_LEFT)
+            {
+                int ww, wh;
+                glfwGetWindowSize(w, &ww, &wh);
+                doSelection(w, ww * 0.5, wh * 0.5);
+            }
+            return;
+        }
 
-            int fbW, fbH;
-            glfwGetFramebufferSize(window, &fbW, &fbH);
-            float aspectRatio = (fbH > 0) ? (static_cast<float>(fbW) / static_cast<float>(fbH)) : 1.0f;
+        if (navMode != NavMode::Idle || io.WantCaptureMouse)
+            return;
 
-            glm::mat4 view = camera.getViewMatrix();
-            glm::mat4 projection = camera.getProjectionMatrix(aspectRatio);
-
-            performRaycastSelection(winW, winH, view, projection);
+        if (button == GLFW_MOUSE_BUTTON_LEFT)
+        {
+            lmbDown = true;
+            lmbDragging = false;
+            glfwGetCursorPos(w, &lmbPressX, &lmbPressY);
+        }
+        else if (button == GLFW_MOUSE_BUTTON_RIGHT)
+        {
+            lmbDown = false; // Cancela arrastre izquierdo si se presiona derecho
+            setNavMode(w, NavMode::Look);
+        }
+        else if (button == GLFW_MOUSE_BUTTON_MIDDLE)
+        {
+            lmbDown = false;
+            setNavMode(w, NavMode::Pan);
         }
     }
-
-    // Click Derecho: Orientación de cámara mediante arrastre
-    if (button == GLFW_MOUSE_BUTTON_RIGHT)
+    else // RELEASE: siempre se procesa aunque ImGui capture el ratón
     {
-        if (action == GLFW_PRESS)
+        if (button == GLFW_MOUSE_BUTTON_LEFT && lmbDown)
         {
-            if (io.WantCaptureMouse)
-                return;
-
-            rightMouseDragging = true;
-            firstMouse = true;
-            setCursorMode(window, true);
-        }
-        else if (action == GLFW_RELEASE)
-        {
-            rightMouseDragging = false;
-            if (!cursorCaptured)
+            if (navMode == NavMode::Orbit)
             {
-                setCursorMode(window, false);
+                setNavMode(w, NavMode::Idle);
             }
+            else if (navMode == NavMode::Idle && !lmbDragging)
+            {
+                double x, y;
+                glfwGetCursorPos(w, &x, &y);
+                doSelection(w, x, y);
+            }
+            lmbDown = lmbDragging = false;
         }
+        else if (button == GLFW_MOUSE_BUTTON_RIGHT && navMode == NavMode::Look)
+        {
+            setNavMode(w, NavMode::Idle);
+        }
+        else if (button == GLFW_MOUSE_BUTTON_MIDDLE && navMode == NavMode::Pan)
+        {
+            setNavMode(w, NavMode::Idle);
+        }
+    }
+}
+
+void mouse_callback(GLFWwindow* w, double x, double y)
+{
+    if (navMode == NavMode::Idle)
+    {
+        currentMouseX = x;
+        currentMouseY = y;
+        if (lmbDown && !lmbDragging &&
+            std::hypot(x - lmbPressX, y - lmbPressY) > DRAG_THRESHOLD_PX)
+        {
+            lmbDragging = true;
+            setNavMode(w, NavMode::Orbit);
+        }
+        return;
+    }
+
+    if (firstMouse)
+    {
+        lastX = static_cast<float>(x);
+        lastY = static_cast<float>(y);
+        firstMouse = false;
+        return;
+    }
+
+    float dx = static_cast<float>(x) - lastX;
+    float dy = lastY - static_cast<float>(y);
+    lastX = static_cast<float>(x);
+    lastY = static_cast<float>(y);
+
+    switch (navMode)
+    {
+    case NavMode::Look:
+    case NavMode::FPS:
+        camera.processMouseMovement(dx, dy);
+        break;
+    case NavMode::Orbit:
+        camera.processMouseMovement(dx, dy);
+        camera.Position = orbitPivot - camera.Front * orbitDistance;
+        break;
+    case NavMode::Pan:
+    {
+        float k = 0.0015f * orbitDistance;
+        camera.Position += (-camera.Right * dx + camera.Up * dy) * k;
+        break;
+    }
+    default:
+        break;
+    }
+}
+
+void scroll_callback(GLFWwindow* w, double xoffset, double yoffset)
+{
+    (void)w;
+    (void)xoffset;
+    if (ImGui::GetIO().WantCaptureMouse) return;
+
+    float y = static_cast<float>(yoffset);
+    if (navMode == NavMode::Look || navMode == NavMode::FPS)
+    {
+        flySpeedScale = glm::clamp(flySpeedScale * (1.0f + 0.15f * y), 0.1f, 20.0f);
+    }
+    else
+    {
+        float dist = std::max(glm::length(camera.Position - currentPivot()), 0.5f);
+        camera.Position += camera.Front * (y * dist * 0.1f);
     }
 }
 
@@ -546,17 +753,20 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
         return;
 
     ImGuiIO& io = ImGui::GetIO();
-
-    // Si el usuario está escribiendo texto en un campo de texto de la UI, ignorar atajos de escena
     if (io.WantTextInput)
         return;
 
-    // TAB: Alternar modo cámara libre
+    // Esc: si navMode != Idle, vuelve a Idle y libera el cursor. Ya NO cierra la aplicación.
+    if (key == GLFW_KEY_ESCAPE)
+    {
+        setNavMode(window, NavMode::Idle);
+        return;
+    }
+
+    // TAB: alterna modo FPS (cursor capturado, mira al centro)
     if (key == GLFW_KEY_TAB)
     {
-        cursorCaptured = !cursorCaptured;
-        firstMouse = true;
-        setCursorMode(window, cursorCaptured);
+        setNavMode(window, (navMode == NavMode::FPS) ? NavMode::Idle : NavMode::FPS);
     }
 
     // P: Pausar / Iniciar giro de la entidad seleccionada
@@ -592,20 +802,23 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
         std::cout << "[Emergencia] Sistema de alerta estroboscopica: "
                   << (emergency.active ? "ACTIVADO" : "DESACTIVADO") << std::endl;
     }
+
+    // F12: Captura de pantalla
+    if (key == GLFW_KEY_F12)
+    {
+        int fbW, fbH;
+        glfwGetFramebufferSize(window, &fbW, &fbH);
+        captureScreenshot("screenshot_manual.png", fbW, fbH);
+    }
 }
 
 void processInput(GLFWwindow* window)
 {
     ImGuiIO& io = ImGui::GetIO();
 
-    if (!io.WantTextInput && glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
-    {
-        glfwSetWindowShouldClose(window, true);
-    }
-
     if (!io.WantTextInput)
     {
-        float speedFactor = (glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS) ? 2.5f : 1.0f;
+        float speedFactor = flySpeedScale * (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS ? 2.5f : 1.0f);
 
         // Vuelo de cámara
         if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)
@@ -618,7 +831,7 @@ void processInput(GLFWwindow* window)
             camera.processKeyboard(CameraMovement::RIGHT, deltaTime * speedFactor);
         if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
             camera.processKeyboard(CameraMovement::UP, deltaTime * speedFactor);
-        if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
+        if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS)
             camera.processKeyboard(CameraMovement::DOWN, deltaTime * speedFactor);
 
         // Control por teclado del objeto seleccionado: J/L (Yaw), I/K (Pitch), U/O (Escala)
@@ -645,43 +858,5 @@ void processInput(GLFWwindow* window)
             if (glfwGetKey(window, GLFW_KEY_O) == GLFW_PRESS)
                 selected->transform.Scale += glm::vec3(1.0f * deltaTime);
         }
-    }
-}
-
-void mouse_callback(GLFWwindow* window, double xposIn, double yposIn)
-{
-    (void)window;
-    currentMouseX = xposIn;
-    currentMouseY = yposIn;
-
-    float xpos = static_cast<float>(xposIn);
-    float ypos = static_cast<float>(yposIn);
-
-    if (!cursorCaptured && !rightMouseDragging)
-        return;
-
-    if (firstMouse)
-    {
-        lastX = xpos;
-        lastY = ypos;
-        firstMouse = false;
-    }
-
-    float xoffset = xpos - lastX;
-    float yoffset = lastY - ypos;
-    lastX = xpos;
-    lastY = ypos;
-
-    camera.processMouseMovement(xoffset, yoffset);
-}
-
-void scroll_callback(GLFWwindow* window, double xoffset, double yoffset)
-{
-    (void)window;
-    (void)xoffset;
-    ImGuiIO& io = ImGui::GetIO();
-    if (!io.WantCaptureMouse)
-    {
-        camera.processMouseScroll(static_cast<float>(yoffset));
     }
 }

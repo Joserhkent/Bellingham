@@ -20,9 +20,10 @@ struct DirectionalLight
 
 struct PointLight
 {
-    glm::vec3 position{0.0f, 2.2f, 0.0f};
-    glm::vec3 color{1.0f, 0.65f, 0.25f}; // Tono cálido de iluminación interior
+    glm::vec3 position{-6.0f, 1.8f, -2.0f}; // Ubicada en Sala 1
+    glm::vec3 color{1.0f, 0.75f, 0.35f}; // Tono cálido de iluminación interior
     float constant{1.0f};
+    // Coeficientes estándar Ogre3D/LearnOpenGL para alcance efectivo de ~50 metros
     float linear{0.09f};
     float quadratic{0.032f};
     float ambientIntensity{0.15f};
@@ -51,6 +52,6 @@ struct EmergencyLighting
 {
     bool active{false};
     glm::vec3 color{1.0f, 0.08f, 0.04f}; // Rojo de alarma crítica
-    float strobeFrequency{2.5f};          // Frecuencia en Hz
+    float strobeFrequency{1.5f};          // Frecuencia <= 2.0 Hz (1.5 Hz por defecto)
     float intensity{1.2f};               // Intensidad de pico
 };

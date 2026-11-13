@@ -178,7 +178,23 @@ Mesh Model::processMesh(aiMesh* mesh, const aiScene* scene)
         }
         else
         {
-            vertex.TexCoords = glm::vec2(0.0f, 0.0f);
+            // Generación de UVs planares basada en la normal dominante del vértice (Triplanar projection fallback)
+            glm::vec3 absN = glm::abs(vertex.Normal);
+            if (absN.y >= absN.x && absN.y >= absN.z)
+            {
+                // Cara horizontal (piso, techo): proyección planar en plano XZ
+                vertex.TexCoords = glm::vec2(vertex.Position.x * 0.5f, vertex.Position.z * 0.5f);
+            }
+            else if (absN.x >= absN.y && absN.x >= absN.z)
+            {
+                // Pared paralela a YZ: proyección planar en plano ZY
+                vertex.TexCoords = glm::vec2(vertex.Position.z * 0.5f, vertex.Position.y * 0.5f);
+            }
+            else
+            {
+                // Pared paralela a XY: proyección planar en plano XY
+                vertex.TexCoords = glm::vec2(vertex.Position.x * 0.5f, vertex.Position.y * 0.5f);
+            }
         }
 
         // Color de vértice

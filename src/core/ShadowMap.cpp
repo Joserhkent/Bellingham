@@ -134,18 +134,17 @@ glm::mat4 ShadowMap::computeLightSpaceMatrix(const glm::vec3& lightDir,
 {
     glm::vec3 normDir = glm::normalize(lightDir);
     // Posición virtual de la luz direccional alejada en la dirección opuesta al rayo de luz
-    glm::vec3 lightPos = target - normDir * 20.0f;
+    glm::vec3 lightPos = target - normDir * 30.0f;
 
-    // Matriz de vista desde la luz
+    // Matriz de vista desde la luz (evita singularidad lookAt si la luz es casi vertical)
     glm::vec3 up = glm::vec3(0.0f, 1.0f, 0.0f);
-    // Si la dirección de la luz es casi paralela a up, usar z como up para evitar singularidad
-    if (std::abs(glm::dot(normDir, up)) > 0.95f)
+    if (std::abs(glm::dot(normDir, up)) > 0.90f)
     {
         up = glm::vec3(0.0f, 0.0f, 1.0f);
     }
     glm::mat4 lightView = glm::lookAt(lightPos, target, up);
 
-    // Matriz de proyección ortográfica para luz direccional
+    // Matriz de proyección ortográfica para cubrir el edificio completo (20x2.7x15 m) y entidades
     glm::mat4 lightProjection = glm::ortho(-orthoSize, orthoSize, -orthoSize, orthoSize, nearPlane, farPlane);
 
     return lightProjection * lightView;

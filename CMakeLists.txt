@@ -28,6 +28,8 @@ set(SOURCES
     src/core/ShadowMap.cpp
     src/core/TextureGenerator.cpp
     src/core/stb_image.cpp
+    src/nav/NavGraph.cpp
+    src/nav/Avatar.cpp
     src/ui/Inspector.cpp
     external/glad/src/gl.c
     external/imgui/imgui_impl_glfw.cpp
@@ -76,6 +78,36 @@ target_include_directories(test_raycast PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/external/glad/include
 )
 target_link_libraries(test_raycast PRIVATE
+    glfw
+    glm::glm
+    assimp
+    GL
+    ${CMAKE_DL_LIBS}
+)
+
+# Generador automatizado de capturas de pantalla reales (Requisito 9)
+add_executable(generate_screenshots
+    tests/generate_screenshots.cpp
+    src/core/Shader.cpp
+    src/core/Camera.cpp
+    src/core/Transform.cpp
+    src/core/CubeMesh.cpp
+    src/core/Mesh.cpp
+    src/core/Model.cpp
+    src/core/Entity.cpp
+    src/core/ShadowMap.cpp
+    src/core/TextureGenerator.cpp
+    src/core/stb_image.cpp
+    src/nav/NavGraph.cpp
+    src/nav/Avatar.cpp
+    external/glad/src/gl.c
+)
+target_include_directories(generate_screenshots PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/external/glad/include
+)
+target_link_libraries(generate_screenshots PRIVATE
     glfw
     glm::glm
     assimp

@@ -9,6 +9,8 @@
 #include "../core/Light.h"
 #include "../core/Material.h"
 #include "../core/ShadowMap.h"
+#include "../nav/NavGraph.h"
+#include "../nav/Avatar.h"
 
 struct GLFWwindow;
 
@@ -42,7 +44,12 @@ public:
                 PointLight& pointLight,
                 SpotLight& spotLight,
                 ShadowMap& shadowMap,
-                EmergencyLighting& emergency);
+                EmergencyLighting& emergency,
+                NavGraph* navGraph = nullptr,
+                Avatar* avatar = nullptr,
+                const std::vector<int>* activePath = nullptr,
+                float* flySpeedScale = nullptr,
+                const char* navModeStr = nullptr);
     void endFrame();
     void shutdown();
 

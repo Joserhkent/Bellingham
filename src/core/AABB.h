@@ -54,6 +54,13 @@ struct AABB
         return max - min;
     }
 
+    bool contains(const glm::vec3& p) const
+    {
+        return p.x >= min.x && p.x <= max.x &&
+               p.y >= min.y && p.y <= max.y &&
+               p.z >= min.z && p.z <= max.z;
+    }
+
     // Transforma los 8 vértices del AABB por una matriz 4x4 y calcula la nueva caja envolvente
     AABB transform(const glm::mat4& m) const
     {

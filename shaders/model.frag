@@ -115,13 +115,17 @@ float CalcShadow(vec4 fragPosLightSpace, vec3 normal, vec3 lightDir)
 }
 
 // Cálculo del factor especular (Phong vs Blinn-Phong)
+// Documentación del exponente:
+// En Blinn-Phong, el ángulo entre N y el Halfway Vector H es la mitad del ángulo entre R y V en Phong.
+// Se aplica un factor multiplicador de 2.0x sobre shininess para que el tamaño visual del reflejo especular
+// sea equivalente entre ambos modelos matemáticos.
 float CalcSpecularFactor(vec3 lightDir, vec3 normal, vec3 viewDir, float shininess)
 {
     if (u_LightingModel == 1)
     {
         // BLINN-PHONG: Vector a medio camino (Halfway Vector)
         // H = normalize(L + V)
-        // I_spec = (N · H)^shininess
+        // I_spec = (N · H)^(shininess * 2.0)
         vec3 halfwayDir = normalize(lightDir + viewDir);
         return pow(max(dot(normal, halfwayDir), 0.0), shininess * 2.0);
     }
@@ -149,21 +153,28 @@ vec3 CalcDirLight(DirectionalLight light, vec3 normal, vec3 viewDir, float shado
     float diff = max(dot(normal, lightDir), 0.0);
     vec3 diffuse = light.diffuseIntensity * diff * light.color * diffColor * material.diffuse;
 
-    // Especular
-    float spec = CalcSpecularFactor(lightDir, normal, viewDir, material.shininess);
+    // Especular: Se anula estrictamente si N · L <= 0 (la superficie da la espalda a la luz)
+    float spec = (diff > 0.0) ? CalcSpecularFactor(lightDir, normal, viewDir, material.shininess) : 0.0;
     vec3 specular = light.specularIntensity * spec * light.color * specColor * material.specular;
 
     return ambient + (1.0 - shadow) * (diffuse + specular);
 }
 
-// Luz Puntual (Atenuación cuadrática)
+// Luz Puntual (Atenuación cuadrática con límite de radio interior para evitar fuga a través de paredes)
 vec3 CalcPointLight(PointLight light, vec3 normal, vec3 fragPos, vec3 viewDir, vec3 diffColor, vec3 specColor)
 {
     if (!light.enabled) return vec3(0.0);
 
     vec3 lightDir = normalize(light.position - fragPos);
     float distance = length(light.position - fragPos);
-    float attenuation = 1.0 / (light.constant + light.linear * distance + light.quadratic * (distance * distance));
+
+    // Limitación estricta de radio para que la luz puntual no traspase a salas adyacentes
+    const float MAX_POINT_RADIUS = 5.5;
+    if (distance >= MAX_POINT_RADIUS) return vec3(0.0);
+
+    // Ventana de atenuación suave cuadrática
+    float windowFactor = clamp(1.0 - pow(distance / MAX_POINT_RADIUS, 4.0), 0.0, 1.0);
+    float attenuation = (1.0 / (light.constant + light.linear * distance + light.quadratic * (distance * distance))) * (windowFactor * windowFactor);
 
     // Ambiental
     vec3 ambient = light.ambientIntensity * light.color * diffColor * material.ambient;
@@ -172,8 +183,8 @@ vec3 CalcPointLight(PointLight light, vec3 normal, vec3 fragPos, vec3 viewDir, v
     float diff = max(dot(normal, lightDir), 0.0);
     vec3 diffuse = light.diffuseIntensity * diff * light.color * diffColor * material.diffuse;
 
-    // Especular
-    float spec = CalcSpecularFactor(lightDir, normal, viewDir, material.shininess);
+    // Especular: Se anula si N · L <= 0
+    float spec = (diff > 0.0) ? CalcSpecularFactor(lightDir, normal, viewDir, material.shininess) : 0.0;
     vec3 specular = light.specularIntensity * spec * light.color * specColor * material.specular;
 
     return (ambient + diffuse + specular) * attenuation;
@@ -200,8 +211,8 @@ vec3 CalcSpotLight(SpotLight light, vec3 normal, vec3 fragPos, vec3 viewDir, vec
     float diff = max(dot(normal, lightDir), 0.0);
     vec3 diffuse = light.diffuseIntensity * diff * light.color * diffColor * material.diffuse;
 
-    // Especular
-    float spec = CalcSpecularFactor(lightDir, normal, viewDir, material.shininess);
+    // Especular: Se anula si N · L <= 0
+    float spec = (diff > 0.0) ? CalcSpecularFactor(lightDir, normal, viewDir, material.shininess) : 0.0;
     vec3 specular = light.specularIntensity * spec * light.color * specColor * material.specular;
 
     return (ambient + diffuse + specular) * attenuation * intensity;
