@@ -5,10 +5,10 @@ out/
 
 # Object files & libraries
 *.o
-*.obj
 *.so
 *.a
 *.out
+!assets/**/*.obj
 
 # CMake artifacts (build/ ya ignora sus archivos internos)
 CMakeCache.txt
@@ -22,3 +22,4 @@ cmake_install.cmake
 *.swo
 *~
 .DS_Store
+imgui.ini

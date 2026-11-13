@@ -11,6 +11,7 @@ add_compile_definitions(GLFW_INCLUDE_NONE)
 find_package(PkgConfig REQUIRED)
 find_package(glfw3 3.3 REQUIRED)
 find_package(glm REQUIRED)
+find_package(assimp REQUIRED)
 pkg_check_modules(IMGUI REQUIRED imgui)
 
 # Archivos fuente del motor y de la interfaz
@@ -20,6 +21,11 @@ set(SOURCES
     src/core/Camera.cpp
     src/core/Transform.cpp
     src/core/CubeMesh.cpp
+    src/core/Mesh.cpp
+    src/core/Model.cpp
+    src/core/Entity.cpp
+    src/core/AABBRenderer.cpp
+    src/core/stb_image.cpp
     src/ui/Inspector.cpp
     external/glad/src/gl.c
     external/imgui/imgui_impl_glfw.cpp
@@ -44,17 +50,22 @@ target_include_directories(grafiK PRIVATE
 target_link_libraries(grafiK PRIVATE
     glfw
     glm::glm
+    assimp
     ${IMGUI_LIBRARIES}
     GL
     ${CMAKE_DL_LIBS}
 )
 
-# Copiar shaders tanto en configure como en cada post-build
+# Copiar recursos (shaders y assets) al directorio de compilación
 file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/shaders DESTINATION ${CMAKE_CURRENT_BINARY_DIR})
+file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/assets DESTINATION ${CMAKE_CURRENT_BINARY_DIR})
 
 add_custom_command(TARGET grafiK POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
     ${CMAKE_CURRENT_SOURCE_DIR}/shaders
     ${CMAKE_CURRENT_BINARY_DIR}/shaders
-    COMMENT "Sincronizando shaders con la carpeta de compilacion"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+    ${CMAKE_CURRENT_SOURCE_DIR}/assets
+    ${CMAKE_CURRENT_BINARY_DIR}/assets
+    COMMENT "Sincronizando shaders y assets con la carpeta de compilacion"
 )

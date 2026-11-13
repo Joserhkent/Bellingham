@@ -1,0 +1,137 @@
+#include "Mesh.h"
+
+Mesh::Mesh(const std::vector<Vertex>& vertices,
+           const std::vector<unsigned int>& indices,
+           const std::vector<Texture>& textures)
+    : vertices(vertices),
+      indices(indices),
+      textures(textures),
+      VAO(0), VBO(0), EBO(0)
+{
+    computeAABB();
+    setupMesh();
+}
+
+Mesh::~Mesh()
+{
+    if (EBO != 0) glDeleteBuffers(1, &EBO);
+    if (VBO != 0) glDeleteBuffers(1, &VBO);
+    if (VAO != 0) glDeleteVertexArrays(1, &VAO);
+}
+
+Mesh::Mesh(Mesh&& other) noexcept
+    : vertices(std::move(other.vertices)),
+      indices(std::move(other.indices)),
+      textures(std::move(other.textures)),
+      localAABB(other.localAABB),
+      VAO(other.VAO),
+      VBO(other.VBO),
+      EBO(other.EBO)
+{
+    other.VAO = 0;
+    other.VBO = 0;
+    other.EBO = 0;
+}
+
+Mesh& Mesh::operator=(Mesh&& other) noexcept
+{
+    if (this != &other)
+    {
+        if (EBO != 0) glDeleteBuffers(1, &EBO);
+        if (VBO != 0) glDeleteBuffers(1, &VBO);
+        if (VAO != 0) glDeleteVertexArrays(1, &VAO);
+
+        vertices = std::move(other.vertices);
+        indices = std::move(other.indices);
+        textures = std::move(other.textures);
+        localAABB = other.localAABB;
+        VAO = other.VAO;
+        VBO = other.VBO;
+        EBO = other.EBO;
+
+        other.VAO = 0;
+        other.VBO = 0;
+        other.EBO = 0;
+    }
+    return *this;
+}
+
+void Mesh::computeAABB()
+{
+    localAABB = AABB();
+    for (const auto& v : vertices)
+    {
+        localAABB.expand(v.Position);
+    }
+}
+
+void Mesh::setupMesh()
+{
+    glGenVertexArrays(1, &VAO);
+    glGenBuffers(1, &VBO);
+    glGenBuffers(1, &EBO);
+
+    glBindVertexArray(VAO);
+
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(Vertex), &vertices[0], GL_STATIC_DRAW);
+
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(unsigned int), &indices[0], GL_STATIC_DRAW);
+
+    // Atributo 0: Posición vec3
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, Position));
+
+    // Atributo 1: Normal vec3
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, Normal));
+
+    // Atributo 2: Coordenadas UV vec2
+    glEnableVertexAttribArray(2);
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, TexCoords));
+
+    // Atributo 3: Color de vértice vec3
+    glEnableVertexAttribArray(3);
+    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, Color));
+
+    glBindVertexArray(0);
+}
+
+void Mesh::draw(const Shader& shader) const
+{
+    unsigned int diffuseNr = 1;
+    unsigned int specularNr = 1;
+
+    bool hasDiffTexture = false;
+
+    for (unsigned int i = 0; i < textures.size(); ++i)
+    {
+        glActiveTexture(GL_TEXTURE0 + i);
+
+        std::string number;
+        std::string name = textures[i].type;
+        if (name == "texture_diffuse")
+        {
+            number = std::to_string(diffuseNr++);
+            hasDiffTexture = true;
+        }
+        else if (name == "texture_specular")
+        {
+            number = std::to_string(specularNr++);
+        }
+
+        shader.setInt((name + number).c_str(), static_cast<int>(i));
+        glBindTexture(GL_TEXTURE_2D, textures[i].id);
+    }
+
+    shader.setBool("hasTexture", hasDiffTexture);
+
+    // Dibujar elementos indexados mediante EBO
+    glBindVertexArray(VAO);
+    glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(indices.size()), GL_UNSIGNED_INT, 0);
+    glBindVertexArray(0);
+
+    // Restaurar textura activa
+    glActiveTexture(GL_TEXTURE0);
+}

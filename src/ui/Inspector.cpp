@@ -9,7 +9,7 @@
 #include <sstream>
 
 Inspector::Inspector()
-    : selectedVertexIndex(6), // Seleccionar por defecto esquina frontal superior derecha (0.5, 0.5, 0.5)
+    : selectedVertexIndex(6),
       customVertex(0.5f, 0.5f, 0.5f),
       useCustomVertex(false)
 {
@@ -27,7 +27,7 @@ void Inspector::init(GLFWwindow* window)
     (void)io;
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 
-    // Estilo visual moderno de alto contraste
+    // Estilo visual moderno y limpio
     ImGui::StyleColorsDark();
 
     ImGuiStyle& style = ImGui::GetStyle();
@@ -39,7 +39,6 @@ void Inspector::init(GLFWwindow* window)
     style.ItemSpacing = ImVec2(8, 6);
     style.FramePadding = ImVec2(8, 4);
 
-    // Colores de botones destacados
     style.Colors[ImGuiCol_Button] = ImVec4(0.20f, 0.45f, 0.70f, 1.0f);
     style.Colors[ImGuiCol_ButtonHovered] = ImVec4(0.30f, 0.55f, 0.85f, 1.0f);
     style.Colors[ImGuiCol_ButtonActive] = ImVec4(0.15f, 0.35f, 0.60f, 1.0f);
@@ -61,7 +60,7 @@ void Inspector::drawMatrixTable(const char* label, const glm::mat4& mat)
     {
         if (ImGui::BeginTable(label, 4, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchSame))
         {
-            // GLM es column-major: mat[col][row]
+            // GLM almacena matrices en formato column-major: mat[col][row]
             for (int row = 0; row < 4; ++row)
             {
                 ImGui::TableNextRow();
@@ -77,24 +76,31 @@ void Inspector::drawMatrixTable(const char* label, const glm::mat4& mat)
     }
 }
 
-void Inspector::render(Transform& transform,
+void Inspector::render(std::vector<Entity*>& entities,
+                       int& selectedEntityIndex,
                        Camera& camera,
-                       const glm::mat4& model,
                        const glm::mat4& view,
                        const glm::mat4& projection,
                        int windowWidth,
                        int windowHeight,
+                       double mouseX,
+                       double mouseY,
+                       const Ray& lastRay,
+                       bool lastRayHit,
+                       float lastHitDistance,
+                       const glm::vec3& lastHitPoint,
                        bool& autoRotate,
                        float& autoRotateSpeed,
+                       bool& showAABB,
                        bool cursorCaptured)
 {
     ImGui::SetNextWindowPos(ImVec2(10, 10), ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSize(ImVec2(500, 700), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(520, 750), ImGuiCond_FirstUseEver);
 
-    if (ImGui::Begin("Inspector Gráfico & Demostración Matemática", nullptr, ImGuiWindowFlags_None))
+    if (ImGui::Begin("Inspector Gráfico - Gemelo Digital", nullptr, ImGuiWindowFlags_None))
     {
-        // 1. Estado de Entrada y Atajos
-        ImGui::SeparatorText("Estado de Navegación");
+        // 1. Estado y Modo de Navegación
+        ImGui::SeparatorText("Interacción y Selección 3D");
         if (cursorCaptured)
         {
             ImGui::TextColored(ImVec4(0.3f, 1.0f, 0.4f, 1.0f), "Modo CÁMARA LIBRE (Mouse Bloqueado)");
@@ -103,127 +109,185 @@ void Inspector::render(Transform& transform,
         else
         {
             ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.2f, 1.0f), "Modo INTERACTIVO (Cursor Libre)");
-            ImGui::TextDisabled("Mantén Click Derecho para rotar cámara con el ratón.");
-            ImGui::TextDisabled("O presiona [TAB] para alternar modo libre.");
+            ImGui::TextColored(ImVec4(0.2f, 0.9f, 1.0f, 1.0f), "-> Haz CLICK IZQUIERDO sobre un objeto para seleccionarlo con Ray Casting");
+            ImGui::TextDisabled("Mantén Click Derecho para rotar la cámara con el ratón.");
         }
-        ImGui::TextDisabled("Teclas de vuelo: W, A, S, D | Espacio: Subir | Shift: Bajar");
+        ImGui::TextDisabled("Vuelo de cámara: W, A, S, D | Espacio: Subir | Shift: Bajar");
 
-        // 2. Botones de Control Rápido del Modelo
+        // 2. Información del Ray Casting
         ImGui::Spacing();
-        ImGui::SeparatorText("Acciones Rápidas del Modelo");
+        ImGui::SeparatorText("Ray Casting (Selección por Cursor)");
+        float x_ndc = (windowWidth > 0) ? ((2.0f * static_cast<float>(mouseX)) / static_cast<float>(windowWidth) - 1.0f) : 0.0f;
+        float y_ndc = (windowHeight > 0) ? (1.0f - (2.0f * static_cast<float>(mouseY)) / static_cast<float>(windowHeight)) : 0.0f;
 
-        // Botón grande para alternar giro automático
-        if (autoRotate)
+        ImGui::Text("Cursor Ventana: (%.1f px, %.1f px)", mouseX, mouseY);
+        ImGui::Text("Cursor NDC:     (%.4f, %.4f)", x_ndc, y_ndc);
+        ImGui::Text("Origen Rayo:    (%.2f, %.2f, %.2f)", lastRay.origin.x, lastRay.origin.y, lastRay.origin.z);
+        ImGui::Text("Dirección Rayo: (%.3f, %.3f, %.3f)", lastRay.direction.x, lastRay.direction.y, lastRay.direction.z);
+
+        if (lastRayHit)
         {
-            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.75f, 0.25f, 0.20f, 1.0f));
-            if (ImGui::Button("Detener Giro Automático (P)", ImVec2(-1, 32)))
-            {
-                autoRotate = false;
-            }
-            ImGui::PopStyleColor();
+            ImGui::TextColored(ImVec4(0.2f, 1.0f, 0.4f, 1.0f), "[IMPACTO CONFIRMADO]");
+            ImGui::Text("Distancia t: %.2f m", lastHitDistance);
+            ImGui::Text("Punto Impacto Mundo: (%.2f, %.2f, %.2f)", lastHitPoint.x, lastHitPoint.y, lastHitPoint.z);
         }
         else
         {
-            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.20f, 0.65f, 0.30f, 1.0f));
-            if (ImGui::Button("Iniciar Giro Automático (P)", ImVec2(-1, 32)))
+            ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1.0f), "[Sin impacto en el último click]");
+        }
+
+        ImGui::Checkbox("Mostrar Cajas Delimitadoras (AABB) en 3D", &showAABB);
+
+        // 3. Gestión y Selección de Objetos en la Escena
+        ImGui::Spacing();
+        ImGui::SeparatorText("Objetos de la Escena");
+
+        if (entities.empty())
+        {
+            ImGui::TextDisabled("No hay entidades en la escena.");
+        }
+        else
+        {
+            std::vector<std::string> entityNames;
+            for (size_t i = 0; i < entities.size(); ++i)
             {
-                autoRotate = true;
+                std::string label = std::to_string(i) + ": " + entities[i]->name;
+                if (static_cast<int>(i) == selectedEntityIndex)
+                    label += " [SELECCIONADO]";
+                entityNames.push_back(label);
             }
-            ImGui::PopStyleColor();
+
+            int currentChoice = selectedEntityIndex;
+            if (ImGui::BeginCombo("Seleccionar Objeto", (currentChoice >= 0 && currentChoice < static_cast<int>(entityNames.size())) ? entityNames[currentChoice].c_str() : "Ninguno"))
+            {
+                for (int i = 0; i < static_cast<int>(entities.size()); ++i)
+                {
+                    bool isSelected = (currentChoice == i);
+                    if (ImGui::Selectable(entityNames[i].c_str(), isSelected))
+                    {
+                        selectedEntityIndex = i;
+                        for (size_t k = 0; k < entities.size(); ++k)
+                            entities[k]->isSelected = (static_cast<int>(k) == selectedEntityIndex);
+                    }
+                    if (isSelected)
+                        ImGui::SetItemDefaultFocus();
+                }
+                ImGui::EndCombo();
+            }
+
+            // Datos del objeto seleccionado actualmente
+            if (selectedEntityIndex >= 0 && selectedEntityIndex < static_cast<int>(entities.size()))
+            {
+                Entity* selected = entities[selectedEntityIndex];
+
+                ImGui::BulletText("Nombre: %s (ID: %d)", selected->name.c_str(), selected->id);
+                ImGui::BulletText("Mallas: %zu | Vértices: %zu | Índices: %zu",
+                                  selected->getMeshCount(), selected->getVertexCount(), selected->getIndexCount());
+
+                AABB worldAABB = selected->getWorldAABB();
+                glm::vec3 boxSize = worldAABB.getSize();
+                ImGui::BulletText("Dimensiones AABB Mundo: (%.2f, %.2f, %.2f) m", boxSize.x, boxSize.y, boxSize.z);
+                ImGui::Indent();
+                ImGui::TextDisabled("Min: (%.2f, %.2f, %.2f) | Max: (%.2f, %.2f, %.2f)",
+                                    worldAABB.min.x, worldAABB.min.y, worldAABB.min.z,
+                                    worldAABB.max.x, worldAABB.max.y, worldAABB.max.z);
+                ImGui::Unindent();
+
+                // Controles de Transformación de la Entidad Seleccionada
+                ImGui::Spacing();
+                ImGui::SeparatorText("Transformación del Objeto Seleccionado");
+                ImGui::DragFloat3("Posición (X, Y, Z)", &selected->transform.Position.x, 0.1f);
+                ImGui::SliderFloat3("Rotación (°)", &selected->transform.Rotation.x, 0.0f, 360.0f);
+                ImGui::DragFloat3("Escala (X, Y, Z)", &selected->transform.Scale.x, 0.05f, 0.05f, 20.0f);
+                ImGui::ColorEdit3("Tinte de Color", &selected->tintColor.r);
+
+                // Botones rápidos para el objeto seleccionado
+                if (autoRotate)
+                {
+                    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.75f, 0.25f, 0.20f, 1.0f));
+                    if (ImGui::Button("Detener Giro Automático (P)", ImVec2(-1, 28)))
+                    {
+                        autoRotate = false;
+                    }
+                    ImGui::PopStyleColor();
+                }
+                else
+                {
+                    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.20f, 0.65f, 0.30f, 1.0f));
+                    if (ImGui::Button("Giro Automático de este Objeto (P)", ImVec2(-1, 28)))
+                    {
+                        autoRotate = true;
+                    }
+                    ImGui::PopStyleColor();
+                }
+
+                if (autoRotate)
+                {
+                    ImGui::SliderFloat("Velocidad Giro", &autoRotateSpeed, 10.0f, 180.0f, "%.0f °/s");
+                }
+
+                if (ImGui::Button("Restablecer Transformación del Objeto"))
+                {
+                    selected->transform.reset();
+                    autoRotate = false;
+                }
+            }
         }
 
-        if (autoRotate)
-        {
-            ImGui::SliderFloat("Velocidad de Giro", &autoRotateSpeed, 10.0f, 180.0f, "%.0f °/s");
-        }
-
-        // Botones de rotación manual
-        ImGui::Text("Rotación Manual:");
-        if (ImGui::Button("Rotar X -15°")) transform.Rotation.x -= 15.0f;
-        ImGui::SameLine();
-        if (ImGui::Button("Rotar X +15°")) transform.Rotation.x += 15.0f;
-        ImGui::SameLine();
-        if (ImGui::Button("Rotar Y -15°")) transform.Rotation.y -= 15.0f;
-        ImGui::SameLine();
-        if (ImGui::Button("Rotar Y +15°")) transform.Rotation.y += 15.0f;
-
-        // Botones de escala
-        ImGui::Text("Escala del Cubo:");
-        if (ImGui::Button("Escala - (0.8x)")) transform.Scale *= 0.8f;
-        ImGui::SameLine();
-        if (ImGui::Button("Escala + (1.25x)")) transform.Scale *= 1.25f;
-        ImGui::SameLine();
-        if (ImGui::Button("Restablecer Modelo (R)"))
-        {
-            transform.reset();
-            autoRotate = false;
-        }
-
-        // Sliders directos de Transformación
+        // 4. Cámara y Proyecciones
         ImGui::Spacing();
-        ImGui::SeparatorText("Parámetros de la Matriz Model (M)");
-        ImGui::DragFloat3("Posición (X, Y, Z)", &transform.Position.x, 0.05f);
-        ImGui::SliderFloat3("Rotación (Euler °)", &transform.Rotation.x, 0.0f, 360.0f);
-        ImGui::DragFloat3("Escala (X, Y, Z)", &transform.Scale.x, 0.05f, 0.1f, 10.0f);
-
-        // 3. Control de Cámara y Proyección
-        ImGui::Spacing();
-        ImGui::SeparatorText("Cámara y Proyección (V y P)");
+        ImGui::SeparatorText("Cámara y Modos de Vista");
         ImGui::Text("Posición Cámara: (%.2f, %.2f, %.2f)", camera.Position.x, camera.Position.y, camera.Position.z);
         ImGui::Text("Yaw: %.1f° | Pitch: %.1f° | FOV: %.1f°", camera.Yaw, camera.Pitch, camera.FOV);
 
-        if (ImGui::Button("Cámara Frente"))
-        {
-            camera.reset(glm::vec3(0.0f, 0.0f, 4.0f), -90.0f, 0.0f);
-        }
+        if (ImGui::Button("Frente")) camera.reset(glm::vec3(0.0f, 1.5f, 12.0f), -90.0f, 0.0f);
         ImGui::SameLine();
-        if (ImGui::Button("Cámara Cenital (Arriba)"))
-        {
-            camera.reset(glm::vec3(0.0f, 5.0f, 0.01f), -90.0f, -89.0f);
-        }
+        if (ImGui::Button("Cenital")) camera.reset(glm::vec3(0.0f, 18.0f, 0.01f), -90.0f, -89.0f);
         ImGui::SameLine();
-        if (ImGui::Button("Cámara Isométrica"))
-        {
-            camera.reset(glm::vec3(3.0f, 3.0f, 3.0f), -135.0f, -30.0f);
-        }
+        if (ImGui::Button("Isométrica")) camera.reset(glm::vec3(12.0f, 12.0f, 12.0f), -135.0f, -30.0f);
 
         bool isOrtho = camera.IsOrthographic;
-        if (ImGui::Checkbox("Alternar Proyección Ortográfica", &isOrtho))
+        if (ImGui::Checkbox("Proyección Ortográfica", &isOrtho))
         {
             camera.IsOrthographic = isOrtho;
         }
 
-        // 4. Matrices del Pipeline Gráfico
+        // 5. Matrices del Pipeline Gráfico
         ImGui::Spacing();
         ImGui::SeparatorText("Matrices del Pipeline Gráfico");
-        drawMatrixTable("Matriz Model (M) [Local -> Mundo]", model);
-        drawMatrixTable("Matriz View (V) [Mundo -> Vista]", view);
-        drawMatrixTable("Matriz Projection (P) [Vista -> Clip]", projection);
 
-        glm::mat4 mvp = projection * view * model;
-        drawMatrixTable("Matriz MVP combinada (P * V * M)", mvp);
+        glm::mat4 activeModel = glm::mat4(1.0f);
+        if (selectedEntityIndex >= 0 && selectedEntityIndex < static_cast<int>(entities.size()))
+        {
+            activeModel = entities[selectedEntityIndex]->transform.getModelMatrix();
+        }
 
-        // 5. Trazabilidad Matemática de Vértice
+        drawMatrixTable("Matriz Model (M) [Objeto Seleccionado]", activeModel);
+        drawMatrixTable("Matriz View (V) [Cámara]", view);
+        drawMatrixTable("Matriz Projection (P)", projection);
+        drawMatrixTable("Matriz MVP combinada (P * V * M)", projection * view * activeModel);
+
+        // 6. Inspector Matemático de Vértice
         ImGui::Spacing();
         ImGui::SeparatorText("Trazabilidad Matemática de Vértice");
 
         const auto& uniqueVertices = CubeMesh::getUniqueVertices();
         const char* vertexNames[] = {
-            "0: Esquina (-0.5, -0.5, -0.5) [Izq-Abajo-Atrás]",
-            "1: Esquina ( 0.5, -0.5, -0.5) [Der-Abajo-Atrás]",
-            "2: Esquina ( 0.5,  0.5, -0.5) [Der-Arriba-Atrás]",
-            "3: Esquina (-0.5,  0.5, -0.5) [Izq-Arriba-Atrás]",
-            "4: Esquina (-0.5, -0.5,  0.5) [Izq-Abajo-Frente]",
-            "5: Esquina ( 0.5, -0.5,  0.5) [Der-Abajo-Frente]",
-            "6: Esquina ( 0.5,  0.5,  0.5) [Der-Arriba-Frente]",
-            "7: Esquina (-0.5,  0.5,  0.5) [Izq-Arriba-Frente]"
+            "0: (-0.5, -0.5, -0.5)",
+            "1: ( 0.5, -0.5, -0.5)",
+            "2: ( 0.5,  0.5, -0.5)",
+            "3: (-0.5,  0.5, -0.5)",
+            "4: (-0.5, -0.5,  0.5)",
+            "5: ( 0.5, -0.5,  0.5)",
+            "6: ( 0.5,  0.5,  0.5)",
+            "7: (-0.5,  0.5,  0.5)"
         };
 
-        ImGui::Checkbox("Ingresar vértice local manual", &useCustomVertex);
+        ImGui::Checkbox("Vértice local manual", &useCustomVertex);
         glm::vec3 activeLocalVertex;
         if (useCustomVertex)
         {
-            ImGui::DragFloat3("p_local (X, Y, Z)", &customVertex.x, 0.05f);
+            ImGui::DragFloat3("p_local", &customVertex.x, 0.05f);
             activeLocalVertex = customVertex;
         }
         else
@@ -232,50 +296,15 @@ void Inspector::render(Transform& transform,
             activeLocalVertex = uniqueVertices[selectedVertexIndex];
         }
 
-        // Fórmulas matemáticas reales
         VertexPipelineData stages = MathPipeline::computeStages(
-            activeLocalVertex, model, view, projection, windowWidth, windowHeight);
+            activeLocalVertex, activeModel, view, projection, windowWidth, windowHeight);
 
-        ImGui::BulletText("1. Coord. Local (p_local):");
-        ImGui::Indent();
-        ImGui::Text("(%.4f, %.4f, %.4f, w: %.1f)", stages.p_local.x, stages.p_local.y, stages.p_local.z, stages.p_local.w);
-        ImGui::Unindent();
-
-        ImGui::BulletText("2. Coord. Mundo (p_mundo = M * p_local):");
-        ImGui::Indent();
-        ImGui::Text("(%.4f, %.4f, %.4f, w: %.1f)", stages.p_world.x, stages.p_world.y, stages.p_world.z, stages.p_world.w);
-        ImGui::Unindent();
-
-        ImGui::BulletText("3. Coord. Vista (p_vista = V * p_mundo):");
-        ImGui::Indent();
-        ImGui::Text("(%.4f, %.4f, %.4f, w: %.1f)", stages.p_view.x, stages.p_view.y, stages.p_view.z, stages.p_view.w);
-        ImGui::Unindent();
-
-        ImGui::BulletText("4. Coord. Clip (p_clip = P * p_vista):");
-        ImGui::Indent();
-        ImGui::Text("(%.4f, %.4f, %.4f, w: %.4f)", stages.p_clip.x, stages.p_clip.y, stages.p_clip.z, stages.p_clip.w);
-        ImGui::Unindent();
-
-        ImGui::BulletText("5. Coord. NDC (p_ndc = p_clip / w_clip):");
-        ImGui::Indent();
-        ImGui::Text("(%.4f, %.4f, %.4f)", stages.p_ndc.x, stages.p_ndc.y, stages.p_ndc.z);
-        if (stages.isInsideFrustum)
-        {
-            ImGui::SameLine();
-            ImGui::TextColored(ImVec4(0.2f, 1.0f, 0.4f, 1.0f), "[EN FRUSTUM]");
-        }
-        else
-        {
-            ImGui::SameLine();
-            ImGui::TextColored(ImVec4(1.0f, 0.3f, 0.3f, 1.0f), "[RECORTADO]");
-        }
-        ImGui::Unindent();
-
-        ImGui::BulletText("6. Coord. Ventana (p_ventana):");
-        ImGui::Indent();
-        ImGui::Text("X: %.1f px | Y: %.1f px | Profundidad Z: %.4f",
-                    stages.p_window.x, stages.p_window.y, stages.p_window.z);
-        ImGui::Unindent();
+        ImGui::BulletText("1. Local:   (%.3f, %.3f, %.3f, w: %.1f)", stages.p_local.x, stages.p_local.y, stages.p_local.z, stages.p_local.w);
+        ImGui::BulletText("2. Mundo:   (%.3f, %.3f, %.3f, w: %.1f)", stages.p_world.x, stages.p_world.y, stages.p_world.z, stages.p_world.w);
+        ImGui::BulletText("3. Vista:   (%.3f, %.3f, %.3f, w: %.1f)", stages.p_view.x, stages.p_view.y, stages.p_view.z, stages.p_view.w);
+        ImGui::BulletText("4. Clip:    (%.3f, %.3f, %.3f, w: %.3f)", stages.p_clip.x, stages.p_clip.y, stages.p_clip.z, stages.p_clip.w);
+        ImGui::BulletText("5. NDC:     (%.3f, %.3f, %.3f) %s", stages.p_ndc.x, stages.p_ndc.y, stages.p_ndc.z, stages.isInsideFrustum ? "[FRUSTUM OK]" : "[RECORTADO]");
+        ImGui::BulletText("6. Ventana: X: %.1f px | Y: %.1f px | Z: %.4f", stages.p_window.x, stages.p_window.y, stages.p_window.z);
     }
     ImGui::End();
 }

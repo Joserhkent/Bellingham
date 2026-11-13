@@ -2,6 +2,8 @@
 #include <GLFW/glfw3.h>
 #include <glm/glm.hpp>
 #include <iostream>
+#include <vector>
+#include <memory>
 #include <cmath>
 #include <imgui.h>
 
@@ -9,30 +11,46 @@
 #include "core/Camera.h"
 #include "core/Transform.h"
 #include "core/CubeMesh.h"
+#include "core/Model.h"
+#include "core/Entity.h"
+#include "core/Ray.h"
+#include "core/AABBRenderer.h"
 #include "ui/Inspector.h"
 
 // Dimensiones iniciales de la ventana
 const unsigned int SCR_WIDTH = 1280;
 const unsigned int SCR_HEIGHT = 720;
 
-// Estado global de cámara y modelo
-Camera camera(DEFAULT_CAMERA_POS);
-Transform cubeTransform(glm::vec3(0.0f, 0.0f, 0.0f),
-                       glm::vec3(20.0f, 35.0f, 0.0f),
-                       glm::vec3(1.2f, 1.2f, 1.2f));
+// Estado global de la cámara
+Camera camera(glm::vec3(0.0f, 6.0f, 15.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, -20.0f);
 
+// Control de entrada del ratón
 float lastX = SCR_WIDTH / 2.0f;
 float lastY = SCR_HEIGHT / 2.0f;
+double currentMouseX = lastX;
+double currentMouseY = lastY;
 bool firstMouse = true;
 bool cursorCaptured = false;
 bool rightMouseDragging = false;
 
+// Estado de selección y Ray Casting
+int selectedEntityIndex = 0;
+Ray lastRay;
+bool lastRayHit = false;
+float lastHitDistance = 0.0f;
+glm::vec3 lastHitPoint(0.0f);
+bool showAABB = true;
+
+// Control de animación
 bool autoRotate = false;
-float autoRotateSpeed = 45.0f; // grados por segundo
+float autoRotateSpeed = 35.0f; // grados por segundo
 
 // Control de tiempo entre fotogramas
 float deltaTime = 0.0f;
 float lastFrame = 0.0f;
+
+// Puntero global a las entidades para el callback de click
+std::vector<Entity*> g_Entities;
 
 // Prototipos de funciones
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
@@ -41,6 +59,7 @@ void mouse_button_callback(GLFWwindow* window, int button, int action, int mods)
 void scroll_callback(GLFWwindow* window, double xoffset, double yoffset);
 void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods);
 void processInput(GLFWwindow* window);
+void performRaycastSelection(int windowWidth, int windowHeight, const glm::mat4& view, const glm::mat4& projection);
 void glfw_error_callback(int error, const char* description);
 static void setCursorMode(GLFWwindow* window, bool captured);
 static float normalizeAngle(float angle);
@@ -97,7 +116,7 @@ int main()
 
     // 2. Creación de la ventana
     GLFWwindow* window = glfwCreateWindow(SCR_WIDTH, SCR_HEIGHT,
-                                          "Gemelo Digital - Motor Grafico (OpenGL 3.3 Core)",
+                                          "Gemelo Digital - Motor Grafico (OpenGL 3.3 Core + Assimp)",
                                           nullptr, nullptr);
     if (!window)
     {
@@ -110,7 +129,7 @@ int main()
     glfwMakeContextCurrent(window);
     glfwSwapInterval(1);
 
-    // 4. Inicialización de GLAD (Glad 2) - Carga de punteros de funciones OpenGL
+    // 4. Inicialización de GLAD (Glad 2)
     int version = gladLoadGL((GLADloadfunc)glfwGetProcAddress);
     if (version == 0)
     {
@@ -128,10 +147,7 @@ int main()
               << "[Motor Grafico] GLSL: " << glGetString(GL_SHADING_LANGUAGE_VERSION) << "\n"
               << "========================================================" << std::endl;
 
-    // 5. Registro de callbacks de GLFW.
-    // NOTA ARQUITECTÓNICA: Se registran ANTES de inicializar ImGui porque ImGui_ImplGlfw
-    // con install_callbacks=true guarda los punteros a los callbacks de usuario previamente
-    // registrados (PrevUserCallback*) y los encadena en cada evento.
+    // 5. Registro de callbacks propios antes de ImGui para permitir el encadenamiento correcto
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
     glfwSetCursorPosCallback(window, mouse_callback);
     glfwSetMouseButtonCallback(window, mouse_button_callback);
@@ -140,88 +156,184 @@ int main()
 
     setCursorMode(window, false);
 
-    // 6. Configuración global de estados de OpenGL
+    // 6. Configuración de estados de OpenGL
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LESS);
 
-    // Scope interno: garantiza que todos los objetos OpenGL (Shader, CubeMesh, Inspector)
-    // ejecuten sus destructores MIENTRAS el contexto de OpenGL aún sigue vivo y válido.
+    // Scope interno RAII: asegura que todos los recursos OpenGL se destruyan antes de destruir el contexto
     {
-        // Inicialización de la interfaz ImGui (después de GLAD y después de registrar callbacks)
         Inspector inspector;
         inspector.init(window);
 
-        // Carga de recursos gráficos
+        // Compilar shaders del motor
         Shader basicShader("shaders/basic.vert", "shaders/basic.frag");
-        CubeMesh cubeMesh;
+        Shader modelShader("shaders/model.vert", "shaders/model.frag");
+        Shader lineShader("shaders/line.vert", "shaders/line.frag");
 
-        // Inicializar lastFrame justo antes de arrancar el bucle para evitar un primer deltaTime gigante
+        // Cargar modelos 3D y geometrías
+        CubeMesh cubeMesh;
+        AABB cubeAABB(glm::vec3(-0.5f), glm::vec3(0.5f));
+
+        Model buildingModel("assets/models/building.obj");
+        Model obstacleModel("assets/models/obstacle.obj");
+
+        AABBRenderer aabbRenderer;
+
+        // Construir entidades de la escena
+        std::vector<Entity*> entities;
+
+        Entity buildingEntity(0, "Edificio Real (3 Ambientes + 2 Rutas)", &buildingModel);
+        buildingEntity.transform.Position = glm::vec3(0.0f, 0.0f, 0.0f);
+        buildingEntity.tintColor = glm::vec3(0.92f, 0.94f, 0.98f);
+        entities.push_back(&buildingEntity);
+
+        Entity obstacleEntity(1, "Obstaculo 1 (Caja de Emergencia)", &obstacleModel);
+        obstacleEntity.transform.Position = glm::vec3(-1.0f, 0.0f, 3.5f);
+        obstacleEntity.tintColor = glm::vec3(0.95f, 0.50f, 0.20f);
+        entities.push_back(&obstacleEntity);
+
+        Entity calibrationCube(2, "Cubo de Calibración 3D", &cubeMesh, cubeAABB);
+        calibrationCube.transform.Position = glm::vec3(6.5f, 1.0f, -1.0f);
+        calibrationCube.transform.Rotation = glm::vec3(15.0f, 25.0f, 0.0f);
+        calibrationCube.transform.Scale = glm::vec3(1.4f);
+        entities.push_back(&calibrationCube);
+
+        g_Entities = entities;
+        if (!entities.empty())
+        {
+            entities[selectedEntityIndex]->isSelected = true;
+        }
+
+        // Inicializar tiempo
         lastFrame = static_cast<float>(glfwGetTime());
 
         // 7. Ciclo principal de renderizado
         while (!glfwWindowShouldClose(window))
         {
-            // Medición de deltaTime con tiempo real del sistema
             float currentFrame = static_cast<float>(glfwGetTime());
             deltaTime = currentFrame - lastFrame;
             lastFrame = currentFrame;
 
-            // Procesar eventos de GLFW
             glfwPollEvents();
-
-            // Procesar entradas continuas de teclado
             processInput(window);
 
-            // Actualización de rotación automática normalizada
-            if (autoRotate)
+            // Rotación automática si está activa sobre la entidad seleccionada
+            if (autoRotate && selectedEntityIndex >= 0 && selectedEntityIndex < static_cast<int>(entities.size()))
             {
-                cubeTransform.Rotation.y += autoRotateSpeed * deltaTime;
-                cubeTransform.Rotation.y = normalizeAngle(cubeTransform.Rotation.y);
+                entities[selectedEntityIndex]->transform.Rotation.y += autoRotateSpeed * deltaTime;
+                entities[selectedEntityIndex]->transform.Rotation.y = normalizeAngle(entities[selectedEntityIndex]->transform.Rotation.y);
             }
 
-            // Obtener dimensiones reales del framebuffer para el viewport
+            // Obtener dimensiones reales del framebuffer
             int display_w, display_h;
             glfwGetFramebufferSize(window, &display_w, &display_h);
             float aspectRatio = (display_h > 0) ? (static_cast<float>(display_w) / static_cast<float>(display_h)) : 1.0f;
 
-            // Cálculo de matrices matemáticas reales del pipeline gráfico
-            glm::mat4 model = cubeTransform.getModelMatrix();
+            // Matrices reales de Vista y Proyección
             glm::mat4 view = camera.getViewMatrix();
             glm::mat4 projection = camera.getProjectionMatrix(aspectRatio);
 
-            // Renderizado 3D de la escena
+            // Renderizado 3D
             glViewport(0, 0, display_w, display_h);
-            glClearColor(0.10f, 0.12f, 0.16f, 1.0f);
+            glClearColor(0.08f, 0.10f, 0.14f, 1.0f); // Azul grisáceo profundo
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-            // Dibujar geometría con el shader compilado
+            // 1. Renderizar modelos 3D con modelShader
+            modelShader.use();
+            modelShader.setMat4("view", view);
+            modelShader.setMat4("projection", projection);
+
+            buildingEntity.draw(modelShader);
+            obstacleEntity.draw(modelShader);
+
+            // 2. Renderizar cubo de prueba con basicShader
             basicShader.use();
-            basicShader.setMat4("model", model);
             basicShader.setMat4("view", view);
             basicShader.setMat4("projection", projection);
+            calibrationCube.draw(basicShader);
 
-            cubeMesh.draw();
+            // 3. Renderizar Cajas Delimitadoras (AABB) si están activas
+            if (showAABB)
+            {
+                lineShader.use();
+                lineShader.setMat4("view", view);
+                lineShader.setMat4("projection", projection);
 
-            // Renderizado del Inspector (Dear ImGui desacoplado)
+                for (size_t i = 0; i < entities.size(); ++i)
+                {
+                    bool isCurSelected = (static_cast<int>(i) == selectedEntityIndex);
+                    glm::vec3 boxColor = isCurSelected ? glm::vec3(1.0f, 0.85f, 0.20f) : glm::vec3(0.20f, 0.70f, 0.90f);
+                    aabbRenderer.draw(entities[i]->getWorldAABB(), lineShader, boxColor);
+                }
+            }
+
+            // 4. Renderizado del Inspector UI
             inspector.beginFrame();
-            inspector.render(cubeTransform, camera, model, view, projection,
-                             display_w, display_h, autoRotate, autoRotateSpeed, cursorCaptured);
+            inspector.render(entities, selectedEntityIndex, camera, view, projection,
+                             display_w, display_h, currentMouseX, currentMouseY,
+                             lastRay, lastRayHit, lastHitDistance, lastHitPoint,
+                             autoRotate, autoRotateSpeed, showAABB, cursorCaptured);
             inspector.endFrame();
 
-            // Intercambio de buffers con vsync activo
             glfwSwapBuffers(window);
         }
 
-        // Cierre explícito de los recursos de ImGui antes de salir del scope
         inspector.shutdown();
-    } // Aquí se destruyen basicShader, cubeMesh e inspector llamando glDelete* válidamente
+    }
 
-    // 8. Destrucción de la ventana y terminación de GLFW
     glfwDestroyWindow(window);
     glfwTerminate();
 
-    std::cout << "[Motor Grafico] Sistema cerrado exitosamente sin fugas." << std::endl;
+    std::cout << "[Motor Grafico] Sistema cerrado exitosamente." << std::endl;
     return 0;
+}
+
+void performRaycastSelection(int windowWidth, int windowHeight, const glm::mat4& view, const glm::mat4& projection)
+{
+    if (g_Entities.empty() || windowWidth <= 0 || windowHeight <= 0)
+        return;
+
+    // 1. Construir rayo desde las coordenadas del cursor
+    lastRay = Ray::fromScreen(currentMouseX, currentMouseY, windowWidth, windowHeight, view, projection);
+
+    float closestHit = 1e9f;
+    int hitIndex = -1;
+
+    // 2. Probar intersección AABB contra todas las entidades de la escena
+    for (size_t i = 0; i < g_Entities.size(); ++i)
+    {
+        float tHit = 0.0f;
+        if (g_Entities[i]->intersectRay(lastRay, tHit))
+        {
+            if (tHit > 0.0f && tHit < closestHit)
+            {
+                closestHit = tHit;
+                hitIndex = static_cast<int>(i);
+            }
+        }
+    }
+
+    // 3. Actualizar selección
+    if (hitIndex != -1)
+    {
+        selectedEntityIndex = hitIndex;
+        lastRayHit = true;
+        lastHitDistance = closestHit;
+        lastHitPoint = lastRay.getPoint(closestHit);
+
+        for (size_t i = 0; i < g_Entities.size(); ++i)
+        {
+            g_Entities[i]->isSelected = (static_cast<int>(i) == selectedEntityIndex);
+        }
+
+        std::cout << "[Ray Casting] Objeto seleccionado: " << g_Entities[hitIndex]->name
+                  << " (Distancia: " << closestHit << " m)" << std::endl;
+    }
+    else
+    {
+        lastRayHit = false;
+        std::cout << "[Ray Casting] Clic en espacio vacio (sin interseccion)" << std::endl;
+    }
 }
 
 void framebuffer_size_callback(GLFWwindow* window, int width, int height)
@@ -235,11 +347,27 @@ void mouse_button_callback(GLFWwindow* window, int button, int action, int mods)
     (void)mods;
     ImGuiIO& io = ImGui::GetIO();
 
+    // Click Izquierdo: Selección por Ray Casting
+    if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS)
+    {
+        // Solo disparar ray casting si el cursor NO está sobre una ventana o botón de ImGui
+        if (!io.WantCaptureMouse && !cursorCaptured)
+        {
+            int w, h;
+            glfwGetFramebufferSize(window, &w, &h);
+            float aspectRatio = (h > 0) ? (static_cast<float>(w) / static_cast<float>(h)) : 1.0f;
+            glm::mat4 view = camera.getViewMatrix();
+            glm::mat4 projection = camera.getProjectionMatrix(aspectRatio);
+
+            performRaycastSelection(w, h, view, projection);
+        }
+    }
+
+    // Click Derecho: Orientación de cámara mediante arrastre
     if (button == GLFW_MOUSE_BUTTON_RIGHT)
     {
         if (action == GLFW_PRESS)
         {
-            // Si el cursor está sobre un elemento interactivo de ImGui, no capturar la cámara
             if (io.WantCaptureMouse)
                 return;
 
@@ -249,7 +377,6 @@ void mouse_button_callback(GLFWwindow* window, int button, int action, int mods)
         }
         else if (action == GLFW_RELEASE)
         {
-            // Siempre procesar RELEASE para no dejar el arrastre atascado
             rightMouseDragging = false;
             if (!cursorCaptured)
             {
@@ -269,11 +396,10 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
 
     ImGuiIO& io = ImGui::GetIO();
 
-    // Si el usuario está escribiendo texto en la UI, no disparar atajos globales
     if (io.WantTextInput)
         return;
 
-    // TAB: Alternar modo de captura del mouse (solo si ImGui no está navegando por teclado)
+    // TAB: Alternar modo cámara libre
     if (key == GLFW_KEY_TAB)
     {
         if (io.WantCaptureKeyboard)
@@ -284,18 +410,21 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
         setCursorMode(window, cursorCaptured);
     }
 
-    // P: Pausar / Iniciar giro automático
+    // P: Pausar / Iniciar giro de la entidad seleccionada
     if (key == GLFW_KEY_P)
     {
         autoRotate = !autoRotate;
     }
 
-    // R: Restablecer modelo, cámara y rotación
+    // R: Restablecer cámara y transformaciones
     if (key == GLFW_KEY_R)
     {
-        cubeTransform.reset();
+        if (selectedEntityIndex >= 0 && selectedEntityIndex < static_cast<int>(g_Entities.size()))
+        {
+            g_Entities[selectedEntityIndex]->transform.reset();
+        }
         autoRotate = false;
-        camera.reset(); // Recalcula vectores de cámara y usa DEFAULT_CAMERA_POS
+        camera.reset(glm::vec3(0.0f, 6.0f, 15.0f), -90.0f, -20.0f);
     }
 }
 
@@ -303,18 +432,16 @@ void processInput(GLFWwindow* window)
 {
     ImGuiIO& io = ImGui::GetIO();
 
-    // Escape para cerrar la aplicación (no cerrar si el usuario está editando un campo de texto en la UI)
     if (!io.WantTextInput && glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
     {
         glfwSetWindowShouldClose(window, true);
     }
 
-    // Navegación de cámara y manipulación del modelo por teclado
     if (!io.WantTextInput)
     {
         float speedFactor = (glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS) ? 2.5f : 1.0f;
 
-        // Vuelo de cámara (WASD / Flechas / Espacio / Shift / Q / E)
+        // Vuelo de cámara
         if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)
             camera.processKeyboard(CameraMovement::FORWARD, deltaTime * speedFactor);
         if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)
@@ -328,37 +455,42 @@ void processInput(GLFWwindow* window)
         if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
             camera.processKeyboard(CameraMovement::DOWN, deltaTime * speedFactor);
 
-        // Control directo por teclado del Cubo: J/L (Yaw), I/K (Pitch), U/O (Escala)
-        float rotStep = 90.0f * deltaTime;
-        if (glfwGetKey(window, GLFW_KEY_J) == GLFW_PRESS)
-            cubeTransform.Rotation.y -= rotStep;
-        if (glfwGetKey(window, GLFW_KEY_L) == GLFW_PRESS)
-            cubeTransform.Rotation.y += rotStep;
-        if (glfwGetKey(window, GLFW_KEY_I) == GLFW_PRESS)
-            cubeTransform.Rotation.x -= rotStep;
-        if (glfwGetKey(window, GLFW_KEY_K) == GLFW_PRESS)
-            cubeTransform.Rotation.x += rotStep;
+        // Control por teclado del objeto seleccionado: J/L (Yaw), I/K (Pitch), U/O (Escala)
+        if (selectedEntityIndex >= 0 && selectedEntityIndex < static_cast<int>(g_Entities.size()))
+        {
+            Entity* selected = g_Entities[selectedEntityIndex];
+            float rotStep = 90.0f * deltaTime;
 
-        // Normalizar los tres ángulos de rotación de Euler
-        cubeTransform.Rotation.x = normalizeAngle(cubeTransform.Rotation.x);
-        cubeTransform.Rotation.y = normalizeAngle(cubeTransform.Rotation.y);
-        cubeTransform.Rotation.z = normalizeAngle(cubeTransform.Rotation.z);
+            if (glfwGetKey(window, GLFW_KEY_J) == GLFW_PRESS)
+                selected->transform.Rotation.y -= rotStep;
+            if (glfwGetKey(window, GLFW_KEY_L) == GLFW_PRESS)
+                selected->transform.Rotation.y += rotStep;
+            if (glfwGetKey(window, GLFW_KEY_I) == GLFW_PRESS)
+                selected->transform.Rotation.x -= rotStep;
+            if (glfwGetKey(window, GLFW_KEY_K) == GLFW_PRESS)
+                selected->transform.Rotation.x += rotStep;
 
-        // Escala con U / O
-        if (glfwGetKey(window, GLFW_KEY_U) == GLFW_PRESS)
-            cubeTransform.Scale = glm::max(glm::vec3(0.2f), cubeTransform.Scale - glm::vec3(1.0f * deltaTime));
-        if (glfwGetKey(window, GLFW_KEY_O) == GLFW_PRESS)
-            cubeTransform.Scale += glm::vec3(1.0f * deltaTime);
+            selected->transform.Rotation.x = normalizeAngle(selected->transform.Rotation.x);
+            selected->transform.Rotation.y = normalizeAngle(selected->transform.Rotation.y);
+            selected->transform.Rotation.z = normalizeAngle(selected->transform.Rotation.z);
+
+            if (glfwGetKey(window, GLFW_KEY_U) == GLFW_PRESS)
+                selected->transform.Scale = glm::max(glm::vec3(0.1f), selected->transform.Scale - glm::vec3(1.0f * deltaTime));
+            if (glfwGetKey(window, GLFW_KEY_O) == GLFW_PRESS)
+                selected->transform.Scale += glm::vec3(1.0f * deltaTime);
+        }
     }
 }
 
 void mouse_callback(GLFWwindow* window, double xposIn, double yposIn)
 {
     (void)window;
+    currentMouseX = xposIn;
+    currentMouseY = yposIn;
+
     float xpos = static_cast<float>(xposIn);
     float ypos = static_cast<float>(yposIn);
 
-    // Procesar orientación de la cámara solo si el mouse está capturado o se arrastra con click derecho
     if (!cursorCaptured && !rightMouseDragging)
         return;
 
@@ -370,7 +502,7 @@ void mouse_callback(GLFWwindow* window, double xposIn, double yposIn)
     }
 
     float xoffset = xpos - lastX;
-    float yoffset = lastY - ypos; // Invertido: Y en OpenGL va de abajo hacia arriba
+    float yoffset = lastY - ypos;
     lastX = xpos;
     lastY = ypos;
 

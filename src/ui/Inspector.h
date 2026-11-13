@@ -1,8 +1,11 @@
 #pragma once
 
+#include <vector>
 #include <glm/glm.hpp>
 #include "../core/Transform.h"
 #include "../core/Camera.h"
+#include "../core/Entity.h"
+#include "../core/Ray.h"
 
 struct GLFWwindow;
 
@@ -14,15 +17,22 @@ public:
 
     void init(GLFWwindow* window);
     void beginFrame();
-    void render(Transform& transform,
+    void render(std::vector<Entity*>& entities,
+                int& selectedEntityIndex,
                 Camera& camera,
-                const glm::mat4& model,
                 const glm::mat4& view,
                 const glm::mat4& projection,
                 int windowWidth,
                 int windowHeight,
+                double mouseX,
+                double mouseY,
+                const Ray& lastRay,
+                bool lastRayHit,
+                float lastHitDistance,
+                const glm::vec3& lastHitPoint,
                 bool& autoRotate,
                 float& autoRotateSpeed,
+                bool& showAABB,
                 bool cursorCaptured);
     void endFrame();
     void shutdown();
