@@ -56,6 +56,31 @@ target_link_libraries(grafiK PRIVATE
     ${CMAKE_DL_LIBS}
 )
 
+# Test unitario de precisión de Ray Casting
+add_executable(test_raycast
+    tests/test_raycast_precision.cpp
+    src/core/Shader.cpp
+    src/core/Transform.cpp
+    src/core/CubeMesh.cpp
+    src/core/Mesh.cpp
+    src/core/Model.cpp
+    src/core/Entity.cpp
+    src/core/stb_image.cpp
+    external/glad/src/gl.c
+)
+target_include_directories(test_raycast PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/external/glad/include
+)
+target_link_libraries(test_raycast PRIVATE
+    glfw
+    glm::glm
+    assimp
+    GL
+    ${CMAKE_DL_LIBS}
+)
+
 # Copiar recursos (shaders y assets) al directorio de compilación
 file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/shaders DESTINATION ${CMAKE_CURRENT_BINARY_DIR})
 file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/assets DESTINATION ${CMAKE_CURRENT_BINARY_DIR})

@@ -38,6 +38,7 @@ public:
     void shutdown();
 
 private:
+    bool isInitialized;
     int selectedVertexIndex;
     glm::vec3 customVertex;
     bool useCustomVertex;

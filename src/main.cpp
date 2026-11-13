@@ -183,19 +183,20 @@ int main()
         std::vector<Entity*> entities;
 
         Entity buildingEntity(0, "Edificio Real (3 Ambientes + 2 Rutas)", &buildingModel);
-        buildingEntity.transform.Position = glm::vec3(0.0f, 0.0f, 0.0f);
+        Transform buildingTransform(glm::vec3(0.0f, 0.0f, 0.0f));
+        buildingEntity.setInitialTransform(buildingTransform);
         buildingEntity.tintColor = glm::vec3(0.92f, 0.94f, 0.98f);
         entities.push_back(&buildingEntity);
 
         Entity obstacleEntity(1, "Obstaculo 1 (Caja de Emergencia)", &obstacleModel);
-        obstacleEntity.transform.Position = glm::vec3(-1.0f, 0.0f, 3.5f);
+        Transform obstacleTransform(glm::vec3(-1.0f, 0.0f, 3.5f));
+        obstacleEntity.setInitialTransform(obstacleTransform);
         obstacleEntity.tintColor = glm::vec3(0.95f, 0.50f, 0.20f);
         entities.push_back(&obstacleEntity);
 
         Entity calibrationCube(2, "Cubo de Calibración 3D", &cubeMesh, cubeAABB);
-        calibrationCube.transform.Position = glm::vec3(6.5f, 1.0f, -1.0f);
-        calibrationCube.transform.Rotation = glm::vec3(15.0f, 25.0f, 0.0f);
-        calibrationCube.transform.Scale = glm::vec3(1.4f);
+        Transform cubeTransformObj(glm::vec3(6.5f, 1.0f, -1.0f), glm::vec3(15.0f, 25.0f, 0.0f), glm::vec3(1.4f));
+        calibrationCube.setInitialTransform(cubeTransformObj);
         entities.push_back(&calibrationCube);
 
         g_Entities = entities;
@@ -211,7 +212,7 @@ int main()
         while (!glfwWindowShouldClose(window))
         {
             float currentFrame = static_cast<float>(glfwGetTime());
-            deltaTime = currentFrame - lastFrame;
+            deltaTime = std::min(currentFrame - lastFrame, 0.1f);
             lastFrame = currentFrame;
 
             glfwPollEvents();
@@ -224,7 +225,10 @@ int main()
                 entities[selectedEntityIndex]->transform.Rotation.y = normalizeAngle(entities[selectedEntityIndex]->transform.Rotation.y);
             }
 
-            // Obtener dimensiones reales del framebuffer
+            // Dimensiones de ventana (coordenadas de pantalla del SO) y framebuffer (píxeles reales de OpenGL)
+            int win_w, win_h;
+            glfwGetWindowSize(window, &win_w, &win_h);
+
             int display_w, display_h;
             glfwGetFramebufferSize(window, &display_w, &display_h);
             float aspectRatio = (display_h > 0) ? (static_cast<float>(display_w) / static_cast<float>(display_h)) : 1.0f;
@@ -267,10 +271,10 @@ int main()
                 }
             }
 
-            // 4. Renderizado del Inspector UI
+            // 4. Renderizado del Inspector UI (recibe win_w, win_h para NDC del cursor)
             inspector.beginFrame();
             inspector.render(entities, selectedEntityIndex, camera, view, projection,
-                             display_w, display_h, currentMouseX, currentMouseY,
+                             win_w, win_h, currentMouseX, currentMouseY,
                              lastRay, lastRayHit, lastHitDistance, lastHitPoint,
                              autoRotate, autoRotateSpeed, showAABB, cursorCaptured);
             inspector.endFrame();
@@ -278,6 +282,8 @@ int main()
             glfwSwapBuffers(window);
         }
 
+        // Limpiar contenedor global para evitar punteros colgantes al salir del bloque
+        g_Entities.clear();
         inspector.shutdown();
     }
 
@@ -293,21 +299,24 @@ void performRaycastSelection(int windowWidth, int windowHeight, const glm::mat4&
     if (g_Entities.empty() || windowWidth <= 0 || windowHeight <= 0)
         return;
 
-    // 1. Construir rayo desde las coordenadas del cursor
+    // 1. Construir rayo desde las coordenadas de ventana a espacio de mundo
     lastRay = Ray::fromScreen(currentMouseX, currentMouseY, windowWidth, windowHeight, view, projection);
 
     float closestHit = 1e9f;
     int hitIndex = -1;
+    glm::vec3 bestHitPoint(0.0f);
 
-    // 2. Probar intersección AABB contra todas las entidades de la escena
+    // 2. Probar intersección en dos fases (Fase A: filtro AABB, Fase B: Möller-Trumbore sobre triángulos reales)
     for (size_t i = 0; i < g_Entities.size(); ++i)
     {
         float tHit = 0.0f;
-        if (g_Entities[i]->intersectRay(lastRay, tHit))
+        glm::vec3 hitPt(0.0f);
+        if (g_Entities[i]->intersectRay(lastRay, tHit, hitPt, true))
         {
             if (tHit > 0.0f && tHit < closestHit)
             {
                 closestHit = tHit;
+                bestHitPoint = hitPt;
                 hitIndex = static_cast<int>(i);
             }
         }
@@ -319,7 +328,7 @@ void performRaycastSelection(int windowWidth, int windowHeight, const glm::mat4&
         selectedEntityIndex = hitIndex;
         lastRayHit = true;
         lastHitDistance = closestHit;
-        lastHitPoint = lastRay.getPoint(closestHit);
+        lastHitPoint = bestHitPoint;
 
         for (size_t i = 0; i < g_Entities.size(); ++i)
         {
@@ -327,7 +336,8 @@ void performRaycastSelection(int windowWidth, int windowHeight, const glm::mat4&
         }
 
         std::cout << "[Ray Casting] Objeto seleccionado: " << g_Entities[hitIndex]->name
-                  << " (Distancia: " << closestHit << " m)" << std::endl;
+                  << " | Distancia t: " << closestHit << " m"
+                  << " | Punto Impacto: (" << bestHitPoint.x << ", " << bestHitPoint.y << ", " << bestHitPoint.z << ")" << std::endl;
     }
     else
     {
@@ -350,16 +360,21 @@ void mouse_button_callback(GLFWwindow* window, int button, int action, int mods)
     // Click Izquierdo: Selección por Ray Casting
     if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS)
     {
-        // Solo disparar ray casting si el cursor NO está sobre una ventana o botón de ImGui
-        if (!io.WantCaptureMouse && !cursorCaptured)
+        // Solo disparar ray casting si el cursor NO está sobre una ventana o botón de ImGui,
+        // no está en captura permanente y no está en arrastre con click derecho
+        if (!io.WantCaptureMouse && !cursorCaptured && !rightMouseDragging)
         {
-            int w, h;
-            glfwGetFramebufferSize(window, &w, &h);
-            float aspectRatio = (h > 0) ? (static_cast<float>(w) / static_cast<float>(h)) : 1.0f;
+            int winW, winH;
+            glfwGetWindowSize(window, &winW, &winH);
+
+            int fbW, fbH;
+            glfwGetFramebufferSize(window, &fbW, &fbH);
+            float aspectRatio = (fbH > 0) ? (static_cast<float>(fbW) / static_cast<float>(fbH)) : 1.0f;
+
             glm::mat4 view = camera.getViewMatrix();
             glm::mat4 projection = camera.getProjectionMatrix(aspectRatio);
 
-            performRaycastSelection(w, h, view, projection);
+            performRaycastSelection(winW, winH, view, projection);
         }
     }
 
@@ -396,15 +411,13 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
 
     ImGuiIO& io = ImGui::GetIO();
 
+    // Si el usuario está escribiendo texto en un campo de texto de la UI, ignorar atajos de escena
     if (io.WantTextInput)
         return;
 
     // TAB: Alternar modo cámara libre
     if (key == GLFW_KEY_TAB)
     {
-        if (io.WantCaptureKeyboard)
-            return;
-
         cursorCaptured = !cursorCaptured;
         firstMouse = true;
         setCursorMode(window, cursorCaptured);
@@ -416,15 +429,16 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
         autoRotate = !autoRotate;
     }
 
-    // R: Restablecer cámara y transformaciones
+    // R: Restablecer cámara y transformaciones individuales de cada entidad
     if (key == GLFW_KEY_R)
     {
-        if (selectedEntityIndex >= 0 && selectedEntityIndex < static_cast<int>(g_Entities.size()))
+        for (auto* entity : g_Entities)
         {
-            g_Entities[selectedEntityIndex]->transform.reset();
+            if (entity)
+                entity->resetTransform();
         }
         autoRotate = false;
-        camera.reset(glm::vec3(0.0f, 6.0f, 15.0f), -90.0f, -20.0f);
+        camera.reset();
     }
 }
 

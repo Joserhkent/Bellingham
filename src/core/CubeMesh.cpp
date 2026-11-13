@@ -12,6 +12,58 @@ static const std::vector<glm::vec3> uniqueVertices = {
     glm::vec3(-0.5f,  0.5f,  0.5f)  // 7: Izq-Arriba-Frente
 };
 
+// 36 vértices de las 6 caras del cubo (12 triángulos)
+static const float rawCubeVertices[] = {
+    // Posiciones          // Colores (RGB)
+    // Cara Frontal (Z = +0.5) - Rojo
+    -0.5f, -0.5f,  0.5f,   0.90f, 0.30f, 0.23f,
+     0.5f, -0.5f,  0.5f,   0.90f, 0.30f, 0.23f,
+     0.5f,  0.5f,  0.5f,   0.90f, 0.30f, 0.23f,
+     0.5f,  0.5f,  0.5f,   0.90f, 0.30f, 0.23f,
+    -0.5f,  0.5f,  0.5f,   0.90f, 0.30f, 0.23f,
+    -0.5f, -0.5f,  0.5f,   0.90f, 0.30f, 0.23f,
+
+    // Cara Posterior (Z = -0.5) - Naranja
+    -0.5f, -0.5f, -0.5f,   0.90f, 0.49f, 0.13f,
+     0.5f,  0.5f, -0.5f,   0.90f, 0.49f, 0.13f,
+     0.5f, -0.5f, -0.5f,   0.90f, 0.49f, 0.13f,
+     0.5f,  0.5f, -0.5f,   0.90f, 0.49f, 0.13f,
+    -0.5f, -0.5f, -0.5f,   0.90f, 0.49f, 0.13f,
+    -0.5f,  0.5f, -0.5f,   0.90f, 0.49f, 0.13f,
+
+    // Cara Izquierda (X = -0.5) - Amarillo
+    -0.5f,  0.5f,  0.5f,   0.94f, 0.76f, 0.05f,
+    -0.5f,  0.5f, -0.5f,   0.94f, 0.76f, 0.05f,
+    -0.5f, -0.5f, -0.5f,   0.94f, 0.76f, 0.05f,
+    -0.5f, -0.5f, -0.5f,   0.94f, 0.76f, 0.05f,
+    -0.5f, -0.5f,  0.5f,   0.94f, 0.76f, 0.05f,
+    -0.5f,  0.5f,  0.5f,   0.94f, 0.76f, 0.05f,
+
+    // Cara Derecha (X = +0.5) - Azul
+     0.5f,  0.5f,  0.5f,   0.20f, 0.59f, 0.85f,
+     0.5f, -0.5f, -0.5f,   0.20f, 0.59f, 0.85f,
+     0.5f,  0.5f, -0.5f,   0.20f, 0.59f, 0.85f,
+     0.5f, -0.5f, -0.5f,   0.20f, 0.59f, 0.85f,
+     0.5f,  0.5f,  0.5f,   0.20f, 0.59f, 0.85f,
+     0.5f, -0.5f,  0.5f,   0.20f, 0.59f, 0.85f,
+
+    // Cara Superior (Y = +0.5) - Verde
+    -0.5f,  0.5f, -0.5f,   0.18f, 0.80f, 0.44f,
+     0.5f,  0.5f,  0.5f,   0.18f, 0.80f, 0.44f,
+     0.5f,  0.5f, -0.5f,   0.18f, 0.80f, 0.44f,
+     0.5f,  0.5f,  0.5f,   0.18f, 0.80f, 0.44f,
+    -0.5f,  0.5f, -0.5f,   0.18f, 0.80f, 0.44f,
+    -0.5f,  0.5f,  0.5f,   0.18f, 0.80f, 0.44f,
+
+    // Cara Inferior (Y = -0.5) - Morado
+    -0.5f, -0.5f, -0.5f,   0.60f, 0.34f, 0.71f,
+     0.5f, -0.5f, -0.5f,   0.60f, 0.34f, 0.71f,
+     0.5f, -0.5f,  0.5f,   0.60f, 0.34f, 0.71f,
+     0.5f, -0.5f,  0.5f,   0.60f, 0.34f, 0.71f,
+    -0.5f, -0.5f,  0.5f,   0.60f, 0.34f, 0.71f,
+    -0.5f, -0.5f, -0.5f,   0.60f, 0.34f, 0.71f
+};
+
 const std::vector<glm::vec3>& CubeMesh::getUniqueVertices()
 {
     return uniqueVertices;
@@ -33,72 +85,13 @@ CubeMesh::~CubeMesh()
 
 void CubeMesh::setupMesh()
 {
-    // Cada cara tiene un color distintivo para facilitar la orientación tridimensional:
-    // Frente: Rojo (#E74C3C)
-    // Atrás: Naranja (#E67E22)
-    // Izquierda: Amarillo (#F1C40F)
-    // Derecha: Azul (#3498DB)
-    // Arriba: Verde (#2ECC71)
-    // Abajo: Morado (#9B59B6)
-
-    float vertices[] = {
-        // Posiciones          // Colores (RGB)
-        // Cara Frontal (Z = +0.5) - Rojo
-        -0.5f, -0.5f,  0.5f,   0.90f, 0.30f, 0.23f,
-         0.5f, -0.5f,  0.5f,   0.90f, 0.30f, 0.23f,
-         0.5f,  0.5f,  0.5f,   0.90f, 0.30f, 0.23f,
-         0.5f,  0.5f,  0.5f,   0.90f, 0.30f, 0.23f,
-        -0.5f,  0.5f,  0.5f,   0.90f, 0.30f, 0.23f,
-        -0.5f, -0.5f,  0.5f,   0.90f, 0.30f, 0.23f,
-
-        // Cara Posterior (Z = -0.5) - Naranja
-        -0.5f, -0.5f, -0.5f,   0.90f, 0.49f, 0.13f,
-         0.5f,  0.5f, -0.5f,   0.90f, 0.49f, 0.13f,
-         0.5f, -0.5f, -0.5f,   0.90f, 0.49f, 0.13f,
-         0.5f,  0.5f, -0.5f,   0.90f, 0.49f, 0.13f,
-        -0.5f, -0.5f, -0.5f,   0.90f, 0.49f, 0.13f,
-        -0.5f,  0.5f, -0.5f,   0.90f, 0.49f, 0.13f,
-
-        // Cara Izquierda (X = -0.5) - Amarillo
-        -0.5f,  0.5f,  0.5f,   0.94f, 0.76f, 0.05f,
-        -0.5f,  0.5f, -0.5f,   0.94f, 0.76f, 0.05f,
-        -0.5f, -0.5f, -0.5f,   0.94f, 0.76f, 0.05f,
-        -0.5f, -0.5f, -0.5f,   0.94f, 0.76f, 0.05f,
-        -0.5f, -0.5f,  0.5f,   0.94f, 0.76f, 0.05f,
-        -0.5f,  0.5f,  0.5f,   0.94f, 0.76f, 0.05f,
-
-        // Cara Derecha (X = +0.5) - Azul
-         0.5f,  0.5f,  0.5f,   0.20f, 0.59f, 0.85f,
-         0.5f, -0.5f, -0.5f,   0.20f, 0.59f, 0.85f,
-         0.5f,  0.5f, -0.5f,   0.20f, 0.59f, 0.85f,
-         0.5f, -0.5f, -0.5f,   0.20f, 0.59f, 0.85f,
-         0.5f,  0.5f,  0.5f,   0.20f, 0.59f, 0.85f,
-         0.5f, -0.5f,  0.5f,   0.20f, 0.59f, 0.85f,
-
-        // Cara Superior (Y = +0.5) - Verde
-        -0.5f,  0.5f, -0.5f,   0.18f, 0.80f, 0.44f,
-         0.5f,  0.5f,  0.5f,   0.18f, 0.80f, 0.44f,
-         0.5f,  0.5f, -0.5f,   0.18f, 0.80f, 0.44f,
-         0.5f,  0.5f,  0.5f,   0.18f, 0.80f, 0.44f,
-        -0.5f,  0.5f, -0.5f,   0.18f, 0.80f, 0.44f,
-        -0.5f,  0.5f,  0.5f,   0.18f, 0.80f, 0.44f,
-
-        // Cara Inferior (Y = -0.5) - Morado
-        -0.5f, -0.5f, -0.5f,   0.60f, 0.34f, 0.71f,
-         0.5f, -0.5f, -0.5f,   0.60f, 0.34f, 0.71f,
-         0.5f, -0.5f,  0.5f,   0.60f, 0.34f, 0.71f,
-         0.5f, -0.5f,  0.5f,   0.60f, 0.34f, 0.71f,
-        -0.5f, -0.5f,  0.5f,   0.60f, 0.34f, 0.71f,
-        -0.5f, -0.5f, -0.5f,   0.60f, 0.34f, 0.71f
-    };
-
     glGenVertexArrays(1, &VAO);
     glGenBuffers(1, &VBO);
 
     glBindVertexArray(VAO);
 
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(rawCubeVertices), rawCubeVertices, GL_STATIC_DRAW);
 
     // Atributo 0: Posición vec3
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
@@ -116,4 +109,41 @@ void CubeMesh::draw() const
     glBindVertexArray(VAO);
     glDrawArrays(GL_TRIANGLES, 0, 36);
     glBindVertexArray(0);
+}
+
+bool CubeMesh::intersectRayTriangles(const Ray& worldRay, const glm::mat4& modelMatrix, float& tHit, glm::vec3& hitPoint) const
+{
+    float closestT = 1e9f;
+    bool hitFound = false;
+
+    // 12 triángulos, 3 vértices cada uno, 6 floats por vértice
+    for (int i = 0; i < 36; i += 3)
+    {
+        glm::vec3 lv0(rawCubeVertices[i * 6 + 0],     rawCubeVertices[i * 6 + 1],     rawCubeVertices[i * 6 + 2]);
+        glm::vec3 lv1(rawCubeVertices[(i + 1) * 6 + 0], rawCubeVertices[(i + 1) * 6 + 1], rawCubeVertices[(i + 1) * 6 + 2]);
+        glm::vec3 lv2(rawCubeVertices[(i + 2) * 6 + 0], rawCubeVertices[(i + 2) * 6 + 1], rawCubeVertices[(i + 2) * 6 + 2]);
+
+        glm::vec3 v0 = glm::vec3(modelMatrix * glm::vec4(lv0, 1.0f));
+        glm::vec3 v1 = glm::vec3(modelMatrix * glm::vec4(lv1, 1.0f));
+        glm::vec3 v2 = glm::vec3(modelMatrix * glm::vec4(lv2, 1.0f));
+
+        float t, u, v;
+        if (Ray::intersectTriangle(worldRay.origin, worldRay.direction, v0, v1, v2, t, u, v))
+        {
+            if (t > 1e-4f && t < closestT)
+            {
+                closestT = t;
+                hitFound = true;
+            }
+        }
+    }
+
+    if (hitFound)
+    {
+        tHit = closestT;
+        hitPoint = worldRay.getPoint(closestT);
+        return true;
+    }
+
+    return false;
 }

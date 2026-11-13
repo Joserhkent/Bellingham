@@ -17,6 +17,7 @@ public:
     int id;
     std::string name;
     Transform transform;
+    Transform initialTransform;
 
     Model* model;
     CubeMesh* cubeMesh;
@@ -28,8 +29,16 @@ public:
     Entity(int id, const std::string& name, Model* model);
     Entity(int id, const std::string& name, CubeMesh* cubeMesh, const AABB& aabb);
 
+    void setInitialTransform(const Transform& t);
+    void resetTransform();
+
     AABB getWorldAABB() const;
-    bool intersectRay(const Ray& ray, float& tHit) const;
+
+    // Selección en 2 fases:
+    // Fase A: Filtro espacial con AABB mundial
+    // Fase B: Intersección geométrica con Möller-Trumbore sobre triángulos reales
+    bool intersectRay(const Ray& ray, float& tHit, glm::vec3& hitPoint, bool useTrianglePrecision = true) const;
+
     void draw(const Shader& shader) const;
 
     size_t getMeshCount() const;

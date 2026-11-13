@@ -135,3 +135,57 @@ void Mesh::draw(const Shader& shader) const
     // Restaurar textura activa
     glActiveTexture(GL_TEXTURE0);
 }
+
+bool Mesh::intersectRayTriangles(const Ray& worldRay, const glm::mat4& modelMatrix, float& tHit, glm::vec3& hitPoint) const
+{
+    float closestT = 1e9f;
+    bool hitFound = false;
+
+    if (!indices.empty())
+    {
+        for (size_t i = 0; i + 2 < indices.size(); i += 3)
+        {
+            glm::vec3 v0 = glm::vec3(modelMatrix * glm::vec4(vertices[indices[i]].Position, 1.0f));
+            glm::vec3 v1 = glm::vec3(modelMatrix * glm::vec4(vertices[indices[i + 1]].Position, 1.0f));
+            glm::vec3 v2 = glm::vec3(modelMatrix * glm::vec4(vertices[indices[i + 2]].Position, 1.0f));
+
+            float t, u, v;
+            if (Ray::intersectTriangle(worldRay.origin, worldRay.direction, v0, v1, v2, t, u, v))
+            {
+                if (t > 1e-4f && t < closestT)
+                {
+                    closestT = t;
+                    hitFound = true;
+                }
+            }
+        }
+    }
+    else
+    {
+        for (size_t i = 0; i + 2 < vertices.size(); i += 3)
+        {
+            glm::vec3 v0 = glm::vec3(modelMatrix * glm::vec4(vertices[i].Position, 1.0f));
+            glm::vec3 v1 = glm::vec3(modelMatrix * glm::vec4(vertices[i + 1].Position, 1.0f));
+            glm::vec3 v2 = glm::vec3(modelMatrix * glm::vec4(vertices[i + 2].Position, 1.0f));
+
+            float t, u, v;
+            if (Ray::intersectTriangle(worldRay.origin, worldRay.direction, v0, v1, v2, t, u, v))
+            {
+                if (t > 1e-4f && t < closestT)
+                {
+                    closestT = t;
+                    hitFound = true;
+                }
+            }
+        }
+    }
+
+    if (hitFound)
+    {
+        tHit = closestT;
+        hitPoint = worldRay.getPoint(closestT);
+        return true;
+    }
+
+    return false;
+}

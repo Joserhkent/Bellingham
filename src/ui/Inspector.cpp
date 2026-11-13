@@ -9,7 +9,8 @@
 #include <sstream>
 
 Inspector::Inspector()
-    : selectedVertexIndex(6),
+    : isInitialized(false),
+      selectedVertexIndex(6),
       customVertex(0.5f, 0.5f, 0.5f),
       useCustomVertex(false)
 {
@@ -17,10 +18,14 @@ Inspector::Inspector()
 
 Inspector::~Inspector()
 {
+    shutdown();
 }
 
 void Inspector::init(GLFWwindow* window)
 {
+    if (isInitialized)
+        return;
+
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
@@ -45,6 +50,7 @@ void Inspector::init(GLFWwindow* window)
 
     ImGui_ImplGlfw_InitForOpenGL(window, true);
     ImGui_ImplOpenGL3_Init("#version 330 core");
+    isInitialized = true;
 }
 
 void Inspector::beginFrame()
@@ -228,7 +234,7 @@ void Inspector::render(std::vector<Entity*>& entities,
 
                 if (ImGui::Button("Restablecer Transformación del Objeto"))
                 {
-                    selected->transform.reset();
+                    selected->resetTransform();
                     autoRotate = false;
                 }
             }
@@ -317,6 +323,10 @@ void Inspector::endFrame()
 
 void Inspector::shutdown()
 {
+    if (!isInitialized)
+        return;
+
+    isInitialized = false;
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();

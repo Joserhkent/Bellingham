@@ -13,13 +13,17 @@ enum class CameraMovement
     DOWN
 };
 
-// Valores predeterminados de la cámara
-const glm::vec3 DEFAULT_CAMERA_POS = glm::vec3(0.0f, 1.5f, 4.0f);
-const float DEFAULT_YAW = -90.0f;
-const float DEFAULT_PITCH = 0.0f;
-const float DEFAULT_SPEED = 3.5f;
-const float DEFAULT_SENSITIVITY = 0.1f;
-const float DEFAULT_FOV = 45.0f;
+// Valores iniciales y predeterminados para la cámara de la escena
+constexpr glm::vec3 SCENE_CAMERA_POS = glm::vec3(0.0f, 6.0f, 15.0f);
+constexpr float SCENE_CAMERA_YAW = -90.0f;
+constexpr float SCENE_CAMERA_PITCH = -20.0f;
+
+const glm::vec3 DEFAULT_CAMERA_POS = SCENE_CAMERA_POS;
+constexpr float DEFAULT_YAW = SCENE_CAMERA_YAW;
+constexpr float DEFAULT_PITCH = SCENE_CAMERA_PITCH;
+constexpr float DEFAULT_SPEED = 4.0f;
+constexpr float DEFAULT_SENSITIVITY = 0.1f;
+constexpr float DEFAULT_FOV = 45.0f;
 
 class Camera
 {
@@ -44,10 +48,10 @@ public:
     bool IsOrthographic;
     float OrthoSize;
 
-    Camera(glm::vec3 position = DEFAULT_CAMERA_POS,
+    Camera(glm::vec3 position = SCENE_CAMERA_POS,
            glm::vec3 up = glm::vec3(0.0f, 1.0f, 0.0f),
-           float yaw = DEFAULT_YAW,
-           float pitch = DEFAULT_PITCH);
+           float yaw = SCENE_CAMERA_YAW,
+           float pitch = SCENE_CAMERA_PITCH);
 
     glm::mat4 getViewMatrix() const;
     glm::mat4 getProjectionMatrix(float aspectRatio) const;
@@ -56,9 +60,9 @@ public:
     void processMouseMovement(float xoffset, float yoffset, bool constrainPitch = true);
     void processMouseScroll(float yoffset);
 
-    void reset(glm::vec3 position = DEFAULT_CAMERA_POS,
-               float yaw = DEFAULT_YAW,
-               float pitch = DEFAULT_PITCH);
+    void reset(glm::vec3 position = SCENE_CAMERA_POS,
+               float yaw = SCENE_CAMERA_YAW,
+               float pitch = SCENE_CAMERA_PITCH);
 
     void updateCameraVectors();
 };

@@ -7,6 +7,7 @@
 
 #include "Shader.h"
 #include "AABB.h"
+#include "Ray.h"
 
 struct Vertex
 {
@@ -45,6 +46,7 @@ public:
     Mesh& operator=(const Mesh&) = delete;
 
     void draw(const Shader& shader) const;
+    bool intersectRayTriangles(const Ray& worldRay, const glm::mat4& modelMatrix, float& tHit, glm::vec3& hitPoint) const;
 
 private:
     unsigned int VAO;

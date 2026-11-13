@@ -29,6 +29,36 @@ void Model::draw(const Shader& shader) const
     }
 }
 
+bool Model::intersectRayTriangles(const Ray& worldRay, const glm::mat4& modelMatrix, float& tHit, glm::vec3& hitPoint) const
+{
+    float closestT = 1e9f;
+    glm::vec3 bestPoint(0.0f);
+    bool hitFound = false;
+
+    for (const auto& mesh : meshes)
+    {
+        float meshT = 0.0f;
+        glm::vec3 meshPoint(0.0f);
+        if (mesh.intersectRayTriangles(worldRay, modelMatrix, meshT, meshPoint))
+        {
+            if (meshT < closestT)
+            {
+                closestT = meshT;
+                bestPoint = meshPoint;
+                hitFound = true;
+            }
+        }
+    }
+
+    if (hitFound)
+    {
+        tHit = closestT;
+        hitPoint = bestPoint;
+        return true;
+    }
+    return false;
+}
+
 void Model::loadModel(const std::string& path)
 {
     filePath = path;

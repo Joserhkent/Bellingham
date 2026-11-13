@@ -25,6 +25,7 @@ public:
     ~Model();
 
     void draw(const Shader& shader) const;
+    bool intersectRayTriangles(const Ray& worldRay, const glm::mat4& modelMatrix, float& tHit, glm::vec3& hitPoint) const;
 
     const AABB& getAABB() const { return localAABB; }
     size_t getMeshCount() const { return meshes.size(); }
