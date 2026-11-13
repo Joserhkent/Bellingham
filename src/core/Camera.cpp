@@ -78,6 +78,15 @@ void Camera::processMouseScroll(float yoffset)
         FOV = 90.0f;
 }
 
+void Camera::reset(glm::vec3 position, float yaw, float pitch)
+{
+    Position = position;
+    Yaw = yaw;
+    Pitch = pitch;
+    FOV = DEFAULT_FOV;
+    updateCameraVectors();
+}
+
 void Camera::updateCameraVectors()
 {
     glm::vec3 front;

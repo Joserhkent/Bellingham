@@ -28,6 +28,11 @@ set(SOURCES
 
 add_executable(grafiK ${SOURCES})
 
+# Advertencias estrictas del compilador para asegurar calidad de código
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(grafiK PRIVATE -Wall -Wextra)
+endif()
+
 target_include_directories(grafiK PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -44,5 +49,12 @@ target_link_libraries(grafiK PRIVATE
     ${CMAKE_DL_LIBS}
 )
 
-# Copiar shaders a la carpeta de salida
+# Copiar shaders tanto en configure como en cada post-build
 file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/shaders DESTINATION ${CMAKE_CURRENT_BINARY_DIR})
+
+add_custom_command(TARGET grafiK POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+    ${CMAKE_CURRENT_SOURCE_DIR}/shaders
+    ${CMAKE_CURRENT_BINARY_DIR}/shaders
+    COMMENT "Sincronizando shaders con la carpeta de compilacion"
+)

@@ -132,6 +132,11 @@ void Inspector::render(Transform& transform,
             ImGui::PopStyleColor();
         }
 
+        if (autoRotate)
+        {
+            ImGui::SliderFloat("Velocidad de Giro", &autoRotateSpeed, 10.0f, 180.0f, "%.0f °/s");
+        }
+
         // Botones de rotación manual
         ImGui::Text("Rotación Manual:");
         if (ImGui::Button("Rotar X -15°")) transform.Rotation.x -= 15.0f;
@@ -169,23 +174,17 @@ void Inspector::render(Transform& transform,
 
         if (ImGui::Button("Cámara Frente"))
         {
-            camera.Position = glm::vec3(0.0f, 0.0f, 4.0f);
-            camera.Yaw = -90.0f;
-            camera.Pitch = 0.0f;
+            camera.reset(glm::vec3(0.0f, 0.0f, 4.0f), -90.0f, 0.0f);
         }
         ImGui::SameLine();
         if (ImGui::Button("Cámara Cenital (Arriba)"))
         {
-            camera.Position = glm::vec3(0.0f, 5.0f, 0.01f);
-            camera.Yaw = -90.0f;
-            camera.Pitch = -89.0f;
+            camera.reset(glm::vec3(0.0f, 5.0f, 0.01f), -90.0f, -89.0f);
         }
         ImGui::SameLine();
         if (ImGui::Button("Cámara Isométrica"))
         {
-            camera.Position = glm::vec3(3.0f, 3.0f, 3.0f);
-            camera.Yaw = -135.0f;
-            camera.Pitch = -30.0f;
+            camera.reset(glm::vec3(3.0f, 3.0f, 3.0f), -135.0f, -30.0f);
         }
 
         bool isOrtho = camera.IsOrthographic;

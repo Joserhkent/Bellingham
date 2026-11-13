@@ -14,6 +14,7 @@ enum class CameraMovement
 };
 
 // Valores predeterminados de la cámara
+const glm::vec3 DEFAULT_CAMERA_POS = glm::vec3(0.0f, 1.5f, 4.0f);
 const float DEFAULT_YAW = -90.0f;
 const float DEFAULT_PITCH = 0.0f;
 const float DEFAULT_SPEED = 3.5f;
@@ -43,7 +44,7 @@ public:
     bool IsOrthographic;
     float OrthoSize;
 
-    Camera(glm::vec3 position = glm::vec3(0.0f, 1.5f, 4.0f),
+    Camera(glm::vec3 position = DEFAULT_CAMERA_POS,
            glm::vec3 up = glm::vec3(0.0f, 1.0f, 0.0f),
            float yaw = DEFAULT_YAW,
            float pitch = DEFAULT_PITCH);
@@ -55,6 +56,9 @@ public:
     void processMouseMovement(float xoffset, float yoffset, bool constrainPitch = true);
     void processMouseScroll(float yoffset);
 
-private:
+    void reset(glm::vec3 position = DEFAULT_CAMERA_POS,
+               float yaw = DEFAULT_YAW,
+               float pitch = DEFAULT_PITCH);
+
     void updateCameraVectors();
 };
