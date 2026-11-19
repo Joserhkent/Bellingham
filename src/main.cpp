@@ -926,9 +926,10 @@ int main()
         glDeleteTextures(1, &roughnessMap);
         shadowMap.cleanUp();
 
-        // Limpiar contenedor global para evitar punteros colgantes al salir del bloque
+        // Limpiar contenedor global y buffers OpenGL antes de destruir el contexto GLFW
         g_Entities.clear();
         Avatar::cleanupStaticBuffers();
+        gizmo.cleanup();
         inspector.shutdown();
     }
 

@@ -38,6 +38,7 @@ public:
 
     Gizmo();
     ~Gizmo();
+    void cleanup();
 
     // Renderizado 3D de los ejes y aros del gizmo en la posición del pivot
     void draw(const glm::mat4& view, const glm::mat4& proj, const glm::vec3& pivot, const Shader& lineShader) const;

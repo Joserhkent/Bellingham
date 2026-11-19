@@ -10,10 +10,24 @@ Gizmo::Gizmo()
 {
 }
 
+void Gizmo::cleanup()
+{
+    if (VAO != 0)
+    {
+        glDeleteVertexArrays(1, &VAO);
+        VAO = 0;
+    }
+    if (VBO != 0)
+    {
+        glDeleteBuffers(1, &VBO);
+        VBO = 0;
+    }
+    isInitialized = false;
+}
+
 Gizmo::~Gizmo()
 {
-    if (VAO != 0) glDeleteVertexArrays(1, &VAO);
-    if (VBO != 0) glDeleteBuffers(1, &VBO);
+    cleanup();
 }
 
 void Gizmo::setupBuffers()
