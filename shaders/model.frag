@@ -24,6 +24,7 @@ struct PointLight
     float constant;
     float linear;
     float quadratic;
+    float radius;
     float ambientIntensity;
     float diffuseIntensity;
     float specularIntensity;
@@ -54,7 +55,10 @@ struct Material
     float shininess;
 };
 
+#define MAX_POINT_LIGHTS 4
 uniform DirectionalLight dirLight;
+uniform int u_NumPointLights;
+uniform PointLight pointLights[MAX_POINT_LIGHTS];
 uniform PointLight pointLight;
 uniform SpotLight spotLight;
 uniform Material material;
@@ -160,7 +164,7 @@ vec3 CalcDirLight(DirectionalLight light, vec3 normal, vec3 viewDir, float shado
     return ambient + (1.0 - shadow) * (diffuse + specular);
 }
 
-// Luz Puntual (Atenuación cuadrática con límite de radio interior para evitar fuga a través de paredes)
+// Luz Puntual (Atenuación cuadrática con límite de radio interior y ventana suave para evitar fuga a través de paredes)
 vec3 CalcPointLight(PointLight light, vec3 normal, vec3 fragPos, vec3 viewDir, vec3 diffColor, vec3 specColor)
 {
     if (!light.enabled) return vec3(0.0);
@@ -168,12 +172,12 @@ vec3 CalcPointLight(PointLight light, vec3 normal, vec3 fragPos, vec3 viewDir, v
     vec3 lightDir = normalize(light.position - fragPos);
     float distance = length(light.position - fragPos);
 
-    // Limitación estricta de radio para que la luz puntual no traspase a salas adyacentes
-    const float MAX_POINT_RADIUS = 5.5;
-    if (distance >= MAX_POINT_RADIUS) return vec3(0.0);
+    // Limitación estricta de radio configurable por luz para que no traspase a salas adyacentes
+    float r = (light.radius > 0.0) ? light.radius : 8.0;
+    if (distance >= r) return vec3(0.0);
 
-    // Ventana de atenuación suave cuadrática
-    float windowFactor = clamp(1.0 - pow(distance / MAX_POINT_RADIUS, 4.0), 0.0, 1.0);
+    // Ventana de atenuación suave de cuarto orden (windowed smooth falloff)
+    float windowFactor = clamp(1.0 - pow(distance / r, 4.0), 0.0, 1.0);
     float attenuation = (1.0 / (light.constant + light.linear * distance + light.quadratic * (distance * distance))) * (windowFactor * windowFactor);
 
     // Ambiental
@@ -245,7 +249,19 @@ void main()
     // Acumulación de iluminación
     vec3 result = vec3(0.0);
     result += CalcDirLight(dirLight, norm, viewDir, shadow, diffColor, specColor);
-    result += CalcPointLight(pointLight, norm, FragPos, viewDir, diffColor, specColor);
+
+    if (u_NumPointLights > 0)
+    {
+        for (int i = 0; i < u_NumPointLights && i < MAX_POINT_LIGHTS; ++i)
+        {
+            result += CalcPointLight(pointLights[i], norm, FragPos, viewDir, diffColor, specColor);
+        }
+    }
+    else
+    {
+        result += CalcPointLight(pointLight, norm, FragPos, viewDir, diffColor, specColor);
+    }
+
     result += CalcSpotLight(spotLight, norm, FragPos, viewDir, diffColor, specColor);
 
     // Iluminación dinámica de emergencia (estroboscópica / alarma)

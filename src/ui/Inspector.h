@@ -41,15 +41,16 @@ public:
                 bool cursorCaptured,
                 LightingModel& lightingModel,
                 DirectionalLight& dirLight,
-                PointLight& pointLight,
+                std::vector<PointLight>& pointLights,
                 SpotLight& spotLight,
                 ShadowMap& shadowMap,
                 EmergencyLighting& emergency,
                 NavGraph* navGraph = nullptr,
-                Avatar* avatar = nullptr,
+                std::vector<Avatar>* avatars = nullptr,
                 const std::vector<int>* activePath = nullptr,
                 float* flySpeedScale = nullptr,
-                const char* navModeStr = nullptr);
+                const char* navModeStr = nullptr,
+                bool* showNavGraph = nullptr);
     void endFrame();
     void shutdown();
 

@@ -9,6 +9,7 @@
 #include "../src/core/CubeMesh.h"
 #include "../src/core/Model.h"
 #include "../src/core/Entity.h"
+#include "../src/nav/NavGraph.h"
 
 int main()
 {
@@ -76,37 +77,52 @@ int main()
         assert(isInsideAABB && "El obstaculo debe estar dentro del AABB del edificio para el caso de prueba critico");
 
         // =========================================================================
-        // CASO A: Obstáculo dentro del AABB del edificio (Selección en 2 Fases)
+        // CASO A: Obstáculo en su posición real (-1.0, 0.0, 3.5) dentro del AABB
+        // y Rayo en espacio vacío dentro del AABB del edificio (0 impactos)
         // =========================================================================
-        std::cout << "\n--- CASO A: Obstaculo dentro del AABB del edificio ---\n";
-        // Ubicar obstáculo en una zona abierta dentro del volumen envolvente del edificio (Sala 2)
-        obstacleEntity.transform.Position = glm::vec3(6.0f, 0.0f, -2.0f);
+        std::cout << "\n--- CASO A: Obstaculo en posicion real (-1.0, 0.0, 3.5) y Espacio Vacio ---\n";
+        obstacleEntity.transform.Position = glm::vec3(-1.0f, 0.0f, 3.5f);
         AABB obsWorldAABB = obstacleEntity.getWorldAABB();
         glm::vec3 obsCenter = obsWorldAABB.getCenter();
 
         bool obsInBldgAABB = (obsWorldAABB.min.x >= bldgAABB.min.x && obsWorldAABB.max.x <= bldgAABB.max.x &&
                               obsWorldAABB.min.z >= bldgAABB.min.z && obsWorldAABB.max.z <= bldgAABB.max.z);
-        std::cout << "  ¿Obstaculo dentro del AABB del edificio? " << (obsInBldgAABB ? "SI" : "NO") << "\n";
-        assert(obsInBldgAABB && "El obstaculo debe estar contenido en el AABB del edificio");
+        std::cout << "  ¿Obstaculo en su posicion real dentro del AABB del edificio? " << (obsInBldgAABB ? "SI" : "NO") << "\n";
+        assert(obsInBldgAABB && "El obstaculo en posicion real debe estar contenido en el AABB del edificio");
 
+        // Subcaso A.1: Rayo dentro del AABB del edificio que pasa por espacio vacío (techo abierto / vano)
+        // Punto de inicio dentro del AABB del edificio (y=1.0m, dentro de sala), apuntando verticalmente hacia arriba
+        Ray rayEmptySpace(glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+        float tAABBEmpty = 0.0f, tTriEmpty = 0.0f;
+        glm::vec3 hitPtEmpty;
+        bool aabbHitEmpty = buildingEntity.intersectRay(rayEmptySpace, tAABBEmpty, hitPtEmpty, false);
+        bool triHitEmpty  = buildingEntity.intersectRay(rayEmptySpace, tTriEmpty, hitPtEmpty, true);
+
+        std::cout << "  [Subcaso A.1 Espacio Vacio] AABB Hit = " << aabbHitEmpty << " | Triangulos Hit = " << triHitEmpty << "\n";
+        assert(aabbHitEmpty && "El rayo al espacio vacio intersecta el AABB envolvente del edificio");
+        assert(!triHitEmpty && "El rayo al espacio vacio debe registrar estrictamente 0 impactos en triangulos del edificio");
+        std::cout << "  -> Subcaso A.1 APROBADO: 0 impactos en edificio para rayo en espacio vacio dentro del AABB.\n";
+
+        // Subcaso A.2: Selección del obstáculo en su posición real (-1.0, 0.0, 3.5) frente al piso del edificio
         Ray rayA(glm::vec3(obsCenter.x, 5.0f, obsCenter.z), glm::vec3(0.0f, -1.0f, 0.0f));
         float tBldgAABB = 0.0f, tObsAABB = 0.0f;
         glm::vec3 dummyPt;
         buildingEntity.intersectRay(rayA, tBldgAABB, dummyPt, false);
         obstacleEntity.intersectRay(rayA, tObsAABB, dummyPt, false);
 
-        std::cout << "  [Metodo Antiguo AABB] tEdificio = " << tBldgAABB << " | tObstaculo = " << tObsAABB << "\n";
-        assert(tBldgAABB < tObsAABB && "En el metodo antiguo el edificio ganaba falsamente");
+        std::cout << "  [Subcaso A.2 Posicion Real] Metodo Antiguo: tEdificio=" << tBldgAABB << " vs tObstaculo=" << tObsAABB << "\n";
+        assert(tBldgAABB < tObsAABB && "En el metodo antiguo el AABB del edificio ganaba falsamente");
 
         float tBldgTri = 0.0f, tObsTri = 0.0f;
         glm::vec3 hitPointBldg(0.0f), hitPointObs(0.0f);
         bool bldgIntersected = buildingEntity.intersectRay(rayA, tBldgTri, hitPointBldg, true);
         bool obsIntersected  = obstacleEntity.intersectRay(rayA, tObsTri, hitPointObs, true);
 
-        std::cout << "  [Metodo Nuevo 2 Fases] obsIntersected = " << obsIntersected << " (t=" << tObsTri << ") | bldgIntersected = " << bldgIntersected << " (t=" << tBldgTri << ")\n";
-        assert(obsIntersected && "El obstaculo debe ser intersectado por sus triangulos");
-        assert(tObsTri < tBldgTri && "El obstaculo debe ganar la seleccion sobre el piso del edificio");
-        std::cout << "  -> CASO A APROBADO: El obstaculo gana correctamente por precision geometrica real.\n";
+        std::cout << "  [Subcaso A.2 Posicion Real] Metodo 2 Fases: obsHit=" << obsIntersected << " (t=" << tObsTri
+                  << ") | bldgHit=" << bldgIntersected << " (t=" << tBldgTri << ")\n";
+        assert(obsIntersected && "El obstaculo debe ser intersectado en su posicion real");
+        assert(tObsTri < tBldgTri && "El obstaculo en su posicion real debe ganar la seleccion sobre el piso");
+        std::cout << "  -> Subcaso A.2 APROBADO: Obstaculo en (-1.0, 0.0, 3.5) seleccionado correctamente.\n";
 
         // =========================================================================
         // CASO B: Entidad rotada y con escala no uniforme
@@ -169,7 +185,13 @@ int main()
         assert(calibrationCube.transform.Scale == cubeTransform.Scale);
         std::cout << "\n[TEST] Restauracion individual con R: 100% CORRECTA\n";
 
-        std::cout << "\nTODAS LAS PRUEBAS UNITARIAS DE LA ETAPA 4 Y 5 PASARON EXITOSAMENTE (3/3 CASOS).\n";
+        // =========================================================================
+        // VALIDACIÓN DE ARISTAS DEL GRAFO CONTRA MUROS DEL EDIFICIO (FASE 1)
+        // =========================================================================
+        NavGraph navGraph;
+        navGraph.validateEdgesAgainstBuilding(buildingEntity);
+
+        std::cout << "\nTODAS LAS PRUEBAS UNITARIAS DE LAS ETAPAS 4, 5 Y FASE 1 PASARON EXITOSAMENTE.\n";
     }
 
     glfwDestroyWindow(dummyWindow);

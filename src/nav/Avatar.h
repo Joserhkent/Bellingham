@@ -1,38 +1,53 @@
 #pragma once
 
 #include <vector>
+#include <string>
+#include <memory>
 #include <glm/glm.hpp>
 #include "../core/Transform.h"
-#include "../core/CubeMesh.h"
+#include "../core/CapsuleMesh.h"
 #include "../core/Shader.h"
 
 class Avatar
 {
 public:
+    std::string name{"Agente"};
+    int startNodeId{0};
+    int goalNodeId{7};
+    std::string exitName{"Salida Este"};
     Transform transform;
-    glm::vec3 color{0.10f, 0.85f, 0.70f}; // Color distintivo cian/esmeralda de agente de rescate
-    float speed{3.0f};                    // Metros por segundo
+    glm::vec3 color{0.10f, 0.85f, 0.70f}; // Color distintivo del agente
+    float speed{3.0f};                    // Metros por segundo (velocidad individual)
+    float reactionDelay{0.0f};            // Tiempo de reacción individual (0.5 a 2.0 s)
+    float delayTimer{0.0f};
     bool isMoving{false};
     bool isLooping{false};
     bool reachedDestination{false};
+    bool isEvacuated{false};
 
     Avatar();
+    Avatar(const std::string& name, const glm::vec3& color, float speed, float reactionDelay,
+           int startNodeId = 0, int goalNodeId = 7, const std::string& exitName = "Salida Este");
     ~Avatar();
 
     void setPath(const std::vector<glm::vec3>& waypoints);
+    void replanPath(const std::vector<glm::vec3>& newWaypoints);
     void startNavigation();
     void pauseNavigation();
     void resetToStart();
 
-    void update(float deltaTime);
+    void update(float deltaTime, bool emergencyActive = true);
     void draw(const Shader& shader) const;
+
+    static void cleanupStaticBuffers();
 
     float getProgressPercentage() const;
     int getCurrentWaypointIndex() const { return targetWaypointIndex; }
     size_t getTotalWaypoints() const { return currentPath.size(); }
+    const std::vector<glm::vec3>& getCurrentPath() const { return currentPath; }
 
 private:
     std::vector<glm::vec3> currentPath;
     int targetWaypointIndex{0};
-    CubeMesh bodyMesh;
+    static std::shared_ptr<CapsuleMesh> s_capsuleMesh;
 };

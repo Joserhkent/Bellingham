@@ -1,0 +1,60 @@
+# CHECKLIST DEL PROYECTO: GEMELO DIGITAL INTELIGENTE
+
+**Curso:** Computación Gráfica (2026)  
+**Profesor:** José Luis Peralta Luján  
+**Equipo de Desarrollo:**
+1. Joserh Kent (Líder)
+2. Jean Pierre
+3. Joaquin Charcape
+4. Alex Velasquez
+5. Arnold Vasquez
+
+**Fecha Actual:** 19/11/2026  
+**Fecha de Sustentación Prevista:** ~14/12/2026 (Congelamiento estricto de funciones: 08/12/2026)  
+**Stack Tecnológico Oficial:** C++17, OpenGL 3.3 Core, GLSL 330 core, GLFW 3.4, GLAD 2, GLM, Assimp, Dear ImGui, stb_image.
+
+---
+
+## Estado Global de Requisitos
+
+| ID | Requisito / Módulo | Estado | Módulo Responsable | Prioridad | Fecha Objetivo |
+|:---|:---|:---:|:---|:---:|:---:|
+| **E0** | Setup de entorno CMake, GLFW, GLAD2, GLM, Assimp, ImGui | **HECHO** | `core/` | Imprescindible | 13/11/2026 |
+| **E1** | Arquitectura modular C++17, bucle de render, scope RAII | **HECHO** | `src/main.cpp` | Imprescindible | 13/11/2026 |
+| **E2** | Carga y compilación de shaders GLSL 330 core | **HECHO** | `core/Shader` | Imprescindible | 13/11/2026 |
+| **E3** | Pipeline 3D (Model, View, Projection), cámara libre WASD, Depth Test | **HECHO** | `core/Camera` | Imprescindible | 13/11/2026 |
+| **E4** | Carga de modelos OBJ con Assimp, Mesh/Model, AABB y Ray Casting 2 fases (Möller-Trumbore) | **HECHO** | `core/Mesh`, `core/Model`, `core/Ray` | Imprescindible | 13/11/2026 |
+| **E5** | Iluminación Phong y Blinn-Phong, 3 luces, Shadow Mapping FBO, luces de emergencia | **HECHO** | `core/Light`, `core/ShadowMap` | Imprescindible | 13/11/2026 |
+| **E6** | Grafo de navegación, algoritmo A*, avatar con waypoints, máquina de estados de ratón (`NavMode`) | **HECHO** | `nav/NavGraph`, `nav/Avatar`, `main.cpp` | Imprescindible | 14/11/2026 |
+| **F1.1** | Corrección de atenuación para 25 m ($k_l=0.18, k_q=0.128$) | **HECHO** | `core/Light`, `shaders/` | Imprescindible | 19/11/2026 |
+| **F1.2** | Test Ray Casting con espacio vacío y obstáculo en posición real | **HECHO** | `tests/test_raycast_precision` | Imprescindible | 19/11/2026 |
+| **F1.3** | Renombrado a "proyección planar por eje dominante" | **HECHO** | `core/Model`, `docs/` | Imprescindible | 19/11/2026 |
+| **F1.4** | Normales duras / ángulo máximo de suavizado ($60^\circ$) en Assimp | **HECHO** | `core/Model` | Imprescindible | 19/11/2026 |
+| **F1.5** | Arreglo de $N$ luces puntuales con radio y atenuación suave | **HECHO** | `shaders/model.frag`, `Light.h` | Imprescindible | 19/11/2026 |
+| **F1.6** | Visualización 3D del grafo de navegación (verde/rojo/gris) con toggle | **HECHO** | `nav/NavGraph`, `ui/Inspector` | Imprescindible | 19/11/2026 |
+| **F1.7** | Validación geométrica de aristas por rayo contra el edificio | **HECHO** | `nav/NavGraph` | Imprescindible | 19/11/2026 |
+| **F1.8** | Bloqueo dinámico con inflado de radio de avatar vs ancho de pasillo | **HECHO** | `nav/NavGraph` | Imprescindible | 19/11/2026 |
+| **F1.9** | Replanificación de A* en marcha ante cambios de aristas bloqueadas | **HECHO** | `nav/Avatar`, `nav/NavGraph` | Imprescindible | 19/11/2026 |
+| **F1.10** | Multitud de 5 integrantes (Joserh, Jean Pierre, Joaquin, Alex, Arnold) en cápsulas 3D con salidas, desfase y contador X/5 | **HECHO** | `nav/Avatar`, `main.cpp` | Imprescindible | 19/11/2026 |
+| **F1.11** | Máquina de estados de emergencia (Normal $\to$ Alerta $\to$ Evacuación $\to$ Completada) | **HECHO** | `core/Light`, `main.cpp`, `ui/` | Imprescindible | 19/11/2026 |
+| **F1.12** | Verificación empírica completa de controles `NavMode` (1-8) automatizada | **HECHO** | `tests/test_navmode.cpp` | Imprescindible | 19/11/2026 |
+| **F2.a** | Inspector de transformaciones de vértice paso a paso ($p_{local} \to p_{win}$) | **PENDIENTE** | `ui/Inspector` | Imprescindible | 22/11/2026 |
+| **F2.b** | Modos de cámara (libre, orbital, seguimiento, cenital, inspección) | **PENDIENTE** | `core/Camera` | Imprescindible | 23/11/2026 |
+| **F2.c** | Frustum culling visualizado, normales/tangentes en pantalla | **PENDIENTE** | `core/Camera`, `shaders/` | Recortable | 24/11/2026 |
+| **F2.d** | Gizmos 3D propios de traslación, rotación y escala | **PENDIENTE** | `ui/Gizmo` | Imprescindible | 25/11/2026 |
+| **F2.e** | Tangentes y Normal Mapping con mapas de rugosidad/especularidad | **PENDIENTE** | `shaders/`, `core/Mesh` | Recortable | 25/11/2026 |
+| **F3.1** | Kit de medición de campo para el pabellón de Informática UNT | **PENDIENTE** | `docs/campo/` | Imprescindible | 26/11/2026 |
+| **F3.2** | Herramienta procedural Blender (`build_environment.py`) | **PENDIENTE** | `tools/blender/` | Imprescindible | 28/11/2026 |
+| **F3.3** | Modelo provisional 3D del 3.er piso con etiquetado de fuentes | **PENDIENTE** | `assets/models/` | Imprescindible | 29/11/2026 |
+| **F3.4** | BVH acelerador de intersección para mallas complejas | **PENDIENTE** | `core/BVH` | Imprescindible | 02/12/2026 |
+| **F4** | Avatares con animación esquelética y skinning GPU en vertex shader | **PENDIENTE** | `core/Animation` | Imprescindible | 02/12/2026 |
+| **F5** | Simulación de multitudes, separación/steering y modelo de humo | **PENDIENTE** | `sim/` | Imprescindible | 05/12/2026 |
+| **F6** | Interfaz por voz local offline (STT, Parser de intención, TTS, visemas) | **PENDIENTE** | `voice/` | Imprescindible | 08/12/2026 |
+| **F7** | Batería de experimentos reproducibles, métricas CSV e informe final | **PENDIENTE** | `experiments/` | Imprescindible | 11/12/2026 |
+
+---
+
+## Convenciones de Estado
+- **HECHO:** Implementado, verificado con tests o evidencias observadas y compilado sin warnings.
+- **PARCIAL:** Funcionalidad base existente, pendiente de extensión o ajuste solicitado.
+- **PENDIENTE:** En cola de desarrollo según el calendario.

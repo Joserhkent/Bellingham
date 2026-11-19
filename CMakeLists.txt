@@ -21,6 +21,7 @@ set(SOURCES
     src/core/Camera.cpp
     src/core/Transform.cpp
     src/core/CubeMesh.cpp
+    src/core/CapsuleMesh.cpp
     src/core/Mesh.cpp
     src/core/Model.cpp
     src/core/Entity.cpp
@@ -40,7 +41,7 @@ add_executable(grafiK ${SOURCES})
 
 # Advertencias estrictas del compilador para asegurar calidad de código
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(grafiK PRIVATE -Wall -Wextra)
+    add_compile_options(-Wall -Wextra)
 endif()
 
 target_include_directories(grafiK PRIVATE
@@ -66,10 +67,12 @@ add_executable(test_raycast
     src/core/Shader.cpp
     src/core/Transform.cpp
     src/core/CubeMesh.cpp
+    src/core/CapsuleMesh.cpp
     src/core/Mesh.cpp
     src/core/Model.cpp
     src/core/Entity.cpp
     src/core/stb_image.cpp
+    src/nav/NavGraph.cpp
     external/glad/src/gl.c
 )
 target_include_directories(test_raycast PRIVATE
@@ -85,6 +88,19 @@ target_link_libraries(test_raycast PRIVATE
     ${CMAKE_DL_LIBS}
 )
 
+# Test unitario automatizado para controles del ratón NavMode (Fase 1 / Requisito 12)
+add_executable(test_navmode
+    tests/test_navmode.cpp
+    src/core/Camera.cpp
+)
+target_include_directories(test_navmode PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+target_link_libraries(test_navmode PRIVATE
+    glm::glm
+)
+
 # Generador automatizado de capturas de pantalla reales (Requisito 9)
 add_executable(generate_screenshots
     tests/generate_screenshots.cpp
@@ -92,6 +108,7 @@ add_executable(generate_screenshots
     src/core/Camera.cpp
     src/core/Transform.cpp
     src/core/CubeMesh.cpp
+    src/core/CapsuleMesh.cpp
     src/core/Mesh.cpp
     src/core/Model.cpp
     src/core/Entity.cpp

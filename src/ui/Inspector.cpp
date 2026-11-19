@@ -101,15 +101,16 @@ void Inspector::render(std::vector<Entity*>& entities,
                        bool cursorCaptured,
                        LightingModel& lightingModel,
                        DirectionalLight& dirLight,
-                       PointLight& pointLight,
+                       std::vector<PointLight>& pointLights,
                        SpotLight& spotLight,
                        ShadowMap& shadowMap,
                        EmergencyLighting& emergency,
                        NavGraph* navGraph,
-                       Avatar* avatar,
+                       std::vector<Avatar>* avatars,
                        const std::vector<int>* activePath,
                        float* flySpeedScale,
-                       const char* navModeStr)
+                       const char* navModeStr,
+                       bool* showNavGraph)
 {
     (void)cursorCaptured;
     ImGui::SetNextWindowPos(ImVec2(10, 10), ImGuiCond_FirstUseEver);
@@ -297,16 +298,34 @@ void Inspector::render(std::vector<Entity*>& entities,
             ImGui::TreePop();
         }
 
-        // Luz Puntual (Interior)
-        if (ImGui::TreeNode("Luz Puntual (Interior / Pasillo)"))
+        // Luces Puntuales Interiores (Array con atenuación calibrada para 25 m)
+        if (ImGui::TreeNode("Luces Puntuales Interiores (Array)"))
         {
-            ImGui::Checkbox("Habilitada##Point", &pointLight.enabled);
-            ImGui::DragFloat3("Posición##Point", &pointLight.position.x, 0.1f);
-            ImGui::ColorEdit3("Color##Point", &pointLight.color.r);
-            ImGui::SliderFloat("Intensidad Difusa##Point", &pointLight.diffuseIntensity, 0.0f, 3.0f);
-            ImGui::SliderFloat("Intensidad Especular##Point", &pointLight.specularIntensity, 0.0f, 3.0f);
-            ImGui::Text("Atenuación: 1.0 / (%.2f + %.3fd + %.4fd²) [Alcance ~50 m]", pointLight.constant, pointLight.linear, pointLight.quadratic);
-            ImGui::TextDisabled("Límite de radio: 5.5 m (Luz confinada en sala sin fuga a paredes)");
+            static int currentLightIdx = 0;
+            if (currentLightIdx >= static_cast<int>(pointLights.size())) currentLightIdx = 0;
+
+            const char* lightNames[] = {
+                "Luz 1 (Sala 1 - Oeste)",
+                "Luz 2 (Sala 2 - Servidores)",
+                "Luz 3 (Sala 3 - Este)",
+                "Luz 4 (Pasillo Sur - Alarma)"
+            };
+            int count = std::min(static_cast<int>(pointLights.size()), 4);
+            ImGui::Combo("Seleccionar Luz", &currentLightIdx, lightNames, count);
+
+            if (currentLightIdx >= 0 && currentLightIdx < static_cast<int>(pointLights.size()))
+            {
+                auto& pLight = pointLights[currentLightIdx];
+                ImGui::Checkbox("Habilitada##Point", &pLight.enabled);
+                ImGui::DragFloat3("Posición##Point", &pLight.position.x, 0.1f);
+                ImGui::ColorEdit3("Color##Point", &pLight.color.r);
+                ImGui::SliderFloat("Radio Influencia (m)##Point", &pLight.radius, 1.0f, 15.0f, "%.1f m");
+                ImGui::SliderFloat("Intensidad Difusa##Point", &pLight.diffuseIntensity, 0.0f, 3.0f);
+                ImGui::SliderFloat("Intensidad Especular##Point", &pLight.specularIntensity, 0.0f, 3.0f);
+                ImGui::Text("Atenuación: 1.0 / (%.2f + %.3fd + %.4fd²) [Alcance ~25 m (1%% a 25 m)]",
+                            pLight.constant, pLight.linear, pLight.quadratic);
+                ImGui::TextDisabled("Atenuación suave por ventana (cuarto orden) confinada al radio");
+            }
             ImGui::TreePop();
         }
 
@@ -333,52 +352,103 @@ void Inspector::render(std::vector<Entity*>& entities,
             ImGui::TreePop();
         }
 
-        // Módulo de Luces de Emergencia (Gemelo Digital)
-        if (ImGui::TreeNodeEx("Luces de Emergencia (Alarma Visual)", ImGuiTreeNodeFlags_DefaultOpen))
+        // Máquina de Estados de Emergencia
+        if (ImGui::TreeNodeEx("Máquina de Estados de Emergencia (Gemelo Digital)", ImGuiTreeNodeFlags_DefaultOpen))
         {
-            if (emergency.active)
+            const char* stateNames[] = { "NORMAL", "ALERTA", "EVACUACION", "COMPLETADA" };
+            ImVec4 stateColors[] = {
+                ImVec4(0.3f, 0.85f, 0.3f, 1.0f),  // Normal (verde)
+                ImVec4(0.95f, 0.75f, 0.1f, 1.0f), // Alerta (amarillo/ámbar)
+                ImVec4(0.95f, 0.35f, 0.1f, 1.0f), // Evacuación (naranja)
+                ImVec4(0.2f, 0.9f, 0.4f, 1.0f)    // Completada (verde esmeralda)
+            };
+            int stIdx = static_cast<int>(emergency.state);
+            ImGui::Text("Estado Actual: ");
+            ImGui::SameLine();
+            ImGui::TextColored(stateColors[stIdx], "[%s]", stateNames[stIdx]);
+            ImGui::TextDisabled("Transición cíclica con tecla [F]: Normal -> Alerta -> Evacuación -> Normal");
+
+            if (emergency.state == EmergencyState::NORMAL)
             {
-                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.85f, 0.15f, 0.10f, 1.0f));
-                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.95f, 0.25f, 0.20f, 1.0f));
-                if (ImGui::Button("DESACTIVAR ESTADO DE EMERGENCIA", ImVec2(-1, 32)))
+                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.85f, 0.65f, 0.15f, 1.0f));
+                if (ImGui::Button("DISPARAR ALERTA (F)", ImVec2(-1, 30)))
                 {
-                    emergency.active = false;
-                }
-                ImGui::PopStyleColor(2);
-            }
-            else
-            {
-                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.20f, 0.60f, 0.25f, 1.0f));
-                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.25f, 0.75f, 0.35f, 1.0f));
-                if (ImGui::Button("ACTIVAR ESTADO DE EMERGENCIA", ImVec2(-1, 32)))
-                {
+                    emergency.state = EmergencyState::ALERTA;
                     emergency.active = true;
                 }
-                ImGui::PopStyleColor(2);
+                ImGui::PopStyleColor();
+            }
+            else if (emergency.state == EmergencyState::ALERTA)
+            {
+                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.95f, 0.35f, 0.15f, 1.0f));
+                if (ImGui::Button("INICIAR EVACUACIÓN (F)", ImVec2(-1, 30)))
+                {
+                    emergency.state = EmergencyState::EVACUACION;
+                    emergency.active = true;
+                    if (avatars)
+                    {
+                        for (auto& av : *avatars) av.startNavigation();
+                    }
+                }
+                ImGui::PopStyleColor();
+            }
+            else if (emergency.state == EmergencyState::EVACUACION)
+            {
+                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.3f, 0.5f, 0.8f, 1.0f));
+                if (ImGui::Button("RESTABLECER A NORMAL (F)", ImVec2(-1, 30)))
+                {
+                    emergency.state = EmergencyState::NORMAL;
+                    emergency.active = false;
+                    if (avatars)
+                    {
+                        for (auto& av : *avatars) av.resetToStart();
+                    }
+                }
+                ImGui::PopStyleColor();
+            }
+            else // COMPLETADA
+            {
+                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.2f, 0.7f, 0.3f, 1.0f));
+                if (ImGui::Button("REINICIAR SIMULACIÓN", ImVec2(-1, 30)))
+                {
+                    emergency.state = EmergencyState::NORMAL;
+                    emergency.active = false;
+                    if (avatars)
+                    {
+                        for (auto& av : *avatars) av.resetToStart();
+                    }
+                }
+                ImGui::PopStyleColor();
             }
 
-            ImGui::ColorEdit3("Color de Alarma", &emergency.color.r);
+            ImGui::ColorEdit3("Color Estroboscópico", &emergency.color.r);
             ImGui::SliderFloat("Frecuencia Estroboscópica", &emergency.strobeFrequency, 0.2f, 2.0f, "%.1f Hz");
-            ImGui::SliderFloat("Intensidad de Alerta", &emergency.intensity, 0.5f, 3.0f, "%.2f");
+            ImGui::SliderFloat("Intensidad de Alarma", &emergency.intensity, 0.5f, 3.0f, "%.2f");
             ImGui::TreePop();
         }
 
         // =========================================================================
-        // 5. SIMULACIÓN DE EVACUACIÓN Y GRAFO DE NAVEGACIÓN A* (ETAPA 6)
+        // 5. SIMULACIÓN DE EVACUACIÓN Y GRAFO DE NAVEGACIÓN A* (ETAPA 6 / FASE 1)
         // =========================================================================
-        if (navGraph && avatar)
+        if (navGraph)
         {
             ImGui::Spacing();
-            ImGui::SeparatorText("Simulación de Evacuación y Grafo A* (Etapa 6)");
+            ImGui::SeparatorText("Simulación de Evacuación y Grafo A* (Fase 1)");
+
+            if (showNavGraph)
+            {
+                ImGui::Checkbox("Mostrar Grafo de Navegación 3D (Líneas)", showNavGraph);
+                ImGui::TextDisabled("Colores: Verde = Ruta óptima | Rojo = Bloqueada | Gris = Libre");
+            }
 
             bool rutaBBlocked = (navGraph->nodes.size() > 5 && navGraph->nodes[5].isBlocked);
             if (rutaBBlocked)
             {
-                ImGui::TextColored(ImVec4(0.95f, 0.25f, 0.20f, 1.0f), "[BLOQUEO DETECTADO] Corredor Sur (Ruta B) bloqueado por el obstáculo");
+                ImGui::TextColored(ImVec4(0.95f, 0.25f, 0.20f, 1.0f), "[BLOQUEO DINÁMICO] Corredor Sur (Ruta B) bloqueado por el obstáculo (gálibo < 0.70 m)");
             }
             else
             {
-                ImGui::TextColored(ImVec4(0.25f, 0.95f, 0.35f, 1.0f), "[RUTAS DESPEJADAS] Ambos corredores están habilitados");
+                ImGui::TextColored(ImVec4(0.25f, 0.95f, 0.35f, 1.0f), "[RUTAS DESPEJADAS] Ambos corredores están habilitados con gálibo suficiente");
             }
 
             if (activePath && !activePath->empty())
@@ -390,47 +460,47 @@ void Inspector::render(std::vector<Entity*>& entities,
                     if (i + 1 < activePath->size()) pathStr += " -> ";
                 }
                 ImGui::Text("Ruta Óptima Calculada (A*): %s", pathStr.c_str());
-                ImGui::BulletText("Nodos en la ruta: %zu | Waypoints: %zu", activePath->size(), avatar->getTotalWaypoints());
             }
             else
             {
                 ImGui::TextColored(ImVec4(1.0f, 0.3f, 0.3f, 1.0f), "No se encontró ruta transitable hacia la salida.");
             }
 
-            // Controles del Avatar
-            ImGui::Spacing();
-            if (avatar->isMoving)
+            // Simulación de Multitud (N Avatares)
+            if (avatars && !avatars->empty())
             {
-                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.85f, 0.30f, 0.15f, 1.0f));
-                if (ImGui::Button("Pausar Evacuación del Avatar", ImVec2(-1, 28)))
+                int evacuatedCount = 0;
+                for (const auto& av : *avatars)
                 {
-                    avatar->pauseNavigation();
+                    if (av.isEvacuated) evacuatedCount++;
                 }
-                ImGui::PopStyleColor();
-            }
-            else
-            {
-                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.15f, 0.70f, 0.35f, 1.0f));
-                if (ImGui::Button("Iniciar Evacuación del Avatar (A*)", ImVec2(-1, 28)))
+
+                ImGui::Spacing();
+                ImGui::SeparatorText("Simulación de Multitud (Evacuación de 5 Integrantes)");
+                ImGui::TextColored(ImVec4(0.2f, 1.0f, 0.4f, 1.0f), "Evacuados: %d / %zu", evacuatedCount, avatars->size());
+
+                for (size_t i = 0; i < avatars->size(); ++i)
                 {
-                    avatar->startNavigation();
+                    auto& av = (*avatars)[i];
+                    ImGui::PushID(static_cast<int>(i));
+                    ImGui::ColorButton("##c", ImVec4(av.color.r, av.color.g, av.color.b, 1.0f), ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoInputs, ImVec2(14, 14));
+                    ImGui::SameLine();
+                    if (ImGui::TreeNode(av.name.c_str()))
+                    {
+                        ImGui::Text("Destino Asignado: %s (Nodo %d)", av.exitName.c_str(), av.goalNodeId);
+                        ImGui::Text("Velocidad: %.1f m/s | Retardo reacción: %.2f s", av.speed, av.reactionDelay);
+                        ImGui::Text("Estado: %s", av.isEvacuated ? "EVACUADO (A salvo)" : (av.isMoving ? "En ruta de evacuación" : "En espera / Standby"));
+                        float prog = av.getProgressPercentage() / 100.0f;
+                        ImGui::ProgressBar(prog, ImVec2(-1, 0));
+                        ImGui::TreePop();
+                    }
+                    ImGui::PopID();
                 }
-                ImGui::PopStyleColor();
-            }
 
-            if (ImGui::Button("Reiniciar Avatar al Inicio"))
-            {
-                avatar->resetToStart();
-            }
-
-            ImGui::SliderFloat("Velocidad Avatar (m/s)", &avatar->speed, 1.0f, 8.0f, "%.1f m/s");
-            ImGui::Checkbox("Recorrido Cíclico Continuo", &avatar->isLooping);
-
-            float progress = avatar->getProgressPercentage() / 100.0f;
-            ImGui::ProgressBar(progress, ImVec2(-1, 0), (std::to_string(static_cast<int>(avatar->getProgressPercentage())) + "%").c_str());
-            if (avatar->reachedDestination)
-            {
-                ImGui::TextColored(ImVec4(0.2f, 1.0f, 0.4f, 1.0f), "¡El avatar ha alcanzado exitosamente la salida de emergencia!");
+                if (evacuatedCount == static_cast<int>(avatars->size()) && emergency.state == EmergencyState::EVACUACION)
+                {
+                    emergency.state = EmergencyState::COMPLETADA;
+                }
             }
         }
 

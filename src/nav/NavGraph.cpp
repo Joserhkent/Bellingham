@@ -1,4 +1,6 @@
 #include "NavGraph.h"
+#include "../core/Entity.h"
+#include "../core/Ray.h"
 #include <glad/gl.h>
 #include <queue>
 #include <unordered_map>
@@ -87,19 +89,19 @@ void NavGraph::initDefaultBuildingGraph()
     addEdge(6, 7);
 }
 
-void NavGraph::updateDynamicObstacle(const AABB& obstacleAABB, float safetyMargin)
+void NavGraph::updateDynamicObstacle(const AABB& obstacleAABB, float avatarRadius, float corridorClearWidth)
 {
-    AABB expandedAABB = obstacleAABB;
-    expandedAABB.expand(obstacleAABB.min - glm::vec3(safetyMargin));
-    expandedAABB.expand(obstacleAABB.max + glm::vec3(safetyMargin));
+    // AABB del obstáculo inflado geométricamente por el radio del avatar (r ~ 0.35 m)
+    AABB inflatedAABB(obstacleAABB.min - glm::vec3(avatarRadius), obstacleAABB.max + glm::vec3(avatarRadius));
 
-    // 1. Bloquear nodos contenidos dentro del AABB del obstáculo
+    // 1. Bloquear nodos contenidos dentro del AABB inflado
     for (auto& node : nodes)
     {
-        node.isBlocked = expandedAABB.contains(node.position);
+        node.isBlocked = inflatedAABB.contains(node.position);
     }
 
-    // 2. Bloquear aristas si alguno de sus extremos está bloqueado o si el segmento cruza el AABB
+    // 2. Bloquear aristas si alguno de sus extremos está bloqueado, si el segmento cruza el AABB inflado,
+    // o si el espacio remanente en el ancho útil del pasillo es menor que el gálibo del avatar (2*r = 0.70 m)
     for (auto& edge : edges)
     {
         if (nodes[edge.from].isBlocked || nodes[edge.to].isBlocked)
@@ -108,24 +110,137 @@ void NavGraph::updateDynamicObstacle(const AABB& obstacleAABB, float safetyMargi
             continue;
         }
 
-        // Muestreo del segmento de arista para verificar si atraviesa el obstáculo
-        const int SAMPLES = 8;
-        bool crosses = false;
+        const int SAMPLES = 12;
+        bool blocked = false;
         glm::vec3 p0 = nodes[edge.from].position;
         glm::vec3 p1 = nodes[edge.to].position;
 
-        for (int i = 1; i < SAMPLES; ++i)
+        for (int i = 0; i <= SAMPLES; ++i)
         {
             float t = static_cast<float>(i) / static_cast<float>(SAMPLES);
             glm::vec3 samplePt = glm::mix(p0, p1, t);
-            if (expandedAABB.contains(samplePt))
+            if (inflatedAABB.contains(samplePt))
             {
-                crosses = true;
+                blocked = true;
                 break;
             }
         }
-        edge.isBlocked = crosses;
+
+        // Verificación de constricción de gálibo transversal (ancho útil del pasillo)
+        if (!blocked)
+        {
+            float zMin = std::min(p0.z, p1.z);
+            float zMax = std::max(p0.z, p1.z);
+            float xMin = std::min(p0.x, p1.x);
+            float xMax = std::max(p0.x, p1.x);
+
+            bool overlapsZ = (zMax >= inflatedAABB.min.z && zMin <= inflatedAABB.max.z);
+            bool overlapsX = (xMax >= inflatedAABB.min.x && xMin <= inflatedAABB.max.x);
+
+            if (overlapsZ && overlapsX)
+            {
+                // Si el ancho transversal ocupado por el obstáculo deja un espacio útil < 2 * r (0.70 m)
+                float obsTransverse = obstacleAABB.max.x - obstacleAABB.min.x;
+                float freeWidth = corridorClearWidth - obsTransverse;
+                if (freeWidth < (2.0f * avatarRadius))
+                {
+                    blocked = true;
+                }
+            }
+        }
+
+        edge.isBlocked = blocked;
     }
+}
+
+void NavGraph::validateEdgesAgainstBuilding(const Entity& buildingEntity) const
+{
+    std::cout << "\n[NavGraph] ========================================================\n";
+    std::cout << "[NavGraph] Validacion de Aristas contra Geometria Real del Edificio (y = 1.0 m)\n";
+    std::cout << "[NavGraph] ========================================================\n";
+
+    int validCount = 0;
+    int totalEdges = 0;
+
+    for (const auto& edge : edges)
+    {
+        if (edge.from >= edge.to) continue; // Arista no dirigida única
+        totalEdges++;
+
+        glm::vec3 p0 = nodes[edge.from].position;
+        glm::vec3 p1 = nodes[edge.to].position;
+        p0.y = 1.0f; // Altura estándar de torso/navegación
+        p1.y = 1.0f;
+
+        glm::vec3 dir = p1 - p0;
+        float edgeDist = glm::length(dir);
+        if (edgeDist < 1e-4f) continue;
+        dir /= edgeDist;
+
+        // Disparar rayo a lo largo de la arista con epsilon de seguridad para no intersectar vértices iniciales
+        Ray ray(p0 + dir * 0.05f, dir);
+        float tHit = 0.0f;
+        glm::vec3 hitPoint(0.0f);
+        bool hit = buildingEntity.intersectRay(ray, tHit, hitPoint, true);
+
+        // Si hay impacto a una distancia menor que la longitud total del segmento de arista, cruza un muro
+        if (hit && tHit < (edgeDist - 0.10f))
+        {
+            std::cout << "  [ALERTA ARISTA INVALIDA] Arista " << edge.from << " (" << nodes[edge.from].name << ") -> "
+                      << edge.to << " (" << nodes[edge.to].name << ") ATRAVIESA MURO en t = " << tHit
+                      << " m (Impacto en: " << hitPoint.x << ", " << hitPoint.y << ", " << hitPoint.z << ")\n";
+        }
+        else
+        {
+            std::cout << "  [ARISTA VALIDA] " << nodes[edge.from].name << " <--> " << nodes[edge.to].name
+                      << " (L = " << edgeDist << " m) - DESPEJADA (no colisiona con muros)\n";
+            validCount++;
+        }
+    }
+    std::cout << "[NavGraph] Resultado de Validacion: " << validCount << " de " << totalEdges << " aristas validas.\n";
+    std::cout << "[NavGraph] ========================================================\n\n";
+}
+
+int NavGraph::findClosestReachableNode(const glm::vec3& currentPos, const AABB& obstacleAABB, float avatarRadius) const
+{
+    AABB inflatedAABB(obstacleAABB.min - glm::vec3(avatarRadius), obstacleAABB.max + glm::vec3(avatarRadius));
+    int bestNode = -1;
+    float bestDist = 1e9f;
+
+    for (const auto& node : nodes)
+    {
+        if (node.isBlocked) continue;
+
+        // Verificar visibilidad recta desde la posición actual hacia el nodo
+        glm::vec3 p0 = currentPos;
+        glm::vec3 p1 = node.position;
+        p0.y = 0.3f;
+        p1.y = 0.3f;
+
+        const int SAMPLES = 8;
+        bool collides = false;
+        for (int i = 0; i <= SAMPLES; ++i)
+        {
+            float t = static_cast<float>(i) / static_cast<float>(SAMPLES);
+            glm::vec3 pt = glm::mix(p0, p1, t);
+            if (inflatedAABB.contains(pt))
+            {
+                collides = true;
+                break;
+            }
+        }
+
+        if (!collides)
+        {
+            float d = glm::distance(currentPos, node.position);
+            if (d < bestDist)
+            {
+                bestDist = d;
+                bestNode = node.id;
+            }
+        }
+    }
+    return bestNode;
 }
 
 std::vector<int> NavGraph::findPathAStar(int startNodeId, int goalNodeId) const
@@ -258,11 +373,11 @@ void NavGraph::draw(const glm::mat4& view,
 
         if (edge.isBlocked)
         {
-            lineShader.setVec3("lineColor", glm::vec3(0.95f, 0.15f, 0.15f)); // Rojo de bloqueo
+            lineShader.setVec3("lineColor", glm::vec3(0.95f, 0.20f, 0.20f)); // Rojo = arista bloqueada
         }
         else
         {
-            lineShader.setVec3("lineColor", glm::vec3(0.20f, 0.50f, 0.85f)); // Azul de pasillo disponible
+            lineShader.setVec3("lineColor", glm::vec3(0.55f, 0.55f, 0.55f)); // Gris = libre / disponible
         }
         glDrawArrays(GL_LINES, 0, 2);
     }

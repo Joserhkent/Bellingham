@@ -78,6 +78,8 @@ void Model::loadModel(const std::string& path)
     testFile.close();
 
     Assimp::Importer importer;
+    // Configurar ángulo máximo de suavizado a 60 grados para preservar aristas duras arquitectónicas
+    importer.SetPropertyFloat(AI_CONFIG_PP_GSN_MAX_SMOOTHING_ANGLE, 60.0f);
     const aiScene* scene = importer.ReadFile(
         actualPath,
         aiProcess_Triangulate |
@@ -178,7 +180,7 @@ Mesh Model::processMesh(aiMesh* mesh, const aiScene* scene)
         }
         else
         {
-            // Generación de UVs planares basada en la normal dominante del vértice (Triplanar projection fallback)
+            // Generación de UVs mediante proyección planar por eje dominante
             glm::vec3 absN = glm::abs(vertex.Normal);
             if (absN.y >= absN.x && absN.y >= absN.z)
             {

@@ -118,10 +118,24 @@ int main()
         cube.material.hasSpecularMap = true;
 
         NavGraph navGraph;
-        Avatar avatar;
-        navGraph.updateDynamicObstacle(obstacle.getWorldAABB(), 0.6f);
+        navGraph.updateDynamicObstacle(obstacle.getWorldAABB(), 0.35f, 2.0f);
         std::vector<int> activePath = navGraph.findPathAStar(0, 7);
-        avatar.setPath(navGraph.getPathWaypoints(activePath));
+
+        std::vector<Avatar> teamAvatars = {
+            Avatar("Joserh Kent (Líder)", glm::vec3(0.10f, 0.85f, 0.70f), 3.2f, 0.4f, 0, 7, "Salida de Emergencia Este"),
+            Avatar("Jean Pierre", glm::vec3(0.95f, 0.55f, 0.15f), 2.9f, 0.9f, 0, 7, "Salida de Emergencia Este"),
+            Avatar("Joaquin Charcape", glm::vec3(0.85f, 0.30f, 0.85f), 2.7f, 1.4f, 2, 0, "Salida Principal Oeste"),
+            Avatar("Alex Velasquez", glm::vec3(0.35f, 0.90f, 0.20f), 3.0f, 1.8f, 6, 0, "Salida Principal Oeste"),
+            Avatar("Arnold Vasquez", glm::vec3(0.95f, 0.85f, 0.20f), 2.6f, 2.2f, 1, 7, "Salida de Emergencia Este")
+        };
+
+        for (size_t i = 0; i < teamAvatars.size(); ++i)
+        {
+            std::vector<int> p = navGraph.findPathAStar(teamAvatars[i].startNodeId, teamAvatars[i].goalNodeId);
+            teamAvatars[i].setPath(navGraph.getPathWaypoints(p));
+            teamAvatars[i].transform.Position.x += (static_cast<float>(i % 3) - 1.0f) * 0.25f;
+            teamAvatars[i].transform.Position.z += (i % 2 == 0 ? 0.2f : -0.2f);
+        }
 
         Camera cam(glm::vec3(0.0f, 6.0f, 15.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, -20.0f);
         float aspect = static_cast<float>(W) / static_cast<float>(H);
@@ -146,7 +160,7 @@ int main()
                 building.draw(shadowDepthShader);
                 obstacle.draw(shadowDepthShader);
                 cube.draw(shadowDepthShader);
-                avatar.draw(shadowDepthShader);
+                for (const auto& av : teamAvatars) av.draw(shadowDepthShader);
                 shadowMap.unbindWriting(W, H);
             }
 
@@ -209,7 +223,7 @@ int main()
             building.draw(modelShader);
             obstacle.draw(modelShader);
             cube.draw(modelShader);
-            avatar.draw(modelShader);
+            for (const auto& av : teamAvatars) av.draw(modelShader);
 
             navGraph.draw(view, proj, lineShader, activePath);
             glFlush();
@@ -236,10 +250,16 @@ int main()
         renderScene(LightingModel::BLINN_PHONG, true, -1);
         savePNG("screenshots/4_alerta_emergencia_activada.png", W, H);
 
+        // 5. Captura de multitud con los 5 integrantes evacuando en cápsulas
+        cam.reset(glm::vec3(-2.0f, 7.5f, 10.0f), -90.0f, -35.0f);
+        renderScene(LightingModel::BLINN_PHONG, true, -1);
+        savePNG("screenshots/5_multitud_5_avatares_evacuacion.png", W, H);
+
         glDeleteTextures(1, &floorTex);
         glDeleteTextures(1, &hazardTex);
         glDeleteTextures(1, &specGridTex);
         shadowMap.cleanUp();
+        Avatar::cleanupStaticBuffers();
     }
 
     glfwDestroyWindow(window);

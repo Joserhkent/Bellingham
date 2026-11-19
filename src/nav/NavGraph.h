@@ -6,6 +6,8 @@
 #include "../core/AABB.h"
 #include "../core/Shader.h"
 
+class Entity;
+
 struct NavNode
 {
     int id;
@@ -33,8 +35,15 @@ public:
 
     void initDefaultBuildingGraph();
 
-    // Actualiza dinámicamente el bloqueo de nodos y aristas según el AABB del obstáculo
-    void updateDynamicObstacle(const AABB& obstacleAABB, float safetyMargin = 0.5f);
+    // Actualiza dinámicamente el bloqueo de nodos y aristas calculando la intersección del
+    // AABB del obstáculo inflado por el radio del avatar (r ~ 0.35 m) contra el ancho útil del pasillo
+    void updateDynamicObstacle(const AABB& obstacleAABB, float avatarRadius = 0.35f, float corridorClearWidth = 2.0f);
+
+    // Valida todas las aristas disparando un rayo a 1.0 m de altura contra la geometría del edificio
+    void validateEdgesAgainstBuilding(const Entity& buildingEntity) const;
+
+    // Busca el nodo accesible más cercano desde una posición arbitraria sin colisionar con el obstáculo
+    int findClosestReachableNode(const glm::vec3& currentPos, const AABB& obstacleAABB, float avatarRadius = 0.35f) const;
 
     // Algoritmo de búsqueda A* (A-Star) para calcular la ruta óptima
     std::vector<int> findPathAStar(int startNodeId, int goalNodeId) const;
@@ -42,7 +51,7 @@ public:
     // Obtener las coordenadas tridimensionales de una lista de IDs de nodos
     std::vector<glm::vec3> getPathWaypoints(const std::vector<int>& pathNodeIds) const;
 
-    // Renderizado 3D de las aristas del grafo mediante lineShader
+    // Renderizado 3D de las aristas del grafo mediante lineShader (verde=activa, rojo=bloqueada, gris=libre)
     void draw(const glm::mat4& view,
               const glm::mat4& projection,
               const Shader& lineShader,

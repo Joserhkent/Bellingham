@@ -33,12 +33,14 @@ const unsigned int SCR_HEIGHT = 720;
 // Estado global de la cámara
 Camera camera(glm::vec3(0.0f, 6.0f, 15.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, -20.0f);
 
-// Estado del Sistema de Iluminación y Sombras (Etapa 5)
+// Estado del Sistema de Iluminación y Sombras (Etapa 5 / Fase 1)
 LightingModel lightingModel = LightingModel::BLINN_PHONG;
 DirectionalLight dirLight;
-PointLight pointLight;
+std::vector<PointLight> pointLights;
 SpotLight spotLight;
 EmergencyLighting emergency;
+bool showNavGraph = true;
+static std::vector<Avatar>* g_pAvatars = nullptr;
 
 // =============================================================================
 // SISTEMA DE NAVEGACIÓN Y CONTROL 3D PROFESIONAL (ETAPA 6)
@@ -299,11 +301,62 @@ int main()
             entities[selectedEntityIndex]->isSelected = true;
         }
 
-        // Inicializar Grafo de Navegación A* y Avatar (Etapa 6)
+        // Configuración de array de luces puntuales para las salas del edificio
+        PointLight lightSala1;
+        lightSala1.position = glm::vec3(-6.0f, 1.8f, -2.0f);
+        lightSala1.color = glm::vec3(1.0f, 0.75f, 0.35f); // Tono cálido
+        lightSala1.radius = 8.0f;
+        pointLights.push_back(lightSala1);
+
+        PointLight lightSala2;
+        lightSala2.position = glm::vec3(1.0f, 1.8f, -2.0f);
+        lightSala2.color = glm::vec3(0.85f, 0.90f, 1.0f); // Tono neutro/servidores
+        lightSala2.radius = 8.0f;
+        pointLights.push_back(lightSala2);
+
+        PointLight lightSala3;
+        lightSala3.position = glm::vec3(6.5f, 1.8f, 0.0f);
+        lightSala3.color = glm::vec3(0.90f, 0.95f, 0.95f); // Tono salida
+        lightSala3.radius = 8.0f;
+        pointLights.push_back(lightSala3);
+
+        PointLight lightPasilloSur;
+        lightPasilloSur.position = glm::vec3(-1.0f, 1.8f, 3.8f);
+        lightPasilloSur.color = glm::vec3(1.0f, 0.60f, 0.20f); // Tono ámbar
+        lightPasilloSur.radius = 6.0f;
+        pointLights.push_back(lightPasilloSur);
+
+        // Inicializar Grafo de Navegación A* y Multitud de Avatares (Etapa 6 / Fase 1)
         NavGraph navGraph;
-        Avatar avatar;
+        navGraph.validateEdgesAgainstBuilding(buildingEntity);
+
         std::vector<int> activePath = navGraph.findPathAStar(0, 7);
-        avatar.setPath(navGraph.getPathWaypoints(activePath));
+        auto initialWaypoints = navGraph.getPathWaypoints(activePath);
+
+        // Los 5 avatares del equipo (Fase 1 / Requisito 10) con cápsulas 3D antropomórficas,
+        // salidas asignadas diferenciadas (Este vs Oeste), desfase temporal de reacción y colores individuales
+        std::vector<Avatar> avatars = {
+            // 1. Joserh Kent (Líder): sale de Sala 1 (Oeste), rumbo a Salida de Emergencia Este (Nodo 7), desfase 0.4s
+            Avatar("Joserh Kent (Líder)", glm::vec3(0.10f, 0.85f, 0.70f), 3.2f, 0.4f, 0, 7, "Salida de Emergencia Este"),
+            // 2. Jean Pierre: sale de Sala 1 (Oeste), rumbo a Salida de Emergencia Este (Nodo 7), desfase 0.9s
+            Avatar("Jean Pierre", glm::vec3(0.95f, 0.55f, 0.15f), 2.9f, 0.9f, 0, 7, "Salida de Emergencia Este"),
+            // 3. Joaquin Charcape: sale de Pasillo Central A (Nodo 2), rumbo a Salida Principal Oeste (Nodo 0), desfase 1.4s
+            Avatar("Joaquin Charcape", glm::vec3(0.85f, 0.30f, 0.85f), 2.7f, 1.4f, 2, 0, "Salida Principal Oeste"),
+            // 4. Alex Velasquez: sale de Sala 3 / Acceso Sur (Nodo 6), rumbo a Salida Principal Oeste (Nodo 0), desfase 1.8s
+            Avatar("Alex Velasquez", glm::vec3(0.35f, 0.90f, 0.20f), 3.0f, 1.8f, 6, 0, "Salida Principal Oeste"),
+            // 5. Arnold Vasquez: sale de Acceso Norte Sala 1 (Nodo 1), rumbo a Salida de Emergencia Este (Nodo 7), desfase 2.2s
+            Avatar("Arnold Vasquez", glm::vec3(0.95f, 0.85f, 0.20f), 2.6f, 2.2f, 1, 7, "Salida de Emergencia Este")
+        };
+
+        for (size_t i = 0; i < avatars.size(); ++i)
+        {
+            std::vector<int> path = navGraph.findPathAStar(avatars[i].startNodeId, avatars[i].goalNodeId);
+            avatars[i].setPath(navGraph.getPathWaypoints(path));
+            // Desplazamiento lateral de dispersión inicial para no superponer centros
+            avatars[i].transform.Position.x += (static_cast<float>(i % 3) - 1.0f) * 0.25f;
+            avatars[i].transform.Position.z += (i % 2 == 0 ? 0.2f : -0.2f);
+        }
+        g_pAvatars = &avatars;
 
         // Inicializar tiempo
         lastFrame = static_cast<float>(glfwGetTime());
@@ -318,14 +371,53 @@ int main()
             glfwPollEvents();
             processInput(window);
 
-            // Actualización dinámica del grafo de navegación con el AABB del obstáculo
-            navGraph.updateDynamicObstacle(obstacleEntity.getWorldAABB(), 0.6f);
-            activePath = navGraph.findPathAStar(0, 7);
-            if (!avatar.isMoving && avatar.getTotalWaypoints() != activePath.size())
+            // Actualización dinámica del grafo con AABB del obstáculo inflado (r = 0.35 m, ancho = 2.0 m)
+            static std::vector<bool> previousEdgeBlocks;
+            if (previousEdgeBlocks.empty())
             {
-                avatar.setPath(navGraph.getPathWaypoints(activePath));
+                previousEdgeBlocks.resize(navGraph.edges.size(), false);
             }
-            avatar.update(deltaTime);
+
+            navGraph.updateDynamicObstacle(obstacleEntity.getWorldAABB(), 0.35f, 2.0f);
+            bool blockChanged = false;
+            for (size_t i = 0; i < navGraph.edges.size(); ++i)
+            {
+                if (navGraph.edges[i].isBlocked != previousEdgeBlocks[i])
+                {
+                    blockChanged = true;
+                    previousEdgeBlocks[i] = navGraph.edges[i].isBlocked;
+                }
+            }
+
+            activePath = navGraph.findPathAStar(0, 7);
+
+            // Replanning dinámico para la multitud de 5 avatares individuales
+            bool emergencyActive = (emergency.state == EmergencyState::EVACUACION);
+            for (auto& av : avatars)
+            {
+                if (blockChanged && av.isMoving && !av.isEvacuated)
+                {
+                    int closestNode = navGraph.findClosestReachableNode(av.transform.Position, obstacleEntity.getWorldAABB(), 0.35f);
+                    if (closestNode >= 0)
+                    {
+                        std::vector<int> replannedNodePath = navGraph.findPathAStar(closestNode, av.goalNodeId);
+                        if (!replannedNodePath.empty())
+                        {
+                            std::vector<glm::vec3> newWps = navGraph.getPathWaypoints(replannedNodePath);
+                            av.replanPath(newWps);
+                        }
+                    }
+                }
+                else if (!av.isMoving && !av.isEvacuated && emergencyActive)
+                {
+                    if (av.getTotalWaypoints() < 2)
+                    {
+                        std::vector<int> p = navGraph.findPathAStar(av.startNodeId, av.goalNodeId);
+                        av.setPath(navGraph.getPathWaypoints(p));
+                    }
+                }
+                av.update(deltaTime, emergencyActive);
+            }
 
             // Rotación automática si está activa sobre la entidad seleccionada
             if (autoRotate && selectedEntityIndex >= 0 && selectedEntityIndex < static_cast<int>(entities.size()))
@@ -374,8 +466,11 @@ int main()
                     }
                 }
 
-                // El avatar también proyecta sombras dinámicas
-                avatar.draw(shadowDepthShader);
+                // Los avatares también proyectan sombras dinámicas
+                for (const auto& av : avatars)
+                {
+                    av.draw(shadowDepthShader);
+                }
 
                 shadowMap.unbindWriting(display_w, display_h);
             }
@@ -413,16 +508,22 @@ int main()
             modelShader.setFloat("dirLight.specularIntensity", dirLight.specularIntensity);
             modelShader.setBool("dirLight.enabled", dirLight.enabled);
 
-            // Uniforms de Luz Puntual
-            modelShader.setVec3("pointLight.position", pointLight.position);
-            modelShader.setVec3("pointLight.color", pointLight.color);
-            modelShader.setFloat("pointLight.constant", pointLight.constant);
-            modelShader.setFloat("pointLight.linear", pointLight.linear);
-            modelShader.setFloat("pointLight.quadratic", pointLight.quadratic);
-            modelShader.setFloat("pointLight.ambientIntensity", pointLight.ambientIntensity);
-            modelShader.setFloat("pointLight.diffuseIntensity", pointLight.diffuseIntensity);
-            modelShader.setFloat("pointLight.specularIntensity", pointLight.specularIntensity);
-            modelShader.setBool("pointLight.enabled", pointLight.enabled);
+            // Uniforms de Luces Puntuales (Array de hasta 4 luces)
+            modelShader.setInt("u_NumPointLights", static_cast<int>(pointLights.size()));
+            for (size_t i = 0; i < pointLights.size() && i < 4; ++i)
+            {
+                std::string base = "pointLights[" + std::to_string(i) + "].";
+                modelShader.setVec3(base + "position", pointLights[i].position);
+                modelShader.setVec3(base + "color", pointLights[i].color);
+                modelShader.setFloat(base + "constant", pointLights[i].constant);
+                modelShader.setFloat(base + "linear", pointLights[i].linear);
+                modelShader.setFloat(base + "quadratic", pointLights[i].quadratic);
+                modelShader.setFloat(base + "radius", pointLights[i].radius);
+                modelShader.setFloat(base + "ambientIntensity", pointLights[i].ambientIntensity);
+                modelShader.setFloat(base + "diffuseIntensity", pointLights[i].diffuseIntensity);
+                modelShader.setFloat(base + "specularIntensity", pointLights[i].specularIntensity);
+                modelShader.setBool(base + "enabled", pointLights[i].enabled);
+            }
 
             // Uniforms de Luz Focal (Spotlight)
             modelShader.setVec3("spotLight.position", spotLight.position);
@@ -451,11 +552,17 @@ int main()
                 }
             }
 
-            // Renderizar el Avatar de Evacuación (Etapa 6)
-            avatar.draw(modelShader);
+            // Renderizar la Multitud de Avatares (Etapa 6 / Fase 1)
+            for (const auto& av : avatars)
+            {
+                av.draw(modelShader);
+            }
 
-            // Renderizar Grafo de Navegación 3D (Rutas y aristas)
-            navGraph.draw(view, projection, lineShader, activePath);
+            // Renderizar Grafo de Navegación 3D si está activo en el Inspector
+            if (showNavGraph)
+            {
+                navGraph.draw(view, projection, lineShader, activePath);
+            }
 
             // 3. Renderizar Cajas Delimitadoras (AABB) si están activas
             if (showAABB)
@@ -486,8 +593,9 @@ int main()
                              win_w, win_h, currentMouseX, currentMouseY,
                              lastRay, lastRayHit, lastHitDistance, lastHitPoint,
                              autoRotate, autoRotateSpeed, showAABB, cursorCaptured,
-                             lightingModel, dirLight, pointLight, spotLight, shadowMap, emergency,
-                             &navGraph, &avatar, &activePath, &flySpeedScale, getNavModeName(navMode));
+                             lightingModel, dirLight, pointLights, spotLight, shadowMap, emergency,
+                             &navGraph, &avatars, &activePath, &flySpeedScale, getNavModeName(navMode),
+                             &showNavGraph);
             inspector.endFrame();
 
             glfwSwapBuffers(window);
@@ -501,6 +609,7 @@ int main()
 
         // Limpiar contenedor global para evitar punteros colgantes al salir del bloque
         g_Entities.clear();
+        Avatar::cleanupStaticBuffers();
         inspector.shutdown();
     }
 
@@ -795,12 +904,35 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
                   << ((lightingModel == LightingModel::PHONG) ? "PHONG" : "BLINN-PHONG") << std::endl;
     }
 
-    // F: Alternar luces de emergencia
+    // F: Transición cíclica de la máquina de estados de emergencia (Normal -> Alerta -> Evacuación -> Normal)
     if (key == GLFW_KEY_F)
     {
-        emergency.active = !emergency.active;
-        std::cout << "[Emergencia] Sistema de alerta estroboscopica: "
-                  << (emergency.active ? "ACTIVADO" : "DESACTIVADO") << std::endl;
+        if (emergency.state == EmergencyState::NORMAL)
+        {
+            emergency.state = EmergencyState::ALERTA;
+            emergency.active = true;
+            std::cout << "[Emergencia] Estado cambiado a: ALERTA (Alarma estroboscopica a 1.5 Hz)" << std::endl;
+        }
+        else if (emergency.state == EmergencyState::ALERTA)
+        {
+            emergency.state = EmergencyState::EVACUACION;
+            emergency.active = true;
+            if (g_pAvatars)
+            {
+                for (auto& av : *g_pAvatars) av.startNavigation();
+            }
+            std::cout << "[Emergencia] Estado cambiado a: EVACUACION (Multitud en movimiento)" << std::endl;
+        }
+        else
+        {
+            emergency.state = EmergencyState::NORMAL;
+            emergency.active = false;
+            if (g_pAvatars)
+            {
+                for (auto& av : *g_pAvatars) av.resetToStart();
+            }
+            std::cout << "[Emergencia] Estado restablecido a: NORMAL" << std::endl;
+        }
     }
 
     // F12: Captura de pantalla
