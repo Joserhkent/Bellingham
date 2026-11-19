@@ -24,6 +24,7 @@
 #include "nav/Avatar.h"
 #include "ui/Inspector.h"
 #include "ui/Gizmo.h"
+#include "core/Frustum.h"
 
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include <stb/stb_image_write.h>
@@ -356,6 +357,7 @@ int main()
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    glfwWindowHint(GLFW_SAMPLES, 4); // Anti-Aliasing por hardware 4x MSAA
 
     // 2. Creación de la ventana
     GLFWwindow* window = glfwCreateWindow(SCR_WIDTH, SCR_HEIGHT,
@@ -403,6 +405,7 @@ int main()
     // 6. Configuración de estados de OpenGL
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LESS);
+    glEnable(GL_MULTISAMPLE); // Activar muestreo múltiple 4x MSAA
 
     // Scope interno RAII: asegura que todos los recursos OpenGL se destruyan antes de destruir el contexto
     {
@@ -414,8 +417,8 @@ int main()
         Shader lineShader("shaders/line.vert", "shaders/line.frag");
         Shader shadowDepthShader("shaders/shadow_depth.vert", "shaders/shadow_depth.frag");
 
-        // Inicializar Framebuffer para Shadow Mapping (2048x2048)
-        ShadowMap shadowMap(2048, 2048);
+        // Inicializar Framebuffer para Shadow Mapping de alta resolución (4096x4096)
+        ShadowMap shadowMap(4096, 4096);
         if (!shadowMap.init())
         {
             std::cerr << "[ShadowMap WARN] No se pudo inicializar el mapa de sombras. Continuando sin sombras.\n";
@@ -455,7 +458,7 @@ int main()
         entities.push_back(&buildingEntity);
 
         Entity obstacleEntity(1, "Obstáculo / Zona de Derrumbe", &obstacleModel);
-        Transform obstacleTransform(glm::vec3(4.0f, 0.0f, 0.0f));
+        Transform obstacleTransform(glm::vec3(4.0f, 7.00f, 0.0f));
         obstacleEntity.setInitialTransform(obstacleTransform);
         obstacleEntity.tintColor = glm::vec3(0.95f, 0.50f, 0.20f);
         obstacleEntity.material.ambient = glm::vec3(0.25f);
@@ -469,7 +472,7 @@ int main()
         entities.push_back(&obstacleEntity);
 
         Entity calibrationCube(2, "Cubo de Calibración 3D", &cubeMesh, cubeAABB);
-        Transform cubeTransformObj(glm::vec3(21.0f, 1.0f, -6.0f), glm::vec3(15.0f, 25.0f, 0.0f), glm::vec3(1.4f));
+        Transform cubeTransformObj(glm::vec3(21.0f, 7.80f, -6.0f), glm::vec3(15.0f, 25.0f, 0.0f), glm::vec3(1.4f));
         calibrationCube.setInitialTransform(cubeTransformObj);
         calibrationCube.tintColor = glm::vec3(1.0f);
         calibrationCube.material.ambient = glm::vec3(0.30f);
@@ -486,55 +489,61 @@ int main()
         calibrationCube.material.hasRoughnessMap = true;
         entities.push_back(&calibrationCube);
 
+        // Integración de Grafo de Escena (Scene Graph): Jerarquía de Nodos
+        buildingEntity.addChild(&calibrationCube);
+
         g_Entities = entities;
         if (!entities.empty())
         {
             entities[selectedEntityIndex]->isSelected = true;
         }
 
-        // Configuración de array de luces puntuales para los ambientes y pasillos del pabellón
+        // Calibrar dirección solar según acimut de orientación del pabellón (130 grados respecto al Norte)
+        dirLight.direction = glm::normalize(glm::vec3(std::cos(glm::radians(130.0f)), -1.2f, std::sin(glm::radians(130.0f))));
+
+        // Configuración de array de luces puntuales para los ambientes y pasillos del Piso 3 (y = 9.0 m)
         PointLight lightOeste;
-        lightOeste.position = glm::vec3(-20.0f, 2.4f, 0.0f);
+        lightOeste.position = glm::vec3(-20.0f, 9.0f, 0.0f);
         lightOeste.color = glm::vec3(1.0f, 0.85f, 0.65f); // Tono cálido oeste
         lightOeste.radius = 18.0f;
         pointLights.push_back(lightOeste);
 
         PointLight lightCentroOeste;
-        lightCentroOeste.position = glm::vec3(-6.0f, 2.4f, 0.0f);
+        lightCentroOeste.position = glm::vec3(-6.0f, 9.0f, 0.0f);
         lightCentroOeste.color = glm::vec3(0.90f, 0.95f, 1.0f); // Tono neutro / servidores
         lightCentroOeste.radius = 18.0f;
         pointLights.push_back(lightCentroOeste);
 
         PointLight lightCentroEste;
-        lightCentroEste.position = glm::vec3(8.0f, 2.4f, 0.0f);
+        lightCentroEste.position = glm::vec3(8.0f, 9.0f, 0.0f);
         lightCentroEste.color = glm::vec3(1.0f, 0.70f, 0.35f); // Tono ámbar centro
         lightCentroEste.radius = 18.0f;
         pointLights.push_back(lightCentroEste);
 
         PointLight lightEste;
-        lightEste.position = glm::vec3(22.0f, 2.4f, 0.0f);
+        lightEste.position = glm::vec3(22.0f, 9.0f, 0.0f);
         lightEste.color = glm::vec3(0.85f, 0.95f, 0.95f); // Tono salida este
         lightEste.radius = 18.0f;
         pointLights.push_back(lightEste);
 
-        // Inicializar Grafo de Navegación A* del Pabellón (Piso 3) y Multitud de Avatares (Fase 3)
+        // Inicializar Grafo de Navegación A* del Pabellón (Piso 3 + Escaleras a Planta Baja) y Multitud de Avatares
         NavGraph navGraph(true);
         navGraph.validateEdgesAgainstBuilding(buildingEntity);
 
-        std::vector<int> activePath = navGraph.findPathAStar(19, 0);
+        std::vector<int> activePath = navGraph.findPathAStar(19, 30);
 
-        // Los 5 avatares del equipo (Fase 1 / Fase 3) ubicados en sus salas reales del Piso 3 de Informática UNT
+        // Los 5 avatares del equipo ubicados en sus salas reales del Piso 3, con meta en la Zona Segura de Planta Baja
         std::vector<Avatar> avatars = {
-            // 1. Joserh Kent (Líder): sale de Lab 3 (IA y Gráficos, Nodo 19), rumbo a Escalera Oeste (Nodo 0), desfase 0.4s
-            Avatar("Joserh Kent (Líder)", glm::vec3(0.10f, 0.85f, 0.70f), 3.2f, 0.4f, 19, 0, "Escalera Oeste (Principal)"),
-            // 2. Jean Pierre: sale de Lab 1 (Sistemas, Nodo 15), rumbo a Escalera Oeste (Nodo 0), desfase 0.9s
-            Avatar("Jean Pierre", glm::vec3(0.95f, 0.55f, 0.15f), 2.9f, 0.9f, 15, 0, "Escalera Oeste (Principal)"),
-            // 3. Joaquin Charcape: sale de Lab 2 (Redes, Nodo 17), rumbo a Escalera Este (Nodo 13), desfase 1.4s
-            Avatar("Joaquin Charcape", glm::vec3(0.85f, 0.30f, 0.85f), 2.7f, 1.4f, 17, 13, "Escalera Este (Emergencia)"),
-            // 4. Alex Velasquez: sale de Servidores / Data Center (Nodo 21), rumbo a Escalera Oeste (Nodo 0), desfase 1.8s
-            Avatar("Alex Velasquez", glm::vec3(0.35f, 0.90f, 0.20f), 3.0f, 1.8f, 21, 0, "Escalera Oeste (Principal)"),
-            // 5. Arnold Vasquez: sale de Aula de Grados y Conferencias (Nodo 25), rumbo a Escalera Este (Nodo 13), desfase 2.2s
-            Avatar("Arnold Vasquez", glm::vec3(0.95f, 0.85f, 0.20f), 2.6f, 2.2f, 25, 13, "Escalera Este (Emergencia)")
+            // 1. Joserh Kent (Líder): sale de Lab 3 (IA y Gráficos, Nodo 19), rumbo a Zona Segura Oeste (Nodo 30), desfase 0.4s
+            Avatar("Joserh Kent (Líder)", glm::vec3(0.10f, 0.85f, 0.70f), 3.2f, 0.4f, 19, 30, "Zona Segura Oeste (Planta Baja)"),
+            // 2. Jean Pierre: sale de Lab 1 (Sistemas, Nodo 15), rumbo a Zona Segura Oeste (Nodo 30), desfase 0.9s
+            Avatar("Jean Pierre", glm::vec3(0.95f, 0.55f, 0.15f), 2.9f, 0.9f, 15, 30, "Zona Segura Oeste (Planta Baja)"),
+            // 3. Joaquin Charcape: sale de Lab 2 (Redes, Nodo 17), rumbo a Zona Segura Este (Nodo 35), desfase 1.4s
+            Avatar("Joaquin Charcape", glm::vec3(0.85f, 0.30f, 0.85f), 2.7f, 1.4f, 17, 35, "Zona Segura Este (Planta Baja)"),
+            // 4. Alex Velasquez: sale de Servidores / Data Center (Nodo 21), rumbo a Zona Segura Oeste (Nodo 30), desfase 1.8s
+            Avatar("Alex Velasquez", glm::vec3(0.35f, 0.90f, 0.20f), 3.0f, 1.8f, 21, 30, "Zona Segura Oeste (Planta Baja)"),
+            // 5. Arnold Vasquez: sale de Aula de Grados y Conferencias (Nodo 25), rumbo a Zona Segura Este (Nodo 35), desfase 2.2s
+            Avatar("Arnold Vasquez", glm::vec3(0.95f, 0.85f, 0.20f), 2.6f, 2.2f, 25, 35, "Zona Segura Este (Planta Baja)")
         };
 
         for (size_t i = 0; i < avatars.size(); ++i)
@@ -548,6 +557,13 @@ int main()
 
         // Inicializar tiempo
         lastFrame = static_cast<float>(glfwGetTime());
+
+        // Parámetros de aceleración, corte de energía y corrección gamma (Fase 3b)
+        bool enableFrustumCulling = true;
+        CullStatistics cullStats;
+        bool enableBlackout = false;
+        bool enableGamma = true;
+        float sceneVisibility = 1.0f;
 
         // 7. Ciclo principal de renderizado
         while (!glfwWindowShouldClose(window))
@@ -604,7 +620,7 @@ int main()
                         av.setPath(navGraph.getPathWaypoints(p));
                     }
                 }
-                av.update(deltaTime, emergencyActive);
+                av.update(deltaTime, emergencyActive, &buildingEntity);
             }
 
             // Actualizar cámara según su modo activo
@@ -654,8 +670,8 @@ int main()
             glm::mat4 view = camera.getViewMatrix();
             glm::mat4 projection = camera.getProjectionMatrix(aspectRatio);
 
-            // Matriz en espacio de luz para cálculo de sombras
-            glm::mat4 lightSpaceMatrix = shadowMap.computeLightSpaceMatrix(dirLight.direction, glm::vec3(0.0f, 0.0f, 0.0f), 18.0f);
+            // Matriz en espacio de luz para cálculo de sombras (cobertura completa de pabellón y explanada)
+            glm::mat4 lightSpaceMatrix = shadowMap.computeLightSpaceMatrixRect(dirLight.direction, glm::vec3(0.0f, 4.0f, 0.0f), -45.0f, 45.0f, -25.0f, 25.0f);
 
             // =====================================================================
             // PASE 1: RENDERIZADO DEL MAPA DE PROFUNDIDAD PARA SOMBRAS DINÁMICAS
@@ -670,7 +686,7 @@ int main()
                 {
                     if (entity)
                     {
-                        shadowDepthShader.setMat4("model", entity->transform.getModelMatrix());
+                        shadowDepthShader.setMat4("model", entity->getWorldMatrix());
                         if (entity->model)
                         {
                             entity->model->draw(shadowDepthShader);
@@ -707,6 +723,8 @@ int main()
             modelShader.setInt("u_LightingModel", (lightingModel == LightingModel::PHONG) ? 0 : 1);
             modelShader.setBool("u_ShadowsEnabled", shadowMap.enabled);
             modelShader.setFloat("u_ShadowBias", shadowMap.bias);
+            modelShader.setBool("u_Blackout", enableBlackout);
+            modelShader.setBool("u_GammaCorrection", enableGamma);
 
             // Parámetros de emergencia dinámica
             modelShader.setBool("u_EmergencyActive", emergency.active);
@@ -758,12 +776,31 @@ int main()
             shadowMap.bindForReading(GL_TEXTURE2);
             modelShader.setInt("shadowMap", 2);
 
-            // Renderizar todas las entidades
+            // Renderizar entidades aplicando Frustum Culling (Gribb-Hartmann)
+            Frustum camFrustum = Frustum::createFrustumFromMatrix(projection * view);
+            cullStats = CullStatistics();
+
             for (auto* entity : entities)
             {
-                if (entity)
+                if (!entity) continue;
+                cullStats.processedCPU++;
+
+                if (enableFrustumCulling)
+                {
+                    if (camFrustum.isBoxVisible(entity->getWorldAABB()))
+                    {
+                        entity->draw(modelShader);
+                        cullStats.sentToGPU++;
+                    }
+                    else
+                    {
+                        cullStats.culledEntities++;
+                    }
+                }
+                else
                 {
                     entity->draw(modelShader);
+                    cullStats.sentToGPU++;
                 }
             }
 
@@ -865,6 +902,8 @@ int main()
                 ImGui::GetForegroundDrawList()->AddCircle(c, 5.0f, IM_COL32(255, 255, 255, 200), 16, 1.5f);
             }
 
+            sceneVisibility = enableBlackout ? 0.225f : 1.0f;
+
             inspector.render(entities, selectedEntityIndex, camera, view, projection,
                              win_w, win_h, currentMouseX, currentMouseY,
                              lastRay, lastRayHit, lastHitDistance, lastHitPoint,
@@ -872,7 +911,8 @@ int main()
                              lightingModel, dirLight, pointLights, spotLight, shadowMap, emergency,
                              &navGraph, &avatars, &activePath, &flySpeedScale, getNavModeName(navMode),
                              &showNavGraph, &gizmo, &showSecondaryViewport, &showNormals, &showTangents,
-                             &enableNormalMapping, &enableRoughnessMapping);
+                             &enableNormalMapping, &enableRoughnessMapping,
+                             &enableFrustumCulling, &cullStats, &enableBlackout, &enableGamma, &sceneVisibility);
             inspector.endFrame();
 
             glfwSwapBuffers(window);

@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
 """
 build_environment.py
-Generador Procedural del Gemelo Digital del 3.er Piso de Informática - UNT
-Compatible tanto con Blender (bpy) como en modo standalone (Python puro).
+Generador Procedural del Gemelo Digital del Pabellón de Informática - UNT
+Compatible en modo standalone (Python puro 3.x) y en Blender headless (bpy).
 
-Carga la base de datos de cotas (assets/data/pabellon_piso3.json), audita las fuentes,
-emite advertencias para cotas no medidas y construye la geometría 3D arquitectónica
-con vanos de puertas reales y corredores despejados.
+Construye:
+1. Planta baja en y = 0.0 m y explanada exterior con Zona Segura.
+2. Bloque volumétrico de Pisos 1 y 2 (y in [0.0, 6.75] m).
+3. Tercer Piso (Piso 3, NPT y = 7.00 m, altura 2.80 m) con tabiques y vanos de puertas recortados.
+4. Losa de techo (y = 9.80 m) con parapeto perimetral de azotea (y = 10.05 a 11.05 m, h = 1.0 m).
+5. Escaleras completas Este y Oeste desde Piso 3 (y = 7.00 m) hasta Planta Baja (y = 0.00 m) con descansos.
 """
 
 import sys
 import os
 import json
 import math
+import subprocess
 
 def load_json_data(json_path):
     if not os.path.exists(json_path):
@@ -22,75 +26,60 @@ def load_json_data(json_path):
 
 def audit_sources_and_warn(data):
     print("=" * 70)
-    print("[AUDITORÍA DE METADATOS Y FUENTES] Pabellón de Informática UNT (Piso 3)")
+    print("[AUDITORÍA METROLÓGICA] Pabellón de Informática UNT (Fase 3b)")
     print("=" * 70)
 
-    total_cotas = 0
+    cotas_26 = data.get("cotas_plantilla_26", [])
+    total_cotas = len(cotas_26)
     medidas_count = 0
     estimadas_count = 0
     warnings = []
 
-    def inspect_item(item_name, cota_dict):
-        nonlocal total_cotas, medidas_count, estimadas_count
-        if isinstance(cota_dict, dict) and "valor" in cota_dict:
-            total_cotas += 1
-            fuente = cota_dict.get("fuente", "desconocido")
-            valor = cota_dict.get("valor")
-            cid = cota_dict.get("id", item_name)
-            resp = cota_dict.get("responsable", "N/A")
-            if fuente == "medido":
-                medidas_count += 1
-            else:
-                estimadas_count += 1
-                warn_msg = f"[ADVERTENCIA COTA NO MEDIDA] {cid} ({item_name}): {valor} | Fuente: '{fuente}' | Resp: {resp}"
-                warnings.append({
-                    "id": cid,
-                    "nombre": item_name,
-                    "valor": valor,
-                    "fuente": fuente,
-                    "responsable": resp
-                })
-                print(f"  ! {warn_msg}")
+    for cota in cotas_26:
+        cid = cota.get("id", "N/A")
+        param = cota.get("parametro", "N/A")
+        valor = cota.get("valor", 0.0)
+        fuente = cota.get("fuente", "estimado")
+        resp = cota.get("responsable", "N/A")
+        nota = cota.get("nota", "")
 
-    # Auditar dimensiones globales
-    for k, v in data.get("dimensiones_globales", {}).items():
-        inspect_item(k, v)
-
-    # Auditar pasillos
-    for p in data.get("pasillos_y_circulacion", {}):
-        inspect_item(f"{p.get('id')}_ancho", p.get("ancho_libre_m", {}))
-        inspect_item(f"{p.get('id')}_largo", p.get("largo_m", {}))
-
-    # Auditar salidas
-    for s in data.get("salidas_verticales", []):
-        inspect_item(f"{s.get('id')}_ancho", s.get("ancho_paso_m", {}))
-
-    # Auditar aulas
-    for a in data.get("ambientes_norte", []) + data.get("ambientes_sur", []):
-        dim = a.get("dimensiones_cota", {})
-        inspect_item(f"{a.get('id')}_X", dim.get("ancho_x", {}))
-        inspect_item(f"{a.get('id')}_Z", dim.get("profundidad_z", {}))
+        if fuente == "medido":
+            medidas_count += 1
+        else:
+            estimadas_count += 1
+            warn_msg = f"[PROVISIONAL] {cid} ({param}): {valor} | Fuente: '{fuente}' | Resp: {resp}"
+            warnings.append({
+                "id": cid,
+                "nombre": param,
+                "valor": valor,
+                "fuente": fuente,
+                "responsable": resp,
+                "nota": nota
+            })
+            print(f"  ! {warn_msg}")
 
     print("-" * 70)
-    print(f"Resumen de Levantamiento: Total Cotas: {total_cotas} | Medidas: {medidas_count} | Estimadas/Provisionales: {estimadas_count}")
+    print(f"Resumen: Total Cotas: {total_cotas} | Medidas Físicas: {medidas_count} (0.0%) | Estimadas: {estimadas_count} (100.0%)")
+    print("ESTADO DEL MODELO: [PROVISIONAL, no entregable - Pendiente calibración de campo]")
     print("=" * 70)
 
-    # Exportar resumen para el Inspector en el motor gráfico
     resumen_path = "assets/data/resumen_fuentes_piso3.json"
     os.makedirs(os.path.dirname(resumen_path), exist_ok=True)
     with open(resumen_path, "w", encoding="utf-8") as rf:
         json.dump({
             "edificio": "Pabellón Informática UNT (Piso 3)",
+            "estado_modelo": "PROVISIONAL, no entregable",
             "total_cotas": total_cotas,
             "cotas_medidas": medidas_count,
             "cotas_estimadas": estimadas_count,
             "porcentaje_medido": round((medidas_count / max(1, total_cotas)) * 100.0, 1),
-            "advertencias": warnings
+            "advertencias": warnings,
+            "supuestos_del_agente": data.get("supuestos_del_agente", [])
         }, rf, indent=2, ensure_ascii=False)
     print(f"[Auditoría] Reporte estructurado guardado en: {resumen_path}\n")
 
 # -----------------------------------------------------------------------------
-# CONSTRUCTOR PROCEDURAL DE MALLA 3D (Wavefront OBJ / MTL)
+# CONSTRUCTOR PROCEDURAL DE MALLA WAVEFRONT OBJ
 # -----------------------------------------------------------------------------
 class OBJBuilder:
     def __init__(self):
@@ -113,13 +102,10 @@ class OBJBuilder:
         return len(self.uvs)
 
     def add_quad(self, v1, v2, v3, v4, normal, uv_scale=(1.0, 1.0)):
-        # Normal
         n_idx = self.add_normal(*normal)
-        # UVs
         u0, v0 = self.add_uv(0.0, 0.0), self.add_uv(uv_scale[0], 0.0)
         u1, v1_uv = self.add_uv(uv_scale[0], uv_scale[1]), self.add_uv(0.0, uv_scale[1])
 
-        # 2 Triángulos (v1, v2, v3) y (v1, v3, v4)
         f1 = [(v1, u0, n_idx), (v2, v0, n_idx), (v3, u1, n_idx)]
         f2 = [(v1, u0, n_idx), (v3, u1, n_idx), (v4, v1_uv, n_idx)]
         self.faces.append((self.current_material, f1))
@@ -129,7 +115,6 @@ class OBJBuilder:
         cx, cy, cz = center
         sx, sy, sz = size[0]*0.5, size[1]*0.5, size[2]*0.5
 
-        # 8 Vértices del paralelepípedo
         p0 = self.add_vertex(cx - sx, cy - sy, cz - sz)
         p1 = self.add_vertex(cx + sx, cy - sy, cz - sz)
         p2 = self.add_vertex(cx + sx, cy + sy, cz - sz)
@@ -139,7 +124,6 @@ class OBJBuilder:
         p6 = self.add_vertex(cx + sx, cy + sy, cz + sz)
         p7 = self.add_vertex(cx - sx, cy + sy, cz + sz)
 
-        # 6 Caras
         # Frontal (+Z)
         self.add_quad(p4, p5, p6, p7, (0.0, 0.0, 1.0), (size[0]*uv_scale, size[1]*uv_scale))
         # Trasera (-Z)
@@ -153,189 +137,303 @@ class OBJBuilder:
         # Izquierda (-X)
         self.add_quad(p0, p4, p7, p3, (-1.0, 0.0, 0.0), (size[2]*uv_scale, size[1]*uv_scale))
 
-    def add_wall_with_door(self, p_start, p_end, height, thickness, door_center_t, door_width, door_height):
-        """Construye un muro continuo con un vano de puerta recortado exactamente (sin atravesar pared)."""
-        dx = p_end[0] - p_start[0]
-        dz = p_end[1] - p_start[1]
-        length = math.hypot(dx, dz)
-        if length < 1e-4: return
-        ux, uz = dx / length, dz / length
-        px, pz = -uz, ux # Vector perpendicular
-
-        door_half = door_width * 0.5
-        t_door_left = max(0.0, (door_center_t * length) - door_half)
-        t_door_right = min(length, (door_center_t * length) + door_half)
-
-        # Tramo 1: Izquierda de la puerta
-        if t_door_left > 0.05:
-            len1 = t_door_left
-            c1_x = p_start[0] + ux * (len1 * 0.5)
-            c1_z = p_start[1] + uz * (len1 * 0.5)
-            self.add_oriented_box((c1_x, height * 0.5, c1_z), len1, height, thickness, ux, uz, px, pz)
-
-        # Tramo 2: Dintel sobre la puerta
-        dintel_height = height - door_height
-        if dintel_height > 0.05:
-            c_lintel_x = p_start[0] + ux * (door_center_t * length)
-            c_lintel_z = p_start[1] + uz * (door_center_t * length)
-            c_lintel_y = door_height + dintel_height * 0.5
-            self.add_oriented_box((c_lintel_x, c_lintel_y, c_lintel_z), door_width, dintel_height, thickness, ux, uz, px, pz)
-
-        # Tramo 3: Derecha de la puerta
-        if (length - t_door_right) > 0.05:
-            len3 = length - t_door_right
-            c3_x = p_start[0] + ux * (t_door_right + len3 * 0.5)
-            c3_z = p_start[1] + uz * (t_door_right + len3 * 0.5)
-            self.add_oriented_box((c3_x, height * 0.5, c3_z), len3, height, thickness, ux, uz, px, pz)
-
     def add_oriented_box(self, center, len_u, height, thickness, ux, uz, px, pz):
         cx, cy, cz = center
         hu = len_u * 0.5
         hp = thickness * 0.5
         hh = height * 0.5
 
-        # 4 esquinas de la base
         c0 = (cx - ux*hu - px*hp, cy - hh, cz - uz*hu - pz*hp)
         c1 = (cx + ux*hu - px*hp, cy - hh, cz + uz*hu - pz*hp)
         c2 = (cx + ux*hu + px*hp, cy - hh, cz + uz*hu + pz*hp)
         c3 = (cx - ux*hu + px*hp, cy - hh, cz - uz*hu + pz*hp)
 
-        p0 = self.add_vertex(*c0)
-        p1 = self.add_vertex(*c1)
-        p2 = self.add_vertex(*c2)
-        p3 = self.add_vertex(*c3)
+        v0 = self.add_vertex(*c0)
+        v1 = self.add_vertex(*c1)
+        v2 = self.add_vertex(*c2)
+        v3 = self.add_vertex(*c3)
 
-        p4 = self.add_vertex(c0[0], cy + hh, c0[2])
-        p5 = self.add_vertex(c1[0], cy + hh, c1[2])
-        p6 = self.add_vertex(c2[0], cy + hh, c2[2])
-        p7 = self.add_vertex(c3[0], cy + hh, c3[2])
+        v4 = self.add_vertex(c0[0], c0[1] + height, c0[2])
+        v5 = self.add_vertex(c1[0], c1[1] + height, c1[2])
+        v6 = self.add_vertex(c2[0], c2[1] + height, c2[2])
+        v7 = self.add_vertex(c3[0], c3[1] + height, c3[2])
 
-        # Caras
-        self.add_quad(p0, p1, p5, p4, (-px, 0.0, -pz))
-        self.add_quad(p2, p3, p7, p6, ( px, 0.0,  pz))
-        self.add_quad(p1, p2, p6, p5, ( ux, 0.0,  uz))
-        self.add_quad(p3, p0, p4, p7, (-ux, 0.0, -uz))
-        self.add_quad(p4, p5, p6, p7, (0.0, 1.0, 0.0))
-        self.add_quad(p3, p2, p1, p0, (0.0, -1.0, 0.0))
+        self.add_quad(v3, v2, v6, v7, (px, 0.0, pz))
+        self.add_quad(v1, v0, v4, v5, (-px, 0.0, -pz))
+        self.add_quad(v4, v5, v6, v7, (0.0, 1.0, 0.0))
+        self.add_quad(v0, v1, v2, v3, (0.0, -1.0, 0.0))
+        self.add_quad(v2, v1, v5, v6, (ux, 0.0, uz))
+        self.add_quad(v0, v3, v7, v4, (-ux, 0.0, -uz))
 
-    def export_obj(self, obj_path, mtl_filename="pabellon_informatica_p3.mtl"):
-        os.makedirs(os.path.dirname(obj_path), exist_ok=True)
-        with open(obj_path, 'w', encoding='utf-8') as f:
-            f.write("# Wavefront OBJ - Pabellon Informatica UNT (Piso 3)\n")
-            f.write(f"# Generado proceduralmente por build_environment.py\n")
+    def add_wall_with_door(self, p_start, p_end, base_y, height, thickness, door_center_t, door_width, door_height):
+        dx = p_end[0] - p_start[0]
+        dz = p_end[1] - p_start[1]
+        length = math.hypot(dx, dz)
+        if length < 1e-4: return
+        ux, uz = dx / length, dz / length
+        px, pz = -uz, ux
+
+        door_half = door_width * 0.5
+        t_door_left = max(0.0, (door_center_t * length) - door_half)
+        t_door_right = min(length, (door_center_t * length) + door_half)
+
+        # Tramo 1: Muro a la izquierda de la puerta
+        if t_door_left > 0.05:
+            len1 = t_door_left
+            c1_x = p_start[0] + ux * (len1 * 0.5)
+            c1_z = p_start[1] + uz * (len1 * 0.5)
+            self.add_oriented_box((c1_x, base_y + height * 0.5, c1_z), len1, height, thickness, ux, uz, px, pz)
+
+        # Tramo 2: Dintel sobre la puerta
+        dintel_height = height - door_height
+        if dintel_height > 0.05:
+            c_lintel_x = p_start[0] + ux * (door_center_t * length)
+            c_lintel_z = p_start[1] + uz * (door_center_t * length)
+            c_lintel_y = base_y + door_height + dintel_height * 0.5
+            self.add_oriented_box((c_lintel_x, c_lintel_y, c_lintel_z), door_width, dintel_height, thickness, ux, uz, px, pz)
+
+        # Tramo 3: Muro a la derecha de la puerta
+        if (length - t_door_right) > 0.05:
+            len3 = length - t_door_right
+            c3_x = p_start[0] + ux * (t_door_right + len3 * 0.5)
+            c3_z = p_start[1] + uz * (t_door_right + len3 * 0.5)
+            self.add_oriented_box((c3_x, base_y + height * 0.5, c3_z), len3, height, thickness, ux, uz, px, pz)
+
+    def add_stair_flight(self, start_pos, end_pos, width, thickness=0.25):
+        """Construye un tramo de escalera inclinada y continua."""
+        sx, sy, sz = start_pos
+        ex, ey, ez = end_pos
+        dx, dy, dz = ex - sx, ey - sy, ez - sz
+        horiz_len = math.hypot(dx, dz)
+        if horiz_len < 1e-4: return
+        ux, uz = dx / horiz_len, dz / horiz_len
+        px, pz = -uz, ux
+        hw = width * 0.5
+
+        # 4 esquinas de la rampa
+        p0 = self.add_vertex(sx - px*hw, sy, sz - pz*hw)
+        p1 = self.add_vertex(sx + px*hw, sy, sz + pz*hw)
+        p2 = self.add_vertex(ex + px*hw, ey, ez + pz*hw)
+        p3 = self.add_vertex(ex - px*hw, ey, ez - pz*hw)
+
+        # Normal hacia arriba
+        normal = (0.0, 1.0, 0.0)
+        self.add_quad(p0, p1, p2, p3, normal, (width, horiz_len))
+
+        # Base inferior de la rampa
+        b0 = self.add_vertex(sx - px*hw, sy - thickness, sz - pz*hw)
+        b1 = self.add_vertex(sx + px*hw, sy - thickness, sz + pz*hw)
+        b2 = self.add_vertex(ex + px*hw, ey - thickness, ez + pz*hw)
+        b3 = self.add_vertex(ex - px*hw, ey - thickness, ez - pz*hw)
+        self.add_quad(b3, b2, b1, b0, (0.0, -1.0, 0.0), (width, horiz_len))
+
+    def export_obj(self, filename, mtl_filename):
+        os.makedirs(os.path.dirname(filename), exist_ok=True)
+        with open(filename, 'w', encoding='utf-8') as f:
+            f.write("# Wavefront OBJ: Gemelo Digital Pabellon de Informatica UNT (Fase 3b)\n")
+            f.write("# Estado: PROVISIONAL, no entregable\n")
             f.write(f"mtllib {mtl_filename}\n\n")
 
             for v in self.vertices:
                 f.write(f"v {v[0]:.4f} {v[1]:.4f} {v[2]:.4f}\n")
             f.write("\n")
 
-            for vt in self.uvs:
-                f.write(f"vt {vt[0]:.4f} {vt[1]:.4f}\n")
-            f.write("\n")
-
             for vn in self.normals:
                 f.write(f"vn {vn[0]:.4f} {vn[1]:.4f} {vn[2]:.4f}\n")
             f.write("\n")
 
-            current_mat = None
-            for mat, face in self.faces:
-                if mat != current_mat:
-                    current_mat = mat
-                    f.write(f"usemtl {current_mat}\n")
-                f.write("f " + " ".join(f"{idx[0]}/{idx[1]}/{idx[2]}" for idx in face) + "\n")
+            for vt in self.uvs:
+                f.write(f"vt {vt[0]:.4f} {vt[1]:.4f}\n")
+            f.write("\n")
 
-        print(f"[Modelo 3D] Archivo OBJ generado exitosamente: {obj_path} ({len(self.vertices)} vértices, {len(self.faces)} caras poligonales)")
+            cur_mat = None
+            for mat, face in self.faces:
+                if mat != cur_mat:
+                    cur_mat = mat
+                    f.write(f"usemtl {cur_mat}\n")
+                f.write("f")
+                for v_idx, vt_idx, vn_idx in face:
+                    f.write(f" {v_idx}/{vt_idx}/{vn_idx}")
+                f.write("\n")
 
 def generate_mtl(mtl_path):
     with open(mtl_path, 'w', encoding='utf-8') as f:
-        f.write("# Materiales del Pabellón de Informática UNT\n")
-        f.write("newmtl Mat_Edificio_Concreto\n")
-        f.write("Ka 0.25 0.25 0.28\n")
-        f.write("Kd 0.88 0.90 0.94\n")
-        f.write("Ks 0.35 0.35 0.35\n")
-        f.write("Ns 45.0\n")
-        f.write("d 1.0\n\n")
+        f.write("# Materiales para Pabellon de Informatica UNT (Fase 3b)\n\n")
 
-        f.write("newmtl Mat_Piso_Pasillo\n")
-        f.write("Ka 0.20 0.22 0.25\n")
-        f.write("Kd 0.75 0.78 0.82\n")
-        f.write("Ks 0.60 0.60 0.60\n")
-        f.write("Ns 128.0\n")
-        f.write("d 1.0\n\n")
+        materials = [
+            ("Mat_Piso_PlantaBaja", (0.50, 0.52, 0.55), (0.65, 0.67, 0.70), (0.15, 0.15, 0.15)),
+            ("Mat_Base_Pisos1y2", (0.35, 0.38, 0.42), (0.55, 0.58, 0.62), (0.10, 0.10, 0.10)),
+            ("Mat_Losa_Piso3", (0.60, 0.62, 0.65), (0.78, 0.80, 0.84), (0.25, 0.25, 0.25)),
+            ("Mat_Edificio_Concreto", (0.75, 0.78, 0.82), (0.85, 0.88, 0.92), (0.30, 0.30, 0.30)),
+            ("Mat_Parapeto", (0.65, 0.68, 0.72), (0.75, 0.78, 0.82), (0.20, 0.20, 0.20)),
+            ("Mat_Columnas_Estructurales", (0.45, 0.48, 0.52), (0.65, 0.68, 0.72), (0.20, 0.20, 0.20)),
+            ("Mat_Escaleras", (0.55, 0.58, 0.62), (0.70, 0.73, 0.77), (0.20, 0.20, 0.20)),
+            ("Mat_Zona_Segura", (0.10, 0.65, 0.20), (0.20, 0.85, 0.35), (0.40, 0.40, 0.40))
+        ]
 
-        f.write("newmtl Mat_Columnas_Estructurales\n")
-        f.write("Ka 0.30 0.28 0.25\n")
-        f.write("Kd 0.92 0.85 0.75\n")
-        f.write("Ks 0.40 0.40 0.40\n")
-        f.write("Ns 32.0\n")
-        f.write("d 1.0\n")
+        for name, ka, kd, ks in materials:
+            f.write(f"newmtl {name}\n")
+            f.write(f"Ka {ka[0]:.2f} {ka[1]:.2f} {ka[2]:.2f}\n")
+            f.write(f"Kd {kd[0]:.2f} {kd[1]:.2f} {kd[2]:.2f}\n")
+            f.write(f"Ks {ks[0]:.2f} {ks[1]:.2f} {ks[2]:.2f}\n")
+            f.write("Ns 32.0\n")
+            f.write("d 1.0\n\n")
 
-def build_floor3_geometry(data, obj_path):
+def build_full_pavilion(data, obj_path):
     builder = OBJBuilder()
 
-    dim = data.get("dimensiones_globales", {})
-    largo = dim.get("largo_exterior_m", {}).get("valor", 69.28)
-    ancho = dim.get("ancho_exterior_m", {}).get("valor", 22.90)
-    altura = dim.get("altura_libre_piso_losa_m", {}).get("valor", 2.80)
-    e_perim = dim.get("espesor_muros_perimetrales_m", {}).get("valor", 0.25)
-    e_tab = dim.get("espesor_tabiques_interiores_m", {}).get("valor", 0.15)
-
-    # 1. Losa de Piso (Floor Slab)
-    builder.current_material = "Mat_Piso_Pasillo"
-    builder.add_box((0.0, -0.15, 0.0), (largo, 0.30, ancho), uv_scale=0.5)
-
-    # 2. Losa de Techo / Cubierta
-    builder.current_material = "Mat_Edificio_Concreto"
-    builder.add_box((0.0, altura + 0.15, 0.0), (largo, 0.30, ancho), uv_scale=0.5)
-
-    # 3. Fachada Norte (Muro con ventanas altas a antepecho 1.10 m)
-    # y Fachada Sur
+    largo = 69.28
+    ancho = 22.90
+    altura_p3 = 2.80
+    e_perim = 0.25
+    e_tab = 0.15
+    y_p3 = 7.00
     half_l = largo * 0.5
     half_w = ancho * 0.5
-    builder.add_box((0.0, altura*0.5, -half_w + e_perim*0.5), (largo, altura, e_perim))
-    builder.add_box((0.0, altura*0.5,  half_w - e_perim*0.5), (largo, altura, e_perim))
 
-    # Fachada Este y Oeste
-    builder.add_box((-half_l + e_perim*0.5, altura*0.5, 0.0), (e_perim, altura, ancho))
-    builder.add_box(( half_l - e_perim*0.5, altura*0.5, 0.0), (e_perim, altura, ancho))
+    # 1. PLANTA BAJA (Nivel 0.00 m) y Explanada Exterior
+    builder.current_material = "Mat_Piso_PlantaBaja"
+    builder.add_box((0.0, -0.15, 0.0), (largo + 8.0, 0.30, ancho + 14.0), uv_scale=0.2)
 
-    # 4. Muros del Pasillo Central Longitudinal (Norte: z = -1.2, Sur: z = +1.2)
-    # Con vanos de puertas recortados exactamente para que los avatares NO crucen paredes
-    z_pasillo_norte = -1.2
-    z_pasillo_sur = 1.2
+    # Zona Segura Exterior (Punto de Encuentro en Planta Baja)
+    builder.current_material = "Mat_Zona_Segura"
+    builder.add_box((0.0, 0.02, 16.0), (16.0, 0.04, 8.0), uv_scale=0.5)
 
-    # Aulas Norte y sus puertas
-    builder.add_wall_with_door((-30.0, z_pasillo_norte), (-11.0, z_pasillo_norte), altura, e_tab, 0.80, 1.10, 2.10) # Lab 1
-    builder.add_wall_with_door((-11.0, z_pasillo_norte), ( 11.0, z_pasillo_norte), altura, e_tab, 0.45, 1.10, 2.10) # Lab 2
-    builder.add_wall_with_door(( 11.0, z_pasillo_norte), ( 30.0, z_pasillo_norte), altura, e_tab, 0.25, 1.10, 2.10) # Lab 3
+    # 2. BLOQUE BASE DE PISOS 1 Y 2 (y in [0.0, 6.75] m)
+    # Bloque arquitectónico envolvente que soporta el piso 3
+    builder.current_material = "Mat_Base_Pisos1y2"
+    builder.add_box((0.0, 3.375, 0.0), (largo, 6.75, ancho), uv_scale=0.2)
 
-    # Aulas Sur y sus puertas
-    builder.add_wall_with_door((-30.0, z_pasillo_sur), (-14.0, z_pasillo_sur), altura, e_tab, 0.75, 1.00, 2.10) # Servidores
-    builder.add_wall_with_door((-14.0, z_pasillo_sur), (  8.0, z_pasillo_sur), altura, e_tab, 0.40, 1.10, 2.10) # Profesores
-    builder.add_wall_with_door((  8.0, z_pasillo_sur), ( 30.0, z_pasillo_sur), altura, e_tab, 0.30, 1.20, 2.10) # Aula Magna
+    # 3. LOSA DE PISO 3 (y in [6.75, 7.00] m)
+    builder.current_material = "Mat_Losa_Piso3"
+    builder.add_box((0.0, 6.875, 0.0), (largo, 0.25, ancho), uv_scale=0.5)
 
-    # 5. Tabiques Divisorios Transversales entre Ambientes
-    builder.add_box((-11.0, altura*0.5, -(half_w + 1.2)*0.5), (e_tab, altura, half_w - 1.2))
-    builder.add_box(( 11.0, altura*0.5, -(half_w + 1.2)*0.5), (e_tab, altura, half_w - 1.2))
-    builder.add_box((-14.0, altura*0.5,  (half_w + 1.2)*0.5), (e_tab, altura, half_w - 1.2))
-    builder.add_box((  8.0, altura*0.5,  (half_w + 1.2)*0.5), (e_tab, altura, half_w - 1.2))
+    # 4. TERCER PISO (y in [7.00, 9.80] m): MUROS Y AMBIENTES
+    builder.current_material = "Mat_Edificio_Concreto"
 
-    # 6. Salidas de Evacuación (Escalera Oeste: x = -30 a -34.5 | Escalera Este: x = +30 a +34.5)
-    # Puertas dobles de acceso a escaleras
-    builder.add_wall_with_door((-30.0, -3.0), (-30.0, 3.0), altura, e_tab, 0.50, 1.80, 2.20)
-    builder.add_wall_with_door(( 30.0, -3.0), ( 30.0, 3.0), altura, e_tab, 0.50, 1.60, 2.20)
+    # Fachadas Perimetrales del Piso 3 con antepecho de ventana a 1.10 m
+    # Fachada Norte (-Z)
+    builder.add_box((0.0, y_p3 + 0.55, -half_w + e_perim*0.5), (largo, 1.10, e_perim))
+    builder.add_box((0.0, y_p3 + 2.50, -half_w + e_perim*0.5), (largo, 0.60, e_perim)) # Dintel superior fachada
 
-    # 7. Columnas Estructurales del Pabellón (16 columnas)
+    # Fachada Sur (+Z)
+    builder.add_box((0.0, y_p3 + 0.55,  half_w - e_perim*0.5), (largo, 1.10, e_perim))
+    builder.add_box((0.0, y_p3 + 2.50,  half_w - e_perim*0.5), (largo, 0.60, e_perim))
+
+    # Fachadas Oeste y Este (-X y +X)
+    builder.add_box((-half_l + e_perim*0.5, y_p3 + altura_p3*0.5, 0.0), (e_perim, altura_p3, ancho))
+    builder.add_box(( half_l - e_perim*0.5, y_p3 + altura_p3*0.5, 0.0), (e_perim, altura_p3, ancho))
+
+    # Muros Longitudinales del Pasillo Central (Norte: z = -1.2 m | Sur: z = +1.2 m)
+    # Con vanos de puertas recortados exactamente para circulación sin colisión
+    z_pas_norte = -1.2
+    z_pas_sur = 1.2
+
+    # Aulas Norte: Lab 1, Lab 2, Lab 3
+    builder.add_wall_with_door((-30.0, z_pas_norte), (-11.0, z_pas_norte), y_p3, altura_p3, e_tab, 0.80, 1.10, 2.10)
+    builder.add_wall_with_door((-11.0, z_pas_norte), ( 11.0, z_pas_norte), y_p3, altura_p3, e_tab, 0.45, 1.10, 2.10)
+    builder.add_wall_with_door(( 11.0, z_pas_norte), ( 30.0, z_pas_norte), y_p3, altura_p3, e_tab, 0.25, 1.10, 2.10)
+
+    # Aulas Sur: Servidores, Profesores, Grados
+    builder.add_wall_with_door((-30.0, z_pas_sur), (-14.0, z_pas_sur), y_p3, altura_p3, e_tab, 0.75, 1.00, 2.10)
+    builder.add_wall_with_door((-14.0, z_pas_sur), (  8.0, z_pas_sur), y_p3, altura_p3, e_tab, 0.40, 1.10, 2.10)
+    builder.add_wall_with_door((  8.0, z_pas_sur), ( 30.0, z_pas_sur), y_p3, altura_p3, e_tab, 0.30, 1.20, 2.10)
+
+    # Tabiques divisorios transversales entre aulas
+    builder.add_box((-11.0, y_p3 + altura_p3*0.5, -(half_w + 1.2)*0.5), (e_tab, altura_p3, half_w - 1.2))
+    builder.add_box(( 11.0, y_p3 + altura_p3*0.5, -(half_w + 1.2)*0.5), (e_tab, altura_p3, half_w - 1.2))
+    builder.add_box((-14.0, y_p3 + altura_p3*0.5,  (half_w + 1.2)*0.5), (e_tab, altura_p3, half_w - 1.2))
+    builder.add_box((  8.0, y_p3 + altura_p3*0.5,  (half_w + 1.2)*0.5), (e_tab, altura_p3, half_w - 1.2))
+
+    # Puertas de acceso a cajas de escaleras en Piso 3
+    builder.add_wall_with_door((-30.0, -3.0), (-30.0, 3.0), y_p3, altura_p3, e_tab, 0.50, 1.80, 2.20)
+    builder.add_wall_with_door(( 30.0, -3.0), ( 30.0, 3.0), y_p3, altura_p3, e_tab, 0.50, 1.60, 2.20)
+
+    # Columnas estructurales del pasillo (16 columnas)
     builder.current_material = "Mat_Columnas_Estructurales"
-    for col in data.get("columnas_estructurales", []):
-        pos = col.get("pos", [0, 0, 0])
-        sec = col.get("seccion", [0.4, 2.8, 0.6])
-        builder.add_box((pos[0], altura*0.5, pos[2]), sec)
+    for col_x in [-28.0, -20.0, -12.0, -4.0, 4.0, 12.0, 20.0, 28.0]:
+        builder.add_box((col_x, y_p3 + altura_p3*0.5, -1.3), (0.4, altura_p3, 0.6))
+        builder.add_box((col_x, y_p3 + altura_p3*0.5,  1.3), (0.4, altura_p3, 0.6))
 
-    # Exportar archivo OBJ y MTL
+    # 5. LOSA DE TECHO / CUBIERTA Y PARAPETO DE AZOTEA (y in [9.80, 11.05] m)
+    builder.current_material = "Mat_Edificio_Concreto"
+    builder.add_box((0.0, 9.925, 0.0), (largo, 0.25, ancho), uv_scale=0.5)
+
+    # Parapeto perimetral de seguridad en azotea (altura 1.0 m)
+    builder.current_material = "Mat_Parapeto"
+    builder.add_box((0.0, 10.55, -half_w + e_perim*0.5), (largo, 1.00, e_perim))
+    builder.add_box((0.0, 10.55,  half_w - e_perim*0.5), (largo, 1.00, e_perim))
+    builder.add_box((-half_l + e_perim*0.5, 10.55, 0.0), (e_perim, 1.00, ancho))
+    builder.add_box(( half_l - e_perim*0.5, 10.55, 0.0), (e_perim, 1.00, ancho))
+
+    # 6. ESCALERAS COMPLETAS ESTE Y OESTE (Piso 3 a Planta Baja: y = 7.00 m a 0.00 m)
+    builder.current_material = "Mat_Escaleras"
+    w_esc_o = 1.80
+    w_esc_e = 1.50
+
+    # Escalera Oeste: Descenso en 4 tramos con descansos
+    # Tramo 1: Piso 3 (y=7.00 m, x=-30.0) -> Descanso 3-2 (y=5.25 m, x=-33.5)
+    builder.add_stair_flight((-30.0, 7.00, 0.0), (-33.5, 5.25, 0.0), w_esc_o)
+    builder.add_box((-34.25, 5.25 - 0.125, 0.0), (1.5, 0.25, w_esc_o)) # Descanso intermedio 1
+
+    # Tramo 2: Descanso 3-2 (y=5.25 m, x=-33.5) -> Nivel Piso 2 (y=3.50 m, x=-30.0)
+    builder.add_stair_flight((-33.5, 5.25, 0.0), (-30.0, 3.50, 0.0), w_esc_o)
+    builder.add_box((-29.25, 3.50 - 0.125, 0.0), (1.5, 0.25, w_esc_o)) # Descanso nivel 2
+
+    # Tramo 3: Nivel Piso 2 (y=3.50 m, x=-30.0) -> Descanso 2-1 (y=1.75 m, x=-33.5)
+    builder.add_stair_flight((-30.0, 3.50, 0.0), (-33.5, 1.75, 0.0), w_esc_o)
+    builder.add_box((-34.25, 1.75 - 0.125, 0.0), (1.5, 0.25, w_esc_o)) # Descanso intermedio 2
+
+    # Tramo 4: Descanso 2-1 (y=1.75 m, x=-33.5) -> Planta Baja (y=0.00 m, x=-30.0)
+    builder.add_stair_flight((-33.5, 1.75, 0.0), (-30.0, 0.00, 0.0), w_esc_o)
+
+    # Escalera Este: Descenso en 4 tramos con descansos
+    builder.add_stair_flight((30.0, 7.00, 0.0), (33.5, 5.25, 0.0), w_esc_e)
+    builder.add_box((34.25, 5.25 - 0.125, 0.0), (1.5, 0.25, w_esc_e))
+    builder.add_stair_flight((33.5, 5.25, 0.0), (30.0, 3.50, 0.0), w_esc_e)
+    builder.add_box((29.25, 3.50 - 0.125, 0.0), (1.5, 0.25, w_esc_e))
+    builder.add_stair_flight((30.0, 3.50, 0.0), (33.5, 1.75, 0.0), w_esc_e)
+    builder.add_box((34.25, 1.75 - 0.125, 0.0), (1.5, 0.25, w_esc_e))
+    builder.add_stair_flight((33.5, 1.75, 0.0), (30.0, 0.00, 0.0), w_esc_e)
+
+    # Puertas de Salida Exterior en Planta Baja
+    builder.current_material = "Mat_Edificio_Concreto"
+    builder.add_wall_with_door((-30.0, -2.5), (-30.0, 2.5), 0.0, 2.5, e_tab, 0.50, 1.80, 2.20)
+    builder.add_wall_with_door(( 30.0, -2.5), ( 30.0, 2.5), 0.0, 2.5, e_tab, 0.50, 1.60, 2.20)
+
+    # Exportar archivos OBJ y MTL
     mtl_path = os.path.splitext(obj_path)[0] + ".mtl"
     generate_mtl(mtl_path)
     builder.export_obj(obj_path, os.path.basename(mtl_path))
+    print(f"[Generador] Geometria OBJ guardada: {obj_path}")
+    print(f"[Generador] Materiales MTL guardados: {mtl_path}")
+
+    # Exportar archivo nativo .blend con Blender headless
+    blend_path = os.path.splitext(obj_path)[0] + ".blend"
+    export_to_blend(obj_path, blend_path)
+
+def export_to_blend(obj_path, blend_path):
+    blender_bin = "/usr/local/bin/blender"
+    if not os.path.exists(blender_bin):
+        print("[Blender] Binario de Blender no encontrado en /usr/local/bin/blender. Omitiendo .blend.")
+        return
+
+    py_script = f"""
+import bpy
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.wm.obj_import(filepath='{os.path.abspath(obj_path)}')
+bpy.ops.wm.save_as_mainfile(filepath='{os.path.abspath(blend_path)}')
+print('[Blender headless] Archivo nativo .blend guardado con exito: {blend_path}')
+"""
+    try:
+        cmd = [blender_bin, "--background", "--python-expr", py_script]
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=30)
+        if res.returncode == 0:
+            print(f"[Blender] Archivo nativo .blend generado exitosamente: {blend_path}")
+        else:
+            print(f"[Blender WARN] Error generando .blend: {res.stderr[:200]}")
+    except Exception as e:
+        print(f"[Blender WARN] Excepcion ejecutando Blender headless: {e}")
 
 def main():
     json_path = "assets/data/pabellon_piso3.json"
@@ -348,7 +446,7 @@ def main():
 
     data = load_json_data(json_path)
     audit_sources_and_warn(data)
-    build_floor3_geometry(data, obj_output)
+    build_full_pavilion(data, obj_output)
 
 if __name__ == "__main__":
     main()

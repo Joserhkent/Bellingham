@@ -8,6 +8,8 @@
 #include "../core/CapsuleMesh.h"
 #include "../core/Shader.h"
 
+class Entity;
+
 class Avatar
 {
 public:
@@ -36,7 +38,7 @@ public:
     void pauseNavigation();
     void resetToStart();
 
-    void update(float deltaTime, bool emergencyActive = true);
+    void update(float deltaTime, bool emergencyActive = true, const Entity* buildingEntity = nullptr);
     void draw(const Shader& shader) const;
 
     static void cleanupStaticBuffers();

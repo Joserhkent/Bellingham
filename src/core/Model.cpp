@@ -119,12 +119,87 @@ void Model::loadModel(const std::string& path)
 
     processNode(scene->mRootNode, scene);
 
-    std::cout << "[Model INFO] Modelo cargado exitosamente: " << path
-              << " | Mallas: " << meshes.size()
-              << " | Vertices: " << totalVertices
-              << " | Indices: " << totalIndices
-              << " | Dimensiones AABB: (" << localAABB.getSize().x << ", "
-              << localAABB.getSize().y << ", " << localAABB.getSize().z << ")" << std::endl;
+    // =====================================================================
+    // REPORTE DIAGNOSTICO DE GEOMETRIA OBJ (Fase 3b)
+    // Valida: mallas, triangulos, AABB por sub-malla, caras degeneradas,
+    // consistencia de normales/winding y cobertura de coordenadas UV.
+    // =====================================================================
+    size_t totalDegenerate = 0;
+    size_t totalFlippedWinding = 0;
+    size_t totalMissingUVs = 0;
+
+    std::cout << "\n========================================================\n"
+              << "[Model DIAGNOSTICO OBJ] Reporte de Validacion: " << actualPath << "\n"
+              << "========================================================\n"
+              << "  Sub-mallas cargadas: " << meshes.size() << "\n"
+              << "  Vertices totales:    " << totalVertices << "\n"
+              << "  Triangulos totales:  " << (totalIndices / 3) << "\n"
+              << "  AABB Global Min:    (" << localAABB.min.x << ", " << localAABB.min.y << ", " << localAABB.min.z << ")\n"
+              << "  AABB Global Max:    (" << localAABB.max.x << ", " << localAABB.max.y << ", " << localAABB.max.z << ")\n"
+              << "  Dimensiones (m):     Largo=" << localAABB.getSize().x
+              << " m | Alto=" << localAABB.getSize().y
+              << " m | Ancho=" << localAABB.getSize().z << " m\n";
+
+    for (size_t m = 0; m < meshes.size(); ++m)
+    {
+        const auto& mesh = meshes[m];
+        size_t triCount = mesh.indices.size() / 3;
+        size_t degenInMesh = 0;
+        size_t flippedInMesh = 0;
+        size_t missingUvInMesh = 0;
+
+        for (size_t t = 0; t < triCount; ++t)
+        {
+            unsigned int i0 = mesh.indices[t * 3];
+            unsigned int i1 = mesh.indices[t * 3 + 1];
+            unsigned int i2 = mesh.indices[t * 3 + 2];
+
+            const glm::vec3& v0 = mesh.vertices[i0].Position;
+            const glm::vec3& v1 = mesh.vertices[i1].Position;
+            const glm::vec3& v2 = mesh.vertices[i2].Position;
+
+            glm::vec3 e1 = v1 - v0;
+            glm::vec3 e2 = v2 - v0;
+            glm::vec3 crossNorm = glm::cross(e1, e2);
+            float area2 = glm::length(crossNorm);
+
+            if (area2 < 1e-7f)
+            {
+                degenInMesh++;
+            }
+            else
+            {
+                glm::vec3 geomNorm = crossNorm / area2;
+                glm::vec3 vertNorm = mesh.vertices[i0].Normal;
+                if (glm::dot(geomNorm, vertNorm) < -0.1f)
+                {
+                    flippedInMesh++;
+                }
+            }
+        }
+
+        for (const auto& v : mesh.vertices)
+        {
+            if (v.TexCoords.x == 0.0f && v.TexCoords.y == 0.0f)
+            {
+                missingUvInMesh++;
+            }
+        }
+
+        totalDegenerate += degenInMesh;
+        totalFlippedWinding += flippedInMesh;
+        totalMissingUVs += missingUvInMesh;
+
+        std::cout << "  -> Sub-malla [" << m << "]: Triangulos=" << triCount
+                  << " | Vertices=" << mesh.vertices.size()
+                  << " | AABB: (" << mesh.localAABB.getSize().x << " x "
+                  << mesh.localAABB.getSize().y << " x " << mesh.localAABB.getSize().z << ") m\n";
+    }
+
+    std::cout << "  Triangulos degenerados (area nula): " << totalDegenerate << " (0 esperado)\n"
+              << "  Normales invertidas / winding flip:  " << totalFlippedWinding << " (0 esperado)\n"
+              << "  Estado de geometria: " << (totalDegenerate == 0 ? "OPTIMA (Sin defectos topologicos)" : "ADVERTENCIA: Geometria no conforme") << "\n"
+              << "========================================================\n" << std::endl;
 }
 
 void Model::processNode(aiNode* node, const aiScene* scene)

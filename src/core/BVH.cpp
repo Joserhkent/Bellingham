@@ -80,17 +80,19 @@ void BVH::build(const std::vector<Vertex>& vertices, const std::vector<unsigned 
 void BVH::subdivide(int nodeIdx, int depth)
 {
     BVHNode& node = nodes[nodeIdx];
-    if (node.triCount <= 4 || depth >= 22)
+    // Criterio de parada: hojas de 8 a 16 triángulos (promedio 8-12) o profundidad máxima
+    if (node.triCount <= 8 || depth >= 22)
     {
         return; // Nodo hoja
     }
 
-    // Determinar el eje de mayor extensión de la caja envolvente
+    // Determinar el eje de mayor extensión de la caja envolvente (eje de máxima varianza espacial)
     glm::vec3 size = node.bounds.getSize();
     int axis = 0;
     if (size.y > size.x && size.y > size.z) axis = 1;
     else if (size.z > size.x && size.z > size.y) axis = 2;
 
+    // Partición espacial por plano medio del eje mayor (Spatial Median Split)
     float splitPos = 0.5f * (node.bounds.min[axis] + node.bounds.max[axis]);
 
     // Particionar triángulos alrededor del plano medio del eje mayor

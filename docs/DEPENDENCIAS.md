@@ -1,6 +1,6 @@
 # CONTROL Y JUSTIFICACIÓN DE DEPENDENCIAS EXTERNAS
 
-Este documento registra todas las bibliotecas y dependencias externas utilizadas en el motor gráfico propio, junto con su versión, licencia y justificación técnica en estricto cumplimiento con los requisitos académicos del profesor (no motores prehechos como Unity, Unreal o Godot).
+Este documento registra todas las bibliotecas y dependencias externas utilizadas en el motor gráfico propio, junto con su versión, licencia y justificación técnica en estricto cumplimiento con los requisitos académicos del docente [Pendiente de confirmación] (no motores prehechos como Unity, Unreal o Godot).
 
 ---
 
@@ -36,6 +36,9 @@ Este documento registra todas las bibliotecas y dependencias externas utilizadas
 - **Justificación:** Interfaz gráfica inmediata (Immediate Mode GUI) para inspección técnica en tiempo real: visualización paso a paso de matrices del pipeline gráfico, depuración de selección por ray casting, control de parámetros de iluminación, sombras, grafos de navegación y métricas de simulación. Totalmente desacoplada del renderizador 3D.
 - **Procedencia:** Paquete del sistema (`libimgui-dev`) con backends oficiales GLFW/OpenGL3 en `external/imgui`.
 
+> [!NOTE] Confirmación de ImGui con Docente:
+> Dear ImGui se utiliza estrictamente como herramienta de instrumentación técnica, telemetría y HUD de inspección para facilitar la defensa ante el docente (permitiendo ver las transformaciones matemáticas paso a paso y conmutar modos en vivo). Está completamente desacoplado del motor de renderizado 3D principal. En caso de que el docente solicite no utilizar GUI externa, el motor gráfico cuenta con atajos de teclado completos (WASD, Espacio, Ctrl, 1-5, F, R, G, B) y puede compilarse sin ImGui manteniendo el 100% de la funcionalidad de renderizado y simulación.
+
 ### stb_image & stb_image_write
 - **Versión:** v2.28+
 - **Licencia:** MIT / Public Domain (Sean Barrett).
@@ -60,7 +63,7 @@ Este documento registra todas las bibliotecas y dependencias externas utilizadas
 - **Licencia:** MIT / GPLv3.
 - **Justificación:** Síntesis de voz local para respuestas auditivas del gemelo digital ante situaciones críticas.
 
-### Blender (Fase 3: Herramienta de Modelado Procedural)
-- **Versión esperada:** 4.x
+### Blender (Herramienta de Modelado Paramétrico y Exportación Nativa)
+- **Versión instalada:** Blender 5.2.1 LTS (`/usr/local/bin/blender`).
 - **Licencia:** GNU GPL.
-- **Justificación:** Generador procedural headless (`blender --background --python tools/blender/build_environment.py`) para construir el piso 3 y la losa estructural a partir de mediciones paramétricas en `data/entorno/medidas.json`.
+- **Justificación:** Herramienta de soporte procedural y validación para compilar el archivo nativo `pabellon_informatica_p3.blend` a partir de la geometría OBJ construida por el script de arquitectura paramétrica `tools/blender/build_environment.py`. Permite a los evaluadores inspeccionar la malla tridimensional directamente en Blender con materiales, normales y dimensiones físicas en metros.

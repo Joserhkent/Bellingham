@@ -119,14 +119,23 @@ void Inspector::render(std::vector<Entity*>& entities,
                        bool* showNormals,
                        bool* showTangents,
                        bool* enableNormalMapping,
-                       bool* enableRoughnessMapping)
+                       bool* enableRoughnessMapping,
+                       bool* enableFrustumCulling,
+                       const struct CullStatistics* cullStats,
+                       bool* enableBlackout,
+                       bool* enableGamma,
+                       float* sceneVisibilityMetric)
 {
     (void)cursorCaptured;
     ImGui::SetNextWindowPos(ImVec2(10, 10), ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowSize(ImVec2(540, 780), ImGuiCond_FirstUseEver);
 
-    if (ImGui::Begin("Inspector Gráfico - Gemelo Digital (Fase 2)", nullptr, ImGuiWindowFlags_None))
+    if (ImGui::Begin("Inspector Gráfico - Gemelo Digital (Fase 3b)", nullptr, ImGuiWindowFlags_None))
     {
+        // Banner de estado provisional obligatorio
+        ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.20f, 1.0f), "[ESTADO DEL MODELO: PROVISIONAL, no entregable]");
+        ImGui::TextDisabled("Construido con cotas estimadas (memoria/mapa). Pendiente de kit de campo.");
+        ImGui::Separator();
         // =========================================================================
         // 1. SISTEMA DE CÁMARAS Y NAVEGACIÓN (FASE 2.b)
         // =========================================================================
@@ -246,6 +255,21 @@ void Inspector::render(std::vector<Entity*>& entities,
         if (showNavGraph)
         {
             ImGui::Checkbox("Mostrar Grafo de Navegación 3D", showNavGraph);
+        }
+
+        if (enableFrustumCulling)
+        {
+            ImGui::Checkbox("Habilitar Frustum Culling (Gribb-Hartmann)", enableFrustumCulling);
+            if (cullStats)
+            {
+                ImGui::BulletText("CPU Procesados: %zu", cullStats->processedCPU);
+                ImGui::BulletText("Enviados a GPU:  %zu", cullStats->sentToGPU);
+                ImGui::BulletText("Descartados:     %zu", cullStats->culledEntities);
+                float cullRatio = (cullStats->processedCPU > 0)
+                    ? (static_cast<float>(cullStats->culledEntities) / static_cast<float>(cullStats->processedCPU) * 100.0f)
+                    : 0.0f;
+                ImGui::ProgressBar(cullRatio * 0.01f, ImVec2(0.0f, 0.0f), (std::to_string(static_cast<int>(cullRatio)) + "% Culled").c_str());
+            }
         }
 
         // =========================================================================
@@ -598,6 +622,45 @@ void Inspector::render(std::vector<Entity*>& entities,
         if (ImGui::RadioButton("Phong", &currentModel, 0)) lightingModel = LightingModel::PHONG;
         ImGui::SameLine();
         if (ImGui::RadioButton("Blinn-Phong", &currentModel, 1)) lightingModel = LightingModel::BLINN_PHONG;
+
+        if (enableGamma)
+        {
+            ImGui::Checkbox("Corrección Gamma 2.2 (LearnOpenGL)", enableGamma);
+        }
+
+        if (enableBlackout)
+        {
+            ImGui::Checkbox("Modo Blackout (Corte de Energía)", enableBlackout);
+        }
+
+        if (sceneVisibilityMetric)
+        {
+            ImGui::Text("Visibilidad Lumínica de Escena:");
+            ImGui::SameLine();
+            if (*sceneVisibilityMetric > 0.5f)
+            {
+                ImGui::TextColored(ImVec4(0.3f, 0.9f, 0.4f, 1.0f), "%.1f%% (Normal)", *sceneVisibilityMetric * 100.0f);
+            }
+            else
+            {
+                ImGui::TextColored(ImVec4(0.95f, 0.35f, 0.2f, 1.0f), "%.1f%% (Blackout / Emergencia)", *sceneVisibilityMetric * 100.0f);
+            }
+            ImGui::ProgressBar(*sceneVisibilityMetric, ImVec2(0.0f, 0.0f));
+        }
+
+        // Luz Direccional (Sol exterior)
+        if (ImGui::TreeNode("Luz Direccional Exterior (Sol)"))
+        {
+            ImGui::Checkbox("Sol Habilitado", &dirLight.enabled);
+            ImGui::ColorEdit3("Color Sol", &dirLight.color.r);
+            ImGui::SliderFloat("Intensidad Difusa", &dirLight.diffuseIntensity, 0.0f, 2.0f);
+            static float sunAzimuth = 130.0f;
+            if (ImGui::SliderFloat("Acimut Solar (grados)", &sunAzimuth, 0.0f, 360.0f, "%.1f°"))
+            {
+                dirLight.direction = glm::normalize(glm::vec3(std::cos(glm::radians(sunAzimuth)), -1.2f, std::sin(glm::radians(sunAzimuth))));
+            }
+            ImGui::TreePop();
+        }
 
         // Sombras Dinámicas
         if (ImGui::TreeNode("Sombras Dinámicas (Shadow Mapping PCF 3x3)"))

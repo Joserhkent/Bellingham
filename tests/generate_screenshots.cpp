@@ -204,14 +204,14 @@ int main()
         pabellon.material.shininess = 32.0f;
 
         NavGraph pabellonNavGraph(true);
-        std::vector<int> pabellonPath = pabellonNavGraph.findPathAStar(19, 0);
+        std::vector<int> pabellonPath = pabellonNavGraph.findPathAStar(19, 30);
 
         std::vector<Avatar> pabellonAvatars = {
-            Avatar("Joserh Kent (Líder)", glm::vec3(0.10f, 0.85f, 0.70f), 3.2f, 0.4f, 19, 0, "Escalera Oeste (Principal)"),
-            Avatar("Jean Pierre", glm::vec3(0.95f, 0.55f, 0.15f), 2.9f, 0.9f, 15, 0, "Escalera Oeste (Principal)"),
-            Avatar("Joaquin Charcape", glm::vec3(0.85f, 0.30f, 0.85f), 2.7f, 1.4f, 17, 13, "Escalera Este (Emergencia)"),
-            Avatar("Alex Velasquez", glm::vec3(0.35f, 0.90f, 0.20f), 3.0f, 1.8f, 21, 0, "Escalera Oeste (Principal)"),
-            Avatar("Arnold Vasquez", glm::vec3(0.95f, 0.85f, 0.20f), 2.6f, 2.2f, 25, 13, "Escalera Este (Emergencia)")
+            Avatar("Joserh Kent (Líder)", glm::vec3(0.10f, 0.85f, 0.70f), 3.2f, 0.4f, 19, 30, "Zona Segura Oeste (Planta Baja)"),
+            Avatar("Jean Pierre", glm::vec3(0.95f, 0.55f, 0.15f), 2.9f, 0.9f, 15, 30, "Zona Segura Oeste (Planta Baja)"),
+            Avatar("Joaquin Charcape", glm::vec3(0.85f, 0.30f, 0.85f), 2.7f, 1.4f, 17, 35, "Zona Segura Este (Planta Baja)"),
+            Avatar("Alex Velasquez", glm::vec3(0.35f, 0.90f, 0.20f), 3.0f, 1.8f, 21, 30, "Zona Segura Oeste (Planta Baja)"),
+            Avatar("Arnold Vasquez", glm::vec3(0.95f, 0.85f, 0.20f), 2.6f, 2.2f, 25, 35, "Zona Segura Este (Planta Baja)")
         };
         for (size_t i = 0; i < pabellonAvatars.size(); ++i)
         {
@@ -283,6 +283,8 @@ int main()
             modelShader.setInt("u_LightingModel", (lm == LightingModel::PHONG) ? 0 : 1);
             modelShader.setBool("u_ShadowsEnabled", shadowMap.enabled);
             modelShader.setFloat("u_ShadowBias", shadowMap.bias);
+            modelShader.setBool("u_Blackout", false);
+            modelShader.setBool("u_GammaCorrection", true);
             modelShader.setBool("u_EmergencyActive", emActive);
             modelShader.setVec3("u_EmergencyColor", emergency.color);
             modelShader.setFloat("u_EmergencyStrobeFreq", emergency.strobeFrequency);
@@ -422,8 +424,8 @@ int main()
         // CAPTURAS ESPECÍFICAS DE LA FASE 3 (ENTORNO REAL PABELLÓN INFORMÁTICA UNT)
         // =====================================================================
 
-        // 9. Captura del Gemelo Digital del Pabellón de Informática UNT (Piso 3, 69.28 x 22.90 m)
-        cam.reset(glm::vec3(0.0f, 18.0f, 34.0f), -90.0f, -26.0f);
+        // 9. Captura del Modelo Real del Pabellón de Informática (Planta Baja, Pisos 1-2, Piso 3 y Cubierta)
+        cam.reset(glm::vec3(0.0f, 32.0f, 65.0f), -90.0f, -28.0f);
         glViewport(0, 0, W, H);
         glClearColor(0.06f, 0.08f, 0.12f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -432,30 +434,30 @@ int main()
         modelShader.setMat4("view", cam.getViewMatrix());
         modelShader.setMat4("projection", cam.getProjectionMatrix(aspect));
         modelShader.setVec3("viewPos", cam.Position);
-        modelShader.setInt("lightingModel", 1); // Blinn-Phong
+        modelShader.setInt("u_LightingModel", 1); // Blinn-Phong
         modelShader.setVec3("dirLight.direction", dirLight.direction);
         modelShader.setVec3("dirLight.color", dirLight.color);
         modelShader.setFloat("dirLight.diffuseIntensity", dirLight.diffuseIntensity);
         modelShader.setFloat("dirLight.ambientIntensity", dirLight.ambientIntensity);
         modelShader.setFloat("dirLight.specularIntensity", dirLight.specularIntensity);
-        modelShader.setBool("emergencyMode", false);
-        modelShader.setBool("shadowsEnabled", false);
-        modelShader.setInt("numPointLights", 0);
-        modelShader.setBool("enableNormalMapping", true);
-        modelShader.setBool("enableRoughnessMapping", true);
+        modelShader.setBool("u_EmergencyActive", false);
+        modelShader.setBool("u_ShadowsEnabled", false);
+        modelShader.setInt("u_NumPointLights", 0);
+        modelShader.setBool("u_Blackout", false);
+        modelShader.setBool("u_GammaCorrection", true);
 
         pabellon.draw(modelShader);
         glFlush();
         savePNG("screenshots/9_pabellon_informatica_p3_entorno_real.png", W, H);
 
-        // 10. Captura del Grafo de Navegación A* del Pabellón (26 Nodos / 20 Vanos Despejados sin Colisión)
+        // 10. Captura del Grafo de Navegación A* del Pabellón con Escaleras Completas a Planta Baja
         glClear(GL_DEPTH_BUFFER_BIT);
         pabellonNavGraph.draw(cam.getViewMatrix(), cam.getProjectionMatrix(aspect), lineShader, pabellonPath);
         glFlush();
         savePNG("screenshots/10_grafo_pabellon_p3_sin_colisiones.png", W, H);
 
-        // 11. Captura de la Multitud de 5 Integrantes Evacuando el Piso 3 desde Laboratorios hacia Escaleras
-        cam.reset(glm::vec3(-10.0f, 14.0f, 22.0f), -80.0f, -30.0f);
+        // 11. Captura de la Multitud de 5 Integrantes Evacuando el Piso 3 hacia las Salidas de Planta Baja
+        cam.reset(glm::vec3(-15.0f, 25.0f, 40.0f), -80.0f, -30.0f);
         glClearColor(0.06f, 0.08f, 0.12f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
@@ -472,6 +474,27 @@ int main()
         pabellonNavGraph.draw(cam.getViewMatrix(), cam.getProjectionMatrix(aspect), lineShader, pabellonPath);
         glFlush();
         savePNG("screenshots/11_evacuacion_5_integrantes_pabellon.png", W, H);
+
+        // 12. Captura de Modo Blackout (Corte de Energía) con Alarma y Evacuación Activa
+        glClearColor(0.02f, 0.02f, 0.04f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        modelShader.use();
+        modelShader.setBool("u_Blackout", true);
+        modelShader.setBool("u_EmergencyActive", true);
+        modelShader.setVec3("u_EmergencyColor", glm::vec3(1.0f, 0.08f, 0.04f));
+        modelShader.setFloat("u_EmergencyStrobeFreq", 1.5f);
+        modelShader.setFloat("u_EmergencyIntensity", 1.4f);
+        modelShader.setFloat("u_Time", 1.25f);
+        pabellon.draw(modelShader);
+        for (const auto& av : pabellonAvatars)
+        {
+            av.draw(modelShader);
+        }
+        glClear(GL_DEPTH_BUFFER_BIT);
+        pabellonNavGraph.draw(cam.getViewMatrix(), cam.getProjectionMatrix(aspect), lineShader, pabellonPath);
+        glFlush();
+        savePNG("screenshots/12_modo_blackout_corte_energia.png", W, H);
 
         glDeleteTextures(1, &floorTex);
         glDeleteTextures(1, &hazardTex);

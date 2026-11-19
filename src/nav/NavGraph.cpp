@@ -101,55 +101,75 @@ void NavGraph::initPabellonPiso3Graph()
     nodes.clear();
     edges.clear();
 
-    // 1. Salidas verticales y pasillo longitudinal central (z = 0.0 m)
-    nodes.push_back({0, "Escalera Oeste (Salida Principal)", glm::vec3(-32.0f, 0.3f, 0.0f), false});
-    nodes.push_back({1, "Puerta Escalera Oeste", glm::vec3(-30.0f, 0.3f, 0.0f), false});
-    nodes.push_back({2, "Pasillo Frente Servidores", glm::vec3(-18.0f, 0.3f, 0.0f), false});
-    nodes.push_back({3, "Pasillo Frente Lab 1", glm::vec3(-14.8f, 0.3f, 0.0f), false});
-    nodes.push_back({4, "Pasillo Tramo Oeste Central", glm::vec3(-10.0f, 0.3f, 0.0f), false});
-    nodes.push_back({5, "Pasillo Frente Sala Docentes", glm::vec3(-5.2f, 0.3f, 0.0f), false});
-    nodes.push_back({6, "Pasillo Frente Lab 2", glm::vec3(-1.1f, 0.3f, 0.0f), false});
-    nodes.push_back({7, "Pasillo Centro Pabellon", glm::vec3(4.0f, 0.3f, 0.0f), false});
-    nodes.push_back({8, "Pasillo Tramo Este Central", glm::vec3(10.0f, 0.3f, 0.0f), false});
-    nodes.push_back({9, "Pasillo Frente Aula Grados", glm::vec3(14.6f, 0.3f, 0.0f), false});
-    nodes.push_back({10, "Pasillo Frente Lab 3", glm::vec3(15.75f, 0.3f, 0.0f), false});
-    nodes.push_back({11, "Pasillo Tramo Este Final", glm::vec3(23.0f, 0.3f, 0.0f), false});
-    nodes.push_back({12, "Puerta Escalera Este", glm::vec3(30.0f, 0.3f, 0.0f), false});
-    nodes.push_back({13, "Escalera Este (Salida de Emergencia)", glm::vec3(32.0f, 0.3f, 0.0f), false});
+    const float y_p3 = 7.00f; // Cota del piso 3 sobre la rasante de Planta Baja
 
-    // 2. Ambientes y vanos de puertas (Norte: z < 0 | Sur: z > 0)
+    // 1. Salidas verticales y pasillo longitudinal central (z = 0.0 m) en Piso 3
+    nodes.push_back({0, "Escalera Oeste (Piso 3)", glm::vec3(-30.0f, y_p3, 0.0f), false});
+    nodes.push_back({1, "Puerta Escalera Oeste", glm::vec3(-29.0f, y_p3, 0.0f), false});
+    nodes.push_back({2, "Pasillo Frente Servidores", glm::vec3(-18.0f, y_p3, 0.0f), false});
+    nodes.push_back({3, "Pasillo Frente Lab 1", glm::vec3(-14.8f, y_p3, 0.0f), false});
+    nodes.push_back({4, "Pasillo Tramo Oeste Central", glm::vec3(-10.0f, y_p3, 0.0f), false});
+    nodes.push_back({5, "Pasillo Frente Sala Docentes", glm::vec3(-5.2f, y_p3, 0.0f), false});
+    nodes.push_back({6, "Pasillo Frente Lab 2", glm::vec3(-1.1f, y_p3, 0.0f), false});
+    nodes.push_back({7, "Pasillo Centro Pabellon", glm::vec3(4.0f, y_p3, 0.0f), false});
+    nodes.push_back({8, "Pasillo Tramo Este Central", glm::vec3(10.0f, y_p3, 0.0f), false});
+    nodes.push_back({9, "Pasillo Frente Aula Grados", glm::vec3(14.6f, y_p3, 0.0f), false});
+    nodes.push_back({10, "Pasillo Frente Lab 3", glm::vec3(15.75f, y_p3, 0.0f), false});
+    nodes.push_back({11, "Pasillo Tramo Este Final", glm::vec3(23.0f, y_p3, 0.0f), false});
+    nodes.push_back({12, "Puerta Escalera Este", glm::vec3(29.0f, y_p3, 0.0f), false});
+    nodes.push_back({13, "Escalera Este (Piso 3)", glm::vec3(30.0f, y_p3, 0.0f), false});
+
+    // 2. Ambientes y vanos de puertas en Piso 3 (Norte: z < 0 | Sur: z > 0)
     // Lab 1 (Sistemas, Norte)
-    nodes.push_back({14, "Puerta Lab 1", glm::vec3(-14.8f, 0.3f, -1.2f), false});
-    nodes.push_back({15, "Interior Lab 1 (Sistemas)", glm::vec3(-21.0f, 0.3f, -6.0f), false});
+    nodes.push_back({14, "Puerta Lab 1", glm::vec3(-14.8f, y_p3, -1.2f), false});
+    nodes.push_back({15, "Interior Lab 1 (Sistemas)", glm::vec3(-21.0f, y_p3, -6.0f), false});
 
     // Lab 2 (Redes, Norte)
-    nodes.push_back({16, "Puerta Lab 2", glm::vec3(-1.1f, 0.3f, -1.2f), false});
-    nodes.push_back({17, "Interior Lab 2 (Redes)", glm::vec3(0.0f, 0.3f, -6.0f), false});
+    nodes.push_back({16, "Puerta Lab 2", glm::vec3(-1.1f, y_p3, -1.2f), false});
+    nodes.push_back({17, "Interior Lab 2 (Redes)", glm::vec3(0.0f, y_p3, -6.0f), false});
 
     // Lab 3 (IA y Graficos, Norte)
-    nodes.push_back({18, "Puerta Lab 3", glm::vec3(15.75f, 0.3f, -1.2f), false});
-    nodes.push_back({19, "Interior Lab 3 (IA y Graficos)", glm::vec3(21.0f, 0.3f, -6.0f), false});
+    nodes.push_back({18, "Puerta Lab 3", glm::vec3(15.75f, y_p3, -1.2f), false});
+    nodes.push_back({19, "Interior Lab 3 (IA y Graficos)", glm::vec3(21.0f, y_p3, -6.0f), false});
 
     // Servidores / Data Center (Sur)
-    nodes.push_back({20, "Puerta Servidores", glm::vec3(-18.0f, 0.3f, 1.2f), false});
-    nodes.push_back({21, "Interior Servidores / Data Center", glm::vec3(-22.5f, 0.3f, 6.0f), false});
+    nodes.push_back({20, "Puerta Servidores", glm::vec3(-18.0f, y_p3, 1.2f), false});
+    nodes.push_back({21, "Interior Servidores / Data Center", glm::vec3(-22.5f, y_p3, 6.0f), false});
 
     // Sala de Docentes (Sur)
-    nodes.push_back({22, "Puerta Sala Docentes", glm::vec3(-5.2f, 0.3f, 1.2f), false});
-    nodes.push_back({23, "Interior Sala Docentes", glm::vec3(-3.0f, 0.3f, 6.0f), false});
+    nodes.push_back({22, "Puerta Sala Docentes", glm::vec3(-5.2f, y_p3, 1.2f), false});
+    nodes.push_back({23, "Interior Sala Docentes", glm::vec3(-3.0f, y_p3, 6.0f), false});
 
     // Aula de Grados y Conferencias (Sur)
-    nodes.push_back({24, "Puerta Aula Grados", glm::vec3(14.6f, 0.3f, 1.2f), false});
-    nodes.push_back({25, "Interior Aula Grados y Conferencias", glm::vec3(20.0f, 0.3f, 6.0f), false});
+    nodes.push_back({24, "Puerta Aula Grados", glm::vec3(14.6f, y_p3, 1.2f), false});
+    nodes.push_back({25, "Interior Aula Grados y Conferencias", glm::vec3(20.0f, y_p3, 6.0f), false});
 
-    auto addEdge = [this](int from, int to)
+    // 3. Descenso por Escalera Oeste hacia Planta Baja (Nivel 0.00 m)
+    nodes.push_back({26, "Descanso Escalera Oeste (Piso 2.5)", glm::vec3(-33.5f, 5.25f, 0.0f), false});
+    nodes.push_back({27, "Descanso Escalera Oeste (Piso 2.0)", glm::vec3(-30.0f, 3.50f, 0.0f), false});
+    nodes.push_back({28, "Descanso Escalera Oeste (Piso 1.5)", glm::vec3(-33.5f, 1.75f, 0.0f), false});
+    nodes.push_back({29, "Salida Planta Baja Oeste", glm::vec3(-30.0f, 0.00f, 0.0f), false});
+    nodes.push_back({30, "Zona Segura Exterior Oeste", glm::vec3(-36.0f, 0.02f, 6.0f), false});
+
+    // 4. Descenso por Escalera Este hacia Planta Baja (Nivel 0.00 m)
+    nodes.push_back({31, "Descanso Escalera Este (Piso 2.5)", glm::vec3(33.5f, 5.25f, 0.0f), false});
+    nodes.push_back({32, "Descanso Escalera Este (Piso 2.0)", glm::vec3(30.0f, 3.50f, 0.0f), false});
+    nodes.push_back({33, "Descanso Escalera Este (Piso 1.5)", glm::vec3(33.5f, 1.75f, 0.0f), false});
+    nodes.push_back({34, "Salida Planta Baja Este", glm::vec3(30.0f, 0.00f, 0.0f), false});
+    nodes.push_back({35, "Zona Segura Exterior Este", glm::vec3(36.0f, 0.02f, 6.0f), false});
+
+    // 5. Zona Segura Principal en Explanada Exterior (Punto de Encuentro Central)
+    nodes.push_back({36, "Zona Segura Central (Punto de Encuentro)", glm::vec3(0.0f, 0.02f, 16.0f), false});
+
+    auto addEdge = [this](int from, int to, bool isStair = false)
     {
         float d = glm::distance(nodes[from].position, nodes[to].position);
-        edges.push_back({from, to, d, false});
-        edges.push_back({to, from, d, false});
+        float cost = isStair ? (d * stairCostFactor) : d;
+        edges.push_back({from, to, cost, false});
+        edges.push_back({to, from, cost, false});
     };
 
-    // Troncal central longitudinal del pasillo
+    // Troncal central longitudinal del pasillo (Piso 3)
     addEdge(0, 1);
     addEdge(1, 2);
     addEdge(2, 3);
@@ -188,6 +208,22 @@ void NavGraph::initPabellonPiso3Graph()
     // Aula Grados
     addEdge(9, 24);
     addEdge(24, 25);
+
+    // Tramos de Escalera Oeste (descenso vertical Piso 3 -> Planta Baja)
+    addEdge(0, 26, true);
+    addEdge(26, 27, true);
+    addEdge(27, 28, true);
+    addEdge(28, 29, true);
+    addEdge(29, 30, false);
+    addEdge(30, 36, false);
+
+    // Tramos de Escalera Este (descenso vertical Piso 3 -> Planta Baja)
+    addEdge(13, 31, true);
+    addEdge(31, 32, true);
+    addEdge(32, 33, true);
+    addEdge(33, 34, true);
+    addEdge(34, 35, false);
+    addEdge(35, 36, false);
 }
 
 void NavGraph::updateDynamicObstacle(const AABB& obstacleAABB, float avatarRadius, float corridorClearWidth)
@@ -257,7 +293,7 @@ void NavGraph::updateDynamicObstacle(const AABB& obstacleAABB, float avatarRadiu
 void NavGraph::validateEdgesAgainstBuilding(const Entity& buildingEntity) const
 {
     std::cout << "\n[NavGraph] ========================================================\n";
-    std::cout << "[NavGraph] Validacion de Aristas contra Geometria Real del Edificio (y = 1.0 m)\n";
+    std::cout << "[NavGraph] Validacion de Aristas contra Geometria Real del Edificio (+1.0 m)\n";
     std::cout << "[NavGraph] ========================================================\n";
 
     int validCount = 0;
@@ -270,8 +306,8 @@ void NavGraph::validateEdgesAgainstBuilding(const Entity& buildingEntity) const
 
         glm::vec3 p0 = nodes[edge.from].position;
         glm::vec3 p1 = nodes[edge.to].position;
-        p0.y = 1.0f; // Altura estándar de torso/navegación
-        p1.y = 1.0f;
+        p0.y += 1.0f; // Altura estándar de torso (1.0 m sobre la rasante de piso o escalón)
+        p1.y += 1.0f;
 
         glm::vec3 dir = p1 - p0;
         float edgeDist = glm::length(dir);
@@ -315,8 +351,8 @@ int NavGraph::findClosestReachableNode(const glm::vec3& currentPos, const AABB& 
         // Verificar visibilidad recta desde la posición actual hacia el nodo
         glm::vec3 p0 = currentPos;
         glm::vec3 p1 = node.position;
-        p0.y = 0.3f;
-        p1.y = 0.3f;
+        p0.y += 1.0f;
+        p1.y += 1.0f;
 
         const int SAMPLES = 8;
         bool collides = false;
@@ -469,7 +505,10 @@ void NavGraph::draw(const glm::mat4& view,
         bool onPath = isPathEdge(edge.from, edge.to);
         if (onPath) continue; // Las aristas de la ruta activa se dibujan al final con color destacado
 
-        glm::vec3 lineVertices[2] = { nodes[edge.from].position, nodes[edge.to].position };
+        glm::vec3 lineVertices[2] = {
+            nodes[edge.from].position + glm::vec3(0.0f, 0.15f, 0.0f),
+            nodes[edge.to].position + glm::vec3(0.0f, 0.15f, 0.0f)
+        };
         glBufferData(GL_ARRAY_BUFFER, sizeof(lineVertices), lineVertices, GL_DYNAMIC_DRAW);
 
         if (edge.isBlocked)
@@ -488,7 +527,10 @@ void NavGraph::draw(const glm::mat4& view,
     {
         int u = activePath[i];
         int v = activePath[i + 1];
-        glm::vec3 lineVertices[2] = { nodes[u].position, nodes[v].position };
+        glm::vec3 lineVertices[2] = {
+            nodes[u].position + glm::vec3(0.0f, 0.18f, 0.0f),
+            nodes[v].position + glm::vec3(0.0f, 0.18f, 0.0f)
+        };
         glBufferData(GL_ARRAY_BUFFER, sizeof(lineVertices), lineVertices, GL_DYNAMIC_DRAW);
 
         lineShader.setVec3("lineColor", glm::vec3(0.15f, 0.95f, 0.35f)); // Verde de ruta óptima

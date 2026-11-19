@@ -132,9 +132,19 @@ glm::mat4 ShadowMap::computeLightSpaceMatrix(const glm::vec3& lightDir,
                                              float nearPlane,
                                              float farPlane) const
 {
+    return computeLightSpaceMatrixRect(lightDir, target, -orthoSize, orthoSize, -orthoSize * 0.55f, orthoSize * 0.55f, nearPlane, farPlane);
+}
+
+glm::mat4 ShadowMap::computeLightSpaceMatrixRect(const glm::vec3& lightDir,
+                                                 const glm::vec3& target,
+                                                 float left, float right,
+                                                 float bottom, float top,
+                                                 float nearPlane,
+                                                 float farPlane) const
+{
     glm::vec3 normDir = glm::normalize(lightDir);
     // Posición virtual de la luz direccional alejada en la dirección opuesta al rayo de luz
-    glm::vec3 lightPos = target - normDir * 30.0f;
+    glm::vec3 lightPos = target - normDir * 50.0f;
 
     // Matriz de vista desde la luz (evita singularidad lookAt si la luz es casi vertical)
     glm::vec3 up = glm::vec3(0.0f, 1.0f, 0.0f);
@@ -144,8 +154,8 @@ glm::mat4 ShadowMap::computeLightSpaceMatrix(const glm::vec3& lightDir,
     }
     glm::mat4 lightView = glm::lookAt(lightPos, target, up);
 
-    // Matriz de proyección ortográfica para cubrir el edificio completo (20x2.7x15 m) y entidades
-    glm::mat4 lightProjection = glm::ortho(-orthoSize, orthoSize, -orthoSize, orthoSize, nearPlane, farPlane);
+    // Matriz de proyección ortográfica para cubrir el pabellón completo (69.28 x 22.90 m) y explanada
+    glm::mat4 lightProjection = glm::ortho(left, right, bottom, top, nearPlane, farPlane);
 
     return lightProjection * lightView;
 }

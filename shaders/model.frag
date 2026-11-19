@@ -85,12 +85,14 @@ uniform int u_LightingModel;
 uniform bool u_ShadowsEnabled;
 uniform float u_ShadowBias;
 
-// Iluminación dinámica de emergencia
+// Iluminación dinámica de emergencia y corte de energía (Blackout)
 uniform bool u_EmergencyActive;
 uniform vec3 u_EmergencyColor;
 uniform float u_EmergencyStrobeFreq;
 uniform float u_EmergencyIntensity;
 uniform float u_Time;
+uniform bool u_Blackout;
+uniform bool u_GammaCorrection;
 
 // Función para calcular sombras con PCF (Percentage Closer Filtering)
 float CalcShadow(vec4 fragPosLightSpace, vec3 normal, vec3 lightDir)
@@ -308,6 +310,18 @@ void main()
     if (isSelected)
     {
         result = mix(result, vec3(1.0, 0.85, 0.25), 0.35) + vec3(0.15, 0.12, 0.03);
+    }
+
+    // Modo Blackout (Corte de Energía): atenuación de iluminación ambiental y general
+    if (u_Blackout)
+    {
+        result *= 0.18;
+    }
+
+    // Corrección Gamma 2.2 según LearnOpenGL (Joey de Vries)
+    if (u_GammaCorrection)
+    {
+        result = pow(result, vec3(1.0 / 2.2));
     }
 
     FragColor = vec4(result, 1.0);

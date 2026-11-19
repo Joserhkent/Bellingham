@@ -2,7 +2,7 @@
 
 **Proyecto:** Gemelo Digital Inteligente para Simulación y Evacuación de Emergencia  
 **Curso:** Computación Gráfica - UNT 2026  
-**Docente:** Ing. José Luis Peralta Luján  
+**Docente:** [Pendiente de confirmación]  
 **Equipo de Trabajo:**
 - Joserh Kent (Líder / Coordinador)
 - Jean Pierre

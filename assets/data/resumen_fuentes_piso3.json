@@ -1,170 +1,280 @@
 {
   "edificio": "Pabellón Informática UNT (Piso 3)",
-  "total_cotas": 23,
+  "estado_modelo": "PROVISIONAL, no entregable",
+  "total_cotas": 26,
   "cotas_medidas": 0,
-  "cotas_estimadas": 23,
+  "cotas_estimadas": 26,
   "porcentaje_medido": 0.0,
   "advertencias": [
     {
       "id": "P3-EDI-01",
-      "nombre": "largo_exterior_m",
+      "nombre": "Largo exterior",
       "valor": 69.28,
       "fuente": "estimado (mapa)",
-      "responsable": "Joserh Kent"
+      "responsable": "Joserh Kent",
+      "nota": "Medido en Google Maps; pendiente calibracion con cinta de 50 m"
     },
     {
       "id": "P3-EDI-02",
-      "nombre": "ancho_exterior_m",
+      "nombre": "Ancho exterior",
       "valor": 22.9,
       "fuente": "estimado (mapa)",
-      "responsable": "Joserh Kent"
-    },
-    {
-      "id": "P3-EDI-03",
-      "nombre": "orientacion_eje_largo_deg_norte",
-      "valor": 130.0,
-      "fuente": "estimado (mapa)",
-      "responsable": "Joserh Kent"
+      "responsable": "Joserh Kent",
+      "nota": "Medido en un solo punto en mapa; pendiente verificacion transversal"
     },
     {
       "id": "P3-ALT-01",
-      "nombre": "elevacion_piso3_cota_z_m",
+      "nombre": "Elevacion Y",
       "valor": 7.0,
       "fuente": "estimado (memoria)",
-      "responsable": "Joserh Kent"
+      "responsable": "Joserh Kent",
+      "nota": "Estimacion teorica de 2 entrepisos de 3.50 m; no confirmada fisicamente"
     },
     {
       "id": "P3-ALT-02",
-      "nombre": "altura_libre_piso_losa_m",
+      "nombre": "Altura libre Y",
       "valor": 2.8,
       "fuente": "estimado (memoria)",
-      "responsable": "Joserh Kent"
+      "responsable": "Joserh Kent",
+      "nota": "Altura interior neta entre piso terminado y cielorraso"
     },
     {
-      "id": "P3-MUR-01",
-      "nombre": "espesor_muros_perimetrales_m",
-      "valor": 0.25,
-      "fuente": "estimado (memoria)",
-      "responsable": "Joserh Kent"
-    },
-    {
-      "id": "P3-MUR-02",
-      "nombre": "espesor_tabiques_interiores_m",
-      "valor": 0.15,
-      "fuente": "estimado (memoria)",
-      "responsable": "Joserh Kent"
-    },
-    {
-      "id": "P3-PAS-01_ancho",
-      "nombre": "P3-PAS-01_ancho",
-      "valor": 2.4,
-      "fuente": "estimado (memoria)",
-      "responsable": "Joserh Kent"
-    },
-    {
-      "id": "P3-PAS-01_largo",
-      "nombre": "P3-PAS-01_largo",
+      "id": "P3-PAS-01",
+      "nombre": "Largo libre",
       "valor": 63.0,
       "fuente": "estimado (memoria)",
-      "responsable": "Joserh Kent"
+      "responsable": "Joserh Kent",
+      "nota": "Longitud interior neta de circulacion central"
     },
     {
-      "id": "P3-ESC-01_ancho",
-      "nombre": "P3-ESC-01_ancho",
-      "valor": 1.5,
+      "id": "P3-PAS-02",
+      "nombre": "Ancho libre",
+      "valor": 2.4,
       "fuente": "estimado (memoria)",
-      "responsable": "Joserh Kent"
+      "responsable": "Joserh Kent",
+      "nota": "Ancho util entre caras interiores de tabiques"
     },
     {
-      "id": "P3-ESC-02_ancho",
-      "nombre": "P3-ESC-02_ancho",
-      "valor": 1.8,
+      "id": "P3-PTO-01",
+      "nombre": "Ancho libre",
+      "valor": 1.2,
       "fuente": "estimado (memoria)",
-      "responsable": "Joserh Kent"
+      "responsable": "Joserh Kent",
+      "nota": "Puerta de acceso a caja de escalera este"
     },
     {
-      "id": "P3-AUL-01_X",
-      "nombre": "P3-AUL-01_X",
+      "id": "P3-PTO-02",
+      "nombre": "Ancho libre",
+      "valor": 1.4,
+      "fuente": "estimado (memoria)",
+      "responsable": "Joserh Kent",
+      "nota": "Puerta de acceso a caja de escalera oeste"
+    },
+    {
+      "id": "P3-PTO-03",
+      "nombre": "Ancho luz",
+      "valor": 1.0,
+      "fuente": "estimado (memoria)",
+      "responsable": "Joserh Kent",
+      "nota": "Vano recortado con dintel a 2.10 m"
+    },
+    {
+      "id": "P3-PTO-04",
+      "nombre": "Ancho luz",
+      "valor": 1.0,
+      "fuente": "estimado (memoria)",
+      "responsable": "Joserh Kent",
+      "nota": "Vano recortado con dintel a 2.10 m"
+    },
+    {
+      "id": "P3-PTO-05",
+      "nombre": "Ancho luz",
+      "valor": 0.9,
+      "fuente": "estimado (memoria)",
+      "responsable": "Joserh Kent",
+      "nota": "Vano recortado con dintel a 2.10 m"
+    },
+    {
+      "id": "P3-PTO-06",
+      "nombre": "Ancho luz",
+      "valor": 1.2,
+      "fuente": "estimado (memoria)",
+      "responsable": "Joserh Kent",
+      "nota": "Vano recortado con dintel a 2.10 m"
+    },
+    {
+      "id": "P3-AUL-01",
+      "nombre": "Ancho X",
       "valor": 18.0,
       "fuente": "estimado (mapa)",
-      "responsable": "Joserh Kent"
+      "responsable": "Joserh Kent",
+      "nota": "Ambiente norte oeste"
     },
     {
-      "id": "P3-AUL-01_Z",
-      "nombre": "P3-AUL-01_Z",
+      "id": "P3-AUL-02",
+      "nombre": "Largo Z",
       "valor": 9.0,
       "fuente": "estimado (mapa)",
-      "responsable": "Joserh Kent"
+      "responsable": "Joserh Kent",
+      "nota": "Profundidad norte"
     },
     {
-      "id": "P3-AUL-02_X",
-      "nombre": "P3-AUL-02_X",
+      "id": "P3-AUL-03",
+      "nombre": "Ancho X",
       "valor": 20.0,
       "fuente": "estimado (mapa)",
-      "responsable": "Joserh Kent"
+      "responsable": "Joserh Kent",
+      "nota": "Ambiente norte centro"
     },
     {
-      "id": "P3-AUL-02_Z",
-      "nombre": "P3-AUL-02_Z",
+      "id": "P3-AUL-04",
+      "nombre": "Largo Z",
       "valor": 9.0,
       "fuente": "estimado (mapa)",
-      "responsable": "Joserh Kent"
+      "responsable": "Joserh Kent",
+      "nota": "Profundidad norte"
     },
     {
-      "id": "P3-AUL-03_X",
-      "nombre": "P3-AUL-03_X",
-      "valor": 18.0,
-      "fuente": "estimado (mapa)",
-      "responsable": "Joserh Kent"
-    },
-    {
-      "id": "P3-AUL-03_Z",
-      "nombre": "P3-AUL-03_Z",
-      "valor": 9.0,
-      "fuente": "estimado (mapa)",
-      "responsable": "Joserh Kent"
-    },
-    {
-      "id": "P3-AUL-04_X",
-      "nombre": "P3-AUL-04_X",
+      "id": "P3-AUL-05",
+      "nombre": "Ancho X",
       "valor": 15.0,
       "fuente": "estimado (mapa)",
-      "responsable": "Joserh Kent"
+      "responsable": "Joserh Kent",
+      "nota": "Ambiente sur oeste"
     },
     {
-      "id": "P3-AUL-04_Z",
-      "nombre": "P3-AUL-04_Z",
+      "id": "P3-AUL-06",
+      "nombre": "Largo Z",
       "valor": 9.0,
       "fuente": "estimado (mapa)",
-      "responsable": "Joserh Kent"
+      "responsable": "Joserh Kent",
+      "nota": "Profundidad sur"
     },
     {
-      "id": "P3-AUL-05_X",
-      "nombre": "P3-AUL-05_X",
+      "id": "P3-AUL-07",
+      "nombre": "Ancho X",
       "valor": 20.0,
       "fuente": "estimado (mapa)",
-      "responsable": "Joserh Kent"
+      "responsable": "Joserh Kent",
+      "nota": "Ambiente sur centro"
     },
     {
-      "id": "P3-AUL-05_Z",
-      "nombre": "P3-AUL-05_Z",
+      "id": "P3-AUL-08",
+      "nombre": "Largo Z",
       "valor": 9.0,
       "fuente": "estimado (mapa)",
-      "responsable": "Joserh Kent"
+      "responsable": "Joserh Kent",
+      "nota": "Profundidad sur"
     },
     {
-      "id": "P3-AUL-06_X",
-      "nombre": "P3-AUL-06_X",
-      "valor": 21.0,
-      "fuente": "estimado (mapa)",
-      "responsable": "Joserh Kent"
+      "id": "P3-COL-01",
+      "nombre": "Seccion XxZ",
+      "valor": 0.4,
+      "fuente": "estimado (memoria)",
+      "responsable": "Joserh Kent",
+      "nota": "Seccion transversal 0.40 x 0.60 m"
     },
     {
-      "id": "P3-AUL-06_Z",
-      "nombre": "P3-AUL-06_Z",
-      "valor": 9.0,
-      "fuente": "estimado (mapa)",
-      "responsable": "Joserh Kent"
+      "id": "P3-COL-02",
+      "nombre": "Seccion XxZ",
+      "valor": 0.4,
+      "fuente": "estimado (memoria)",
+      "responsable": "Joserh Kent",
+      "nota": "Seccion transversal 0.40 x 0.60 m"
+    },
+    {
+      "id": "P3-ESC-01",
+      "nombre": "Ancho tramo",
+      "valor": 1.5,
+      "fuente": "estimado (memoria)",
+      "responsable": "Joserh Kent",
+      "nota": "Paso util de peldaños y descansos"
+    },
+    {
+      "id": "P3-ESC-02",
+      "nombre": "Ancho tramo",
+      "valor": 1.8,
+      "fuente": "estimado (memoria)",
+      "responsable": "Joserh Kent",
+      "nota": "Paso util de peldaños y descansos"
+    },
+    {
+      "id": "P3-ANT-01",
+      "nombre": "Altura Y",
+      "valor": 1.1,
+      "fuente": "estimado (memoria)",
+      "responsable": "Joserh Kent",
+      "nota": "Altura desde NPT piso 3 hasta alfeizar"
+    },
+    {
+      "id": "P3-ANT-02",
+      "nombre": "Altura Y",
+      "valor": 1.1,
+      "fuente": "estimado (memoria)",
+      "responsable": "Joserh Kent",
+      "nota": "Altura desde NPT piso 3 hasta alfeizar"
+    }
+  ],
+  "supuestos_del_agente": [
+    {
+      "id": "SA-EDI-01",
+      "parametro": "Orientacion eje largo respecto al norte",
+      "valor": 130.0,
+      "unidad": "deg",
+      "fuente": "SUPUESTO DEL AGENTE",
+      "nota": "Estimado a partir del trazado en mapa"
+    },
+    {
+      "id": "SA-EDI-02",
+      "parametro": "Espesor muros perimetrales",
+      "valor": 0.25,
+      "unidad": "m",
+      "fuente": "SUPUESTO DEL AGENTE",
+      "nota": "Espesor estandar de ladrillo en soga"
+    },
+    {
+      "id": "SA-EDI-03",
+      "parametro": "Espesor tabiques interiores",
+      "valor": 0.15,
+      "unidad": "m",
+      "fuente": "SUPUESTO DEL AGENTE",
+      "nota": "Tabiqueria divisoria de pandereta"
+    },
+    {
+      "id": "SA-EDI-04",
+      "parametro": "Espesor losas entrepiso y techo",
+      "valor": 0.25,
+      "unidad": "m",
+      "fuente": "SUPUESTO DEL AGENTE",
+      "nota": "Losa aligerada estandar"
+    },
+    {
+      "id": "SA-EDI-05",
+      "parametro": "Altura parapeto de seguridad azotea",
+      "valor": 1.0,
+      "unidad": "m",
+      "fuente": "SUPUESTO DEL AGENTE",
+      "nota": "Baranda perimetral de cubierta"
+    },
+    {
+      "id": "SA-EDI-06",
+      "parametro": "Masa volumetrica Pisos 1 y 2",
+      "valor": 7.0,
+      "unidad": "m",
+      "fuente": "SUPUESTO DEL AGENTE",
+      "nota": "Bloque base estructural para elevacion"
+    },
+    {
+      "id": "SA-EDI-07",
+      "parametro": "Ubicacion Zona Segura Planta Baja",
+      "valor": [
+        0.0,
+        0.0,
+        18.0
+      ],
+      "unidad": "m",
+      "fuente": "SUPUESTO DEL AGENTE",
+      "nota": "Punto de encuentro en explanada exterior"
     }
   ]
 }

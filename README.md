@@ -1,7 +1,7 @@
 # Gemelo Digital - Motor Gráfico 3D (OpenGL 3.3 Core)
 
 Proyecto universitario para la asignatura de **Computación Gráfica** (Universidad Nacional de Trujillo, 2026).
-- **Docente:** José Luis Peralta Luján
+- **Docente:** [Pendiente de confirmación]
 - **Equipo de Desarrollo:**
   1. Joserh Kent (Líder de Proyecto)
   2. Jean Pierre

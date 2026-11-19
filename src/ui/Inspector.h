@@ -9,6 +9,7 @@
 #include "../core/Light.h"
 #include "../core/Material.h"
 #include "../core/ShadowMap.h"
+#include "../core/Frustum.h"
 #include "../nav/NavGraph.h"
 #include "../nav/Avatar.h"
 
@@ -57,7 +58,12 @@ public:
                 bool* showNormals = nullptr,
                 bool* showTangents = nullptr,
                 bool* enableNormalMapping = nullptr,
-                bool* enableRoughnessMapping = nullptr);
+                bool* enableRoughnessMapping = nullptr,
+                bool* enableFrustumCulling = nullptr,
+                const struct CullStatistics* cullStats = nullptr,
+                bool* enableBlackout = nullptr,
+                bool* enableGamma = nullptr,
+                float* sceneVisibilityMetric = nullptr);
     void endFrame();
     void shutdown();
 

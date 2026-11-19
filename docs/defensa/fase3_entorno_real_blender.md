@@ -2,7 +2,7 @@
 
 **Proyecto:** Gemelo Digital Inteligente para Simulación y Evacuación de Emergencia  
 **Curso:** Computación Gráfica (UNT 2026)  
-**Profesor:** José Luis Peralta Luján  
+**Profesor:** [Pendiente de confirmación]  
 **Equipo de Desarrollo:**  
 - Joserh Kent (Líder / Coordinador)  
 - Jean Pierre  
@@ -179,9 +179,9 @@ En la Fase 3, mediante el script procedural de Blender `build_environment.py` y 
 *"El sistema fue diseñado con desacoplamiento paramétrico total: el motor gráfico no tiene dimensiones físicas 'cableadas' en código duro (*hardcoded*). Todas las cotas residen en `assets/data/pabellon_piso3.json`.  
 Cuando nuestro equipo aplique la `guia_medicion.pdf` en el pabellón con cinta métrica y distanciómetro láser, solo necesitaremos actualizar los valores numéricos del JSON y cambiar la etiqueta `"fuente": "estimado"` por `"fuente": "medido"`. Al re-ejecutar `build_environment.py`, la malla OBJ se regenera automáticamente, el BVH se reconstruye en milisegundos en la carga, y el Grafo de Navegación A* revalida geométricamente todas las trayectorias de forma transparente."*
 
-### Pregunta 5: ¿Por qué la transformación del rayo al espacio local es contravariante y cómo afecta a las normales si hay escalado no uniforme?
+### Pregunta 5: ¿Por qué se transforma el rayo al espacio local con M⁻¹ y cómo afecta a las normales si hay escalado no uniforme?
 **Respuesta:**  
-*"Un rayo se compone de un punto origen $\mathbf{O}$ y un vector dirección $\mathbf{D}$. La transformación de un punto por una transformación afín $M = [R \cdot S \mid T]$ sigue la regla contravariante directa $\mathbf{P}' = M \mathbf{P}$. Para revertir el efecto sobre el rayo sin alterar los vértices del modelo en GPU, aplicamos la matriz inversa $M^{-1}$:  
+*"Un rayo se compone de un punto origen $\mathbf{O}$ y un vector dirección $\mathbf{D}$. Para evaluar la intersección sin transformar los miles de vértices del modelo en CPU en cada fotograma ($O(N)$), aplicamos la transformación inversa del rayo al espacio local con $M^{-1}$ en $O(1)$:  
 $\mathbf{O}_{\text{local}} = M^{-1} \begin{pmatrix} \mathbf{O}_w \\ 1 \end{pmatrix}$ y $\mathbf{D}_{\text{local}} = M^{-1} \begin{pmatrix} \mathbf{D}_w \\ 0 \end{pmatrix}$.  
 Al normalizar $\mathbf{D}_{\text{local}}$, Möller-Trumbore calcula un parámetro de distancia local $t_{\text{local}}$. El punto de impacto tridimensional $\mathbf{P}_{\text{local}}$ se evalúa en el espacio del objeto y luego se transforma al mundo mediante $\mathbf{P}_w = M \mathbf{P}_{\text{local}}$.  
 Para las normales de vértice, como demostramos en la Fase 2, un vector normal $\mathbf{N}$ representa una forma diferencial covariantemente perpendicular al plano tangente; por tanto, para compensar escalas no uniformes, en el sombreador usamos la transpuesta de la inversa $\mathbf{N}_w = \text{normalize}((M^{-1})^T \mathbf{N}_{\text{local}})$."*

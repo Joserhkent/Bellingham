@@ -1,6 +1,15 @@
 #pragma once
+/**
+ * Entity.h
+ * Jerarquía de Nodos del Grafo de Escena (Scene Graph)
+ * Basado en LearnOpenGL: "Scene Graph" por Six Jonathan (Septiembre 2021)
+ * https://learnopengl.com/Guest-Articles/2021/Scene/Scene-Graph
+ * Licencia: Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)
+ * https://creativecommons.org/licenses/by-nc/4.0/
+ */
 
 #include <string>
+#include <vector>
 #include <memory>
 #include <glm/glm.hpp>
 
@@ -31,11 +40,23 @@ public:
     mutable Vertex lastHitVertex;
     mutable bool hasHitVertex{false};
 
+    // Jerarquía del Grafo de Escena (Scene Graph)
+    Entity* parent{nullptr};
+    std::vector<Entity*> children;
+
     Entity(int id, const std::string& name, Model* model);
     Entity(int id, const std::string& name, CubeMesh* cubeMesh, const AABB& aabb);
 
     void setInitialTransform(const Transform& t);
     void resetTransform();
+
+    // Métodos de Grafo de Escena (Scene Graph)
+    void addChild(Entity* child);
+    void removeChild(Entity* child);
+    void setParent(Entity* newParent);
+    void setDirty();
+    void updateSelfAndChild();
+    glm::mat4 getWorldMatrix() const;
 
     AABB getWorldAABB() const;
 
@@ -49,4 +70,8 @@ public:
     size_t getMeshCount() const;
     size_t getVertexCount() const;
     size_t getIndexCount() const;
+
+private:
+    mutable glm::mat4 m_worldMatrix{1.0f};
+    mutable bool m_isDirty{true};
 };

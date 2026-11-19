@@ -87,7 +87,7 @@
   - Script procedural `tools/blender/build_environment.py` compatible con Blender (`bpy`) y Python standalone, que construye la geometría 3D arquitectónica recortando vanos de puertas reales ($1.00-1.20\text{ m}$ por $2.10\text{ m}$) y pasillo central despejado ($63.0 \times 2.40\text{ m}$), exportando `assets/models/pabellon_informatica_p3.obj`.
   - Grafo de navegación definitivo del tercer piso con 26 nodos y 25 aristas. Se comprobó con Möller-Trumbore a $y = 1.0\text{ m}$ que **25 de 25 aristas resultan 100% válidas y despejadas** (0 colisiones con muros).
   - Reubicación de los 5 integrantes del equipo en sus laboratorios y aulas reales del 3.er piso de Informática UNT (Joserh en Lab IA, Jean Pierre en Lab Sistemas, Joaquin en Lab Redes, Alex en Servidores y Arnold en Aula de Grados) evacuando hacia las escaleras este y oeste.
-  - Aceleración espacial mediante Árbol de Volúmenes Envolventes (BVH) en C++ (`src/core/BVH.h` y `src/core/BVH.cpp`), con partición espacial por eje mayor, travesía no recursiva con pila estática de 64 niveles ($O(\log N)$) y transformación contravariante inversa del rayo en $O(1)$.
+  - Aceleración espacial mediante Árbol de Volúmenes Envolventes (BVH) en C++ (`src/core/BVH.h` y `src/core/BVH.cpp`), con partición espacial por plano medio del eje mayor, travesía no recursiva con pila estática de 64 niveles ($O(\log N)$) y transformación del rayo al espacio local con $M^{-1}$ en $O(1)$.
   - Test automatizado de rendimiento espacial `tests/test_bvh_performance.cpp`: 182 rayos comparativos contra búsqueda lineal, con concordancia geométrica al 100% (residuo $< 10^{-4}$), reducción de pruebas de triángulos del $93.5\%$ y speedup de $5.59\times$.
   - Panel interactivo en el Inspector de auditoría de cotas y métricas de BVH en tiempo real con conmutación en vivo.
   - Capturas reales de la Fase 3: `9_pabellon_informatica_p3_entorno_real.png`, `10_grafo_pabellon_p3_sin_colisiones.png`, `11_evacuacion_5_integrantes_pabellon.png`.
@@ -101,3 +101,35 @@
   - Creación del documento de defensa `docs/defensa/fase3_entorno_real_blender.md`.
   - Actualización de `Mesh.h/.cpp`, `Model.h`, `NavGraph.h/.cpp`, `Inspector.cpp`, `main.cpp`, `generate_screenshots.cpp`, `CMakeLists.txt`, `CHECKLIST.md` y `DEPENDENCIAS.md`.
   - Etiquetado del tag `fase-3`.
+
+### [19/11/2026] - Fase 3b: Entorno Real Completo (Tercer Piso y Escaleras a Planta Baja), Scene Graph y Frustum Culling (Tag `fase-3b`)
+- **Tarea:** Implementación de la Fase 3b solicitada por el líder Joserh Kent: Conciliación 1-a-1 de las 26 cotas con la guía de campo, generación del modelo completo multi-nivel (Planta Baja, Pisos 1-2, Piso 3 a cota +7.00 m, Techo, Parapeto y Escaleras en 4 tramos con descansos) en OBJ, MTL y BLEND nativo con Blender 5.2.1 LTS, Grafo de Escena jerárquico según Six Jonathan (LearnOpenGL), Frustum Culling analítico Gribb-Hartmann con P-vertex y telemetría en vivo, Grafo de Navegación A* 3D con 37 nodos y factor de penalización de escaleras de 1.6x, Evacuación vertical completa de los 5 integrantes con Ground Snapping por rayo descendente, Shadow Mapping 4096² ([-45, 45] x [-25, 25] m), acimut solar a 130°, Modo Blackout (corte de energía al 22.5% de visibilidad), corrección gamma 2.2, 4x MSAA y documentación de defensa y referencias oficiales.
+- **Qué se aceptó:**
+  - Conciliación de las 26 cotas métricas (`P3-EDI-01` a `P3-ANT-02`) en `assets/data/pabellon_piso3.json` y `assets/data/resumen_fuentes_piso3.json`, con etiquetado estricto `dictado_por_usuario: true` para las cotas de mapa/memoria suministradas por Joserh Kent y `SUPUESTO DEL AGENTE` para las cotas provisionales de tabiquería.
+  - Generación arquitectónica completa en `tools/blender/build_environment.py`: Planta Baja (0.00 m), Explanada exterior con Zona Segura (16x8 m), Bloque base de Pisos 1 y 2 ([0.0, 6.75] m), Losa de Piso 3 ([6.75, 7.00] m), Muros y vanos de Piso 3 ([7.00, 9.80] m), Losa de Techo ([9.80, 10.05] m), Parapeto ([10.05, 11.05] m) y Escaleras Este y Oeste completas en 4 tramos con descansos intermedios (7.00 -> 5.25 -> 3.50 -> 1.75 -> 0.00 m).
+  - Exportación automática a `assets/models/pabellon_informatica_p3.blend` ejecutando Blender 5.2.1 LTS headless (`/usr/local/bin/blender`).
+  - Reporte diagnóstico automático de geometría OBJ en `src/core/Model.cpp` (conteo de mallas, triángulos, AABB por sub-malla, comprobación de consistencia de normales/winding y detección de caras degeneradas de área nula).
+  - Grafo de Escena jerárquico en `src/core/Entity.h` y `src/core/Entity.cpp` (`parent`, `children`, `updateSelfAndChild()`, `setDirty()`, `getWorldMatrix()`).
+  - Frustum Culling analítico en `src/core/Frustum.h` según LearnOpenGL (Six Jonathan): extracción Gribb-Hartmann de los 6 planos en espacio de mundo y descarte con P-vertex de cajas AABB, con contadores en tiempo real en ImGui (`CullStatistics`).
+  - Grafo de navegación A* 3D en `src/nav/NavGraph.cpp` con 37 nodos en $\mathbb{R}^3$, distancias euclidianas 3D y penalización biomecánica en escaleras `stairCostFactor = 1.6f`.
+  - Simulación de evacuación vertical completa con Ground Snapping por rayo descendente en `src/nav/Avatar.cpp` contra la geometría del edificio para ajuste continuo sobre peldaños y descansos con suavizado exponencial.
+  - Shadow Mapping con resolución $4096 \times 4096$ cubriendo $[-45, 45] \times [-25, 25]$ m, dirección solar calibrada con acimut a $130^\circ$ en `src/main.cpp`.
+  - Modo Blackout (Corte de Energía) con atenuación lumínica y reducción de visibilidad al $22.5\%$, corrección gamma 2.2 (`pow(color, 1.0/2.2)`) y hardware 4x MSAA.
+  - Documentos de defensa y arquitectura: `docs/REFERENCIAS_LEARNOPENGL.md`, `docs/ARQUITECTURA.md`, `docs/SERVICIOS.md`, `docs/defensa/fase3b_entorno_real.md`.
+  - 13 capturas de evidencia real generadas en `screenshots/` (incluyendo captura 12 de corte de energía).
+- **Qué se modificó:**
+  - `src/core/Entity.h` y `src/core/Entity.cpp`.
+  - `src/core/Frustum.h`.
+  - `src/core/Model.cpp`.
+  - `src/core/ShadowMap.h` y `src/core/ShadowMap.cpp`.
+  - `src/nav/Avatar.h` y `src/nav/Avatar.cpp`.
+  - `src/nav/NavGraph.h` y `src/nav/NavGraph.cpp`.
+  - `src/ui/Inspector.h` y `src/ui/Inspector.cpp`.
+  - `src/main.cpp`.
+  - `shaders/model.frag`.
+  - `tests/generate_screenshots.cpp`.
+  - `assets/data/pabellon_piso3.json` y `assets/data/resumen_fuentes_piso3.json`.
+  - `tools/blender/build_environment.py`.
+  - `assets/models/pabellon_informatica_p3.obj`, `.mtl` y `.blend`.
+  - `docs/CHECKLIST.md` y `docs/DEPENDENCIAS.md`.
+  - Creación de tag `fase-3b`.

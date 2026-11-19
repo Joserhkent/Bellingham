@@ -2,7 +2,7 @@
 
 **Proyecto:** Gemelo Digital Inteligente para Simulación y Evacuación de Emergencia  
 **Asignatura:** Computación Gráfica (2026)  
-**Docente:** José Luis Peralta Luján  
+**Docente:** [Pendiente de confirmación]  
 **Equipo de Desarrollo:**  
 1. Joserh Kent (Líder / Coordinador de Arquitectura Gráfica)
 2. Jean Pierre

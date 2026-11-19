@@ -32,16 +32,81 @@ void Entity::setInitialTransform(const Transform& t)
 {
     transform = t;
     initialTransform = t;
+    setDirty();
 }
 
 void Entity::resetTransform()
 {
     transform = initialTransform;
+    setDirty();
+}
+
+void Entity::addChild(Entity* child)
+{
+    if (!child) return;
+    child->setParent(this);
+    children.push_back(child);
+}
+
+void Entity::removeChild(Entity* child)
+{
+    if (!child) return;
+    for (auto it = children.begin(); it != children.end(); ++it)
+    {
+        if (*it == child)
+        {
+            (*it)->parent = nullptr;
+            (*it)->setDirty();
+            children.erase(it);
+            break;
+        }
+    }
+}
+
+void Entity::setParent(Entity* newParent)
+{
+    parent = newParent;
+    setDirty();
+}
+
+void Entity::setDirty()
+{
+    m_isDirty = true;
+    for (auto* child : children)
+    {
+        if (child) child->setDirty();
+    }
+}
+
+glm::mat4 Entity::getWorldMatrix() const
+{
+    // Si la entidad o su padre han cambiado, se recalcula la matriz de mundo
+    glm::mat4 localMat = transform.getModelMatrix();
+    if (parent)
+    {
+        m_worldMatrix = parent->getWorldMatrix() * localMat;
+    }
+    else
+    {
+        m_worldMatrix = localMat;
+    }
+    m_isDirty = false;
+    return m_worldMatrix;
+}
+
+void Entity::updateSelfAndChild()
+{
+    setDirty();
+    getWorldMatrix();
+    for (auto* child : children)
+    {
+        if (child) child->updateSelfAndChild();
+    }
 }
 
 AABB Entity::getWorldAABB() const
 {
-    return localAABB.transform(transform.getModelMatrix());
+    return localAABB.transform(getWorldMatrix());
 }
 
 bool Entity::intersectRay(const Ray& ray, float& tHit, glm::vec3& hitPoint, bool useTrianglePrecision, Vertex* outClosestVertex) const
@@ -63,7 +128,7 @@ bool Entity::intersectRay(const Ray& ray, float& tHit, glm::vec3& hitPoint, bool
     }
 
     // Fase B: Intersección geométrica exacta (Narrow Phase) con algoritmo Möller-Trumbore
-    glm::mat4 modelMatrix = transform.getModelMatrix();
+    glm::mat4 modelMatrix = getWorldMatrix();
     bool hit = false;
     Vertex closestVert;
     if (model)
@@ -93,7 +158,7 @@ bool Entity::intersectRay(const Ray& ray, float& tHit, glm::vec3& hitPoint, bool
 
 void Entity::draw(const Shader& shader) const
 {
-    glm::mat4 modelMatrix = transform.getModelMatrix();
+    glm::mat4 modelMatrix = getWorldMatrix();
     shader.setMat4("model", modelMatrix);
     shader.setBool("isSelected", isSelected);
     shader.setVec3("tintColor", tintColor);

@@ -1,4 +1,6 @@
 #include "Avatar.h"
+#include "../core/Entity.h"
+#include "../core/Ray.h"
 #include <cmath>
 #include <algorithm>
 
@@ -43,16 +45,13 @@ void Avatar::replanPath(const std::vector<glm::vec3>& newWaypoints)
 {
     if (newWaypoints.empty()) return;
 
-    // Preservar la posición actual como punto de partida suave
+    // Preservar la posición actual tridimensional como punto de partida suave
     glm::vec3 curPos = transform.Position;
-    curPos.y = 0.0f;
     currentPath.clear();
     currentPath.push_back(curPos);
     for (const auto& wp : newWaypoints)
     {
-        glm::vec3 p = wp;
-        p.y = 0.0f;
-        currentPath.push_back(p);
+        currentPath.push_back(wp);
     }
     targetWaypointIndex = 1;
     isMoving = true;
@@ -84,12 +83,11 @@ void Avatar::resetToStart()
     if (!currentPath.empty())
     {
         transform.Position = currentPath[0];
-        transform.Position.y = 0.0f; // Base de la cápsula sobre el piso
         targetWaypointIndex = 1;
     }
 }
 
-void Avatar::update(float deltaTime, bool emergencyActive)
+void Avatar::update(float deltaTime, bool emergencyActive, const Entity* buildingEntity)
 {
     if (!emergencyActive)
     {
@@ -114,10 +112,8 @@ void Avatar::update(float deltaTime, bool emergencyActive)
     }
 
     glm::vec3 target = currentPath[targetWaypointIndex];
-    target.y = 0.0f;
 
     glm::vec3 toTarget = target - transform.Position;
-    toTarget.y = 0.0f;
     float dist = glm::length(toTarget);
 
     float step = speed * deltaTime;
@@ -146,9 +142,26 @@ void Avatar::update(float deltaTime, bool emergencyActive)
         glm::vec3 dir = toTarget / dist;
         transform.Position += dir * step;
 
-        // Orientar avatar en la dirección de traslación
-        float targetAngle = glm::degrees(std::atan2(dir.x, dir.z));
-        transform.Rotation.y = targetAngle;
+        // Orientar avatar en la dirección de traslación horizontal
+        if (std::abs(dir.x) > 1e-3f || std::abs(dir.z) > 1e-3f)
+        {
+            float targetAngle = glm::degrees(std::atan2(dir.x, dir.z));
+            transform.Rotation.y = targetAngle;
+        }
+    }
+
+    // Ground Snapping: trazado de rayo vertical descendente contra la losa y peldaños del edificio
+    if (buildingEntity)
+    {
+        Ray downRay(transform.Position + glm::vec3(0.0f, 1.2f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f));
+        float tHit = 0.0f;
+        glm::vec3 hitPoint(0.0f);
+        if (buildingEntity->intersectRay(downRay, tHit, hitPoint, true) && tHit < 2.5f)
+        {
+            float groundY = hitPoint.y;
+            // Suavizado exponencial para transiciones suaves en gradas y losas
+            transform.Position.y = glm::mix(transform.Position.y, groundY, std::min(1.0f, deltaTime * 14.0f));
+        }
     }
 }
 

@@ -29,6 +29,7 @@ class NavGraph
 public:
     std::vector<NavNode> nodes;
     std::vector<NavEdge> edges;
+    float stairCostFactor{1.6f}; // Factor de penalización fisiológica/biomecánica por descenso de escaleras
 
     NavGraph(bool usePabellonReal = false);
     ~NavGraph();
