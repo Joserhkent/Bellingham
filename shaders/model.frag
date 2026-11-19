@@ -93,6 +93,7 @@ uniform float u_EmergencyIntensity;
 uniform float u_Time;
 uniform bool u_Blackout;
 uniform bool u_GammaCorrection;
+uniform bool u_HideRoof;
 
 // Función para calcular sombras con PCF (Percentage Closer Filtering)
 float CalcShadow(vec4 fragPosLightSpace, vec3 normal, vec3 lightDir)
@@ -231,6 +232,12 @@ vec3 CalcSpotLight(SpotLight light, vec3 normal, vec3 fragPos, vec3 viewDir, vec
 
 void main()
 {
+    // Descarte de techo para modo de corte arquitectónico / casa de muñecas
+    if (u_HideRoof && FragPos.y > 8.70)
+    {
+        discard;
+    }
+
     vec3 norm = normalize(Normal);
     // Perturbación de normal mediante Normal Mapping en espacio tangente
     if (hasNormalMap)

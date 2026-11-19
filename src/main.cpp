@@ -52,6 +52,14 @@ bool showTangents = false;
 bool enableNormalMapping = true;
 bool enableRoughnessMapping = true;
 
+// Estado del Game HUD y Corte Arquitectónico (Requerimiento de usuario)
+bool showInspector = false;      // Oculto por defecto para vista limpia; F1 para docente
+bool showGameHUD = true;         // Interfaz de juego limpia y moderna
+bool hideRoof = false;           // Modo corte de azotea (permite ver interiores desde arriba); tecla T
+bool enableBlackout = false;     // Corte de energía; tecla B
+bool enableFrustumCulling = true;
+int activeFloorView = 4;         // 1: Piso 1, 2: Piso 2, 3: Piso 3, 4: Exterior
+
 // Instancia de Gizmos Propios 3D (Fase 2.d)
 Gizmo gizmo;
 
@@ -119,6 +127,7 @@ void processInput(GLFWwindow* window);
 void performRaycastSelection(int windowWidth, int windowHeight, const glm::mat4& view, const glm::mat4& projection);
 void glfw_error_callback(int error, const char* description);
 static void setCursorMode(GLFWwindow* window, bool captured);
+static void setNavMode(GLFWwindow* w, NavMode m);
 static void captureScreenshot(const std::string& path, int width, int height);
 static float normalizeAngle(float angle);
 static void drawFrustumWireframe(const std::vector<glm::vec3>& corners, const glm::vec3& camPos, const glm::mat4& view, const glm::mat4& proj, const Shader& lineShader);
@@ -343,6 +352,166 @@ static void drawEntityNormalsAndTangents(const Entity* entity,
     glBindVertexArray(0);
 }
 
+static void renderGameHUD(GLFWwindow* window, int winW, int winH, float fps, EmergencyLighting& emergency,
+                          bool& hideRoof, bool& showNavGraph, bool& enableBlackout, bool& showInspector,
+                          int& activeFloorView, NavMode currentNavMode, std::vector<Avatar>* avatars)
+{
+    // 1. Barra Superior Moderna Translúcida (HUD Principal)
+    ImGuiWindowFlags topBarFlags = ImGuiWindowFlags_NoDecoration |
+                                   ImGuiWindowFlags_AlwaysAutoResize |
+                                   ImGuiWindowFlags_NoSavedSettings |
+                                   ImGuiWindowFlags_NoFocusOnAppearing |
+                                   ImGuiWindowFlags_NoNav |
+                                   ImGuiWindowFlags_NoMove;
+
+    ImGui::SetNextWindowPos(ImVec2(16.0f, 16.0f), ImGuiCond_Always);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 8.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(14.0f, 10.0f));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.06f, 0.08f, 0.12f, 0.88f));
+    ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.18f, 0.35f, 0.55f, 0.90f));
+
+    if (ImGui::Begin("GameHUD_TopBar", nullptr, topBarFlags))
+    {
+        ImGui::TextColored(ImVec4(0.20f, 0.85f, 1.0f, 1.0f), "GEMELO DIGITAL UNT - PABELLÓN INFORMÁTICA");
+        ImGui::SameLine();
+        ImGui::TextDisabled("| Ing. J. L. Peralta Lujan");
+        ImGui::SameLine();
+        ImGui::TextColored(ImVec4(0.6f, 0.9f, 0.6f, 1.0f), "[%.0f FPS]", fps);
+
+        ImGui::Separator();
+
+        // Botones de Teletransporte Directo a cada Piso
+        ImGui::Text("Entrar a Piso:");
+        ImGui::SameLine();
+        if (ImGui::Button(" 1: Piso 1 (PB) ") || (ImGui::IsKeyPressed(ImGuiKey_1) && !ImGui::GetIO().WantTextInput))
+        {
+            camera.Position = glm::vec3(0.0f, 1.60f, 0.0f);
+            camera.Yaw = -90.0f;
+            camera.Pitch = 0.0f;
+            camera.updateCameraVectors();
+            setNavMode(window, NavMode::FPS);
+            activeFloorView = 1;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(" 2: Piso 2 ") || (ImGui::IsKeyPressed(ImGuiKey_2) && !ImGui::GetIO().WantTextInput))
+        {
+            camera.Position = glm::vec3(0.0f, 4.60f, 0.0f);
+            camera.Yaw = -90.0f;
+            camera.Pitch = 0.0f;
+            camera.updateCameraVectors();
+            setNavMode(window, NavMode::FPS);
+            activeFloorView = 2;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(" 3: Piso 3 ") || (ImGui::IsKeyPressed(ImGuiKey_3) && !ImGui::GetIO().WantTextInput))
+        {
+            camera.Position = glm::vec3(0.0f, 7.60f, 0.0f);
+            camera.Yaw = -90.0f;
+            camera.Pitch = 0.0f;
+            camera.updateCameraVectors();
+            setNavMode(window, NavMode::FPS);
+            activeFloorView = 3;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(" 4: Exterior ") || (ImGui::IsKeyPressed(ImGuiKey_4) && !ImGui::GetIO().WantTextInput))
+        {
+            camera.Position = glm::vec3(0.0f, 18.0f, 32.0f);
+            camera.Yaw = -90.0f;
+            camera.Pitch = -25.0f;
+            camera.updateCameraVectors();
+            setNavMode(window, NavMode::Idle);
+            activeFloorView = 4;
+        }
+
+        ImGui::Spacing();
+
+        // Conmutadores de Estado Rápido
+        const char* floorNames[] = { "", "Piso 1 (PB - Auditorio/Labs)", "Piso 2 (Aulas)", "Piso 3 (Labs/Servidores)", "Exterior Aereo" };
+        ImGui::Text("Ubicacion Actual: ");
+        ImGui::SameLine();
+        ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.20f, 1.0f), "%s", (activeFloorView >= 1 && activeFloorView <= 4) ? floorNames[activeFloorView] : "Libre");
+
+        ImGui::SameLine();
+        ImGui::TextDisabled(" | Modo: ");
+        ImGui::SameLine();
+        ImGui::TextColored(ImVec4(0.3f, 0.9f, 0.9f, 1.0f), "%s", (currentNavMode == NavMode::FPS ? "FPS (Caminar)" : "Orbit / Fly"));
+
+        // Acciones interactivas en botones
+        if (ImGui::Button(hideRoof ? "[T] Poner Techo" : "[T] Quitar Techo (Corte 3D)"))
+        {
+            hideRoof = !hideRoof;
+        }
+        ImGui::SameLine();
+
+        if (emergency.state == EmergencyState::NORMAL)
+        {
+            if (ImGui::Button("[F] Evacuacion: Iniciar"))
+            {
+                emergency.state = EmergencyState::EVACUACION;
+                emergency.active = true;
+                if (avatars) { for (auto& av : *avatars) av.startNavigation(); }
+            }
+        }
+        else
+        {
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.8f, 0.2f, 0.2f, 0.9f));
+            if (ImGui::Button("[F] Emergencia Activa (Restablecer)"))
+            {
+                emergency.state = EmergencyState::NORMAL;
+                emergency.active = false;
+                if (avatars) { for (auto& av : *avatars) av.resetToStart(); }
+            }
+            ImGui::PopStyleColor();
+        }
+
+        ImGui::SameLine();
+        if (ImGui::Button(enableBlackout ? "[B] Luz: Encender" : "[B] Luz: Apagon"))
+        {
+            enableBlackout = !enableBlackout;
+        }
+
+        ImGui::SameLine();
+        if (ImGui::Button(showNavGraph ? "[G] Ocultar Grafo" : "[G] Ver Grafo"))
+        {
+            showNavGraph = !showNavGraph;
+        }
+
+        ImGui::SameLine();
+        ImGui::PushStyleColor(ImGuiCol_Button, showInspector ? ImVec4(0.2f, 0.5f, 0.8f, 0.9f) : ImVec4(0.2f, 0.2f, 0.25f, 0.9f));
+        if (ImGui::Button("[F1] Inspector Docente"))
+        {
+            showInspector = !showInspector;
+        }
+        ImGui::PopStyleColor();
+    }
+    ImGui::End();
+    ImGui::PopStyleColor(2);
+    ImGui::PopStyleVar(2);
+
+    // 2. Barra Inferior de Comandos y Atajos de Teclado
+    ImGuiWindowFlags btmFlags = ImGuiWindowFlags_NoDecoration |
+                                ImGuiWindowFlags_AlwaysAutoResize |
+                                ImGuiWindowFlags_NoSavedSettings |
+                                ImGuiWindowFlags_NoFocusOnAppearing |
+                                ImGuiWindowFlags_NoNav |
+                                ImGuiWindowFlags_NoMove;
+
+    ImGui::SetNextWindowPos(ImVec2(16.0f, static_cast<float>(winH) - 48.0f), ImGuiCond_Always);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 6.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12.0f, 6.0f));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.04f, 0.05f, 0.08f, 0.82f));
+    ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.20f, 0.25f, 0.35f, 0.70f));
+
+    if (ImGui::Begin("GameHUD_BottomBar", nullptr, btmFlags))
+    {
+        ImGui::TextColored(ImVec4(0.85f, 0.85f, 0.88f, 1.0f),
+            "[WASD] Caminar  |  [SHIFT] Correr  |  [TAB] Activar/Liberar Raton  |  [1/2/3] Pisos 1-3  |  [4] Exterior  |  [T] Quitar Techo  |  [F] Evacuar  |  [B] Apagon  |  [F1] Inspector");
+    }
+    ImGui::End();
+    ImGui::PopStyleColor(2);
+    ImGui::PopStyleVar(2);
+}
+
 int main()
 {
     glfwSetErrorCallback(glfw_error_callback);
@@ -458,7 +627,7 @@ int main()
         entities.push_back(&buildingEntity);
 
         Entity obstacleEntity(1, "Obstáculo / Zona de Derrumbe", &obstacleModel);
-        Transform obstacleTransform(glm::vec3(4.0f, 5.00f, 0.0f));
+        Transform obstacleTransform(glm::vec3(4.0f, 6.00f, 0.0f));
         obstacleEntity.setInitialTransform(obstacleTransform);
         obstacleEntity.tintColor = glm::vec3(0.95f, 0.50f, 0.20f);
         obstacleEntity.material.ambient = glm::vec3(0.25f);
@@ -472,7 +641,7 @@ int main()
         entities.push_back(&obstacleEntity);
 
         Entity calibrationCube(2, "Cubo de Calibración 3D", &cubeMesh, cubeAABB);
-        Transform cubeTransformObj(glm::vec3(21.0f, 5.80f, -6.0f), glm::vec3(15.0f, 25.0f, 0.0f), glm::vec3(1.4f));
+        Transform cubeTransformObj(glm::vec3(21.0f, 6.80f, -6.0f), glm::vec3(15.0f, 25.0f, 0.0f), glm::vec3(1.4f));
         calibrationCube.setInitialTransform(cubeTransformObj);
         calibrationCube.tintColor = glm::vec3(1.0f);
         calibrationCube.material.ambient = glm::vec3(0.30f);
@@ -501,30 +670,30 @@ int main()
         // Calibrar dirección solar según acimut de orientación del pabellón (130 grados respecto al Norte)
         dirLight.direction = glm::normalize(glm::vec3(std::cos(glm::radians(130.0f)), -1.2f, std::sin(glm::radians(130.0f))));
 
-        // Configuración de array de luces puntuales para los ambientes y pasillos del Piso 3 (y = 6.80 m)
-        PointLight lightOeste;
-        lightOeste.position = glm::vec3(-20.0f, 6.80f, 0.0f);
-        lightOeste.color = glm::vec3(1.0f, 0.85f, 0.65f); // Tono cálido oeste
-        lightOeste.radius = 18.0f;
-        pointLights.push_back(lightOeste);
+        // Configuración de array de luces puntuales para los 3 pisos del Pabellón (P1=2.4m, P2=5.4m, P3=8.4m)
+        PointLight lightPiso1;
+        lightPiso1.position = glm::vec3(0.0f, 2.40f, 0.0f);
+        lightPiso1.color = glm::vec3(1.0f, 0.92f, 0.82f); // Tono cálido hall/pasillo P1
+        lightPiso1.radius = 24.0f;
+        pointLights.push_back(lightPiso1);
 
-        PointLight lightCentroOeste;
-        lightCentroOeste.position = glm::vec3(-6.0f, 6.80f, 0.0f);
-        lightCentroOeste.color = glm::vec3(0.90f, 0.95f, 1.0f); // Tono neutro / servidores
-        lightCentroOeste.radius = 18.0f;
-        pointLights.push_back(lightCentroOeste);
+        PointLight lightPiso2;
+        lightPiso2.position = glm::vec3(0.0f, 5.40f, 0.0f);
+        lightPiso2.color = glm::vec3(0.92f, 0.96f, 1.0f); // Tono neutro pasillo P2
+        lightPiso2.radius = 24.0f;
+        pointLights.push_back(lightPiso2);
 
-        PointLight lightCentroEste;
-        lightCentroEste.position = glm::vec3(8.0f, 6.80f, 0.0f);
-        lightCentroEste.color = glm::vec3(1.0f, 0.70f, 0.35f); // Tono ámbar centro
-        lightCentroEste.radius = 18.0f;
-        pointLights.push_back(lightCentroEste);
+        PointLight lightPiso3Oeste;
+        lightPiso3Oeste.position = glm::vec3(-14.0f, 8.40f, 0.0f);
+        lightPiso3Oeste.color = glm::vec3(1.0f, 0.85f, 0.65f); // Tono cálido Labs P3
+        lightPiso3Oeste.radius = 24.0f;
+        pointLights.push_back(lightPiso3Oeste);
 
-        PointLight lightEste;
-        lightEste.position = glm::vec3(22.0f, 6.80f, 0.0f);
-        lightEste.color = glm::vec3(0.85f, 0.95f, 0.95f); // Tono salida este
-        lightEste.radius = 18.0f;
-        pointLights.push_back(lightEste);
+        PointLight lightPiso3Este;
+        lightPiso3Este.position = glm::vec3(14.0f, 8.40f, 0.0f);
+        lightPiso3Este.color = glm::vec3(0.85f, 0.95f, 1.0f); // Tono frío Servidores/Magna P3
+        lightPiso3Este.radius = 24.0f;
+        pointLights.push_back(lightPiso3Este);
 
         // Inicializar Grafo de Navegación A* del Pabellón (Piso 3 + Escaleras a Planta Baja) y Multitud de Avatares
         NavGraph navGraph(true);
@@ -559,9 +728,7 @@ int main()
         lastFrame = static_cast<float>(glfwGetTime());
 
         // Parámetros de aceleración, corte de energía y corrección gamma (Fase 3b)
-        bool enableFrustumCulling = true;
         CullStatistics cullStats;
-        bool enableBlackout = false;
         bool enableGamma = true;
         float sceneVisibility = 1.0f;
 
@@ -718,6 +885,7 @@ int main()
             modelShader.setMat4("projection", projection);
             modelShader.setVec3("viewPos", camera.Position);
             modelShader.setMat4("lightSpaceMatrix", lightSpaceMatrix);
+            modelShader.setBool("u_HideRoof", hideRoof);
 
             // Parámetros de modelo de iluminación
             modelShader.setInt("u_LightingModel", (lightingModel == LightingModel::PHONG) ? 0 : 1);
@@ -904,15 +1072,28 @@ int main()
 
             sceneVisibility = enableBlackout ? 0.225f : 1.0f;
 
-            inspector.render(entities, selectedEntityIndex, camera, view, projection,
-                             win_w, win_h, currentMouseX, currentMouseY,
-                             lastRay, lastRayHit, lastHitDistance, lastHitPoint,
-                             autoRotate, autoRotateSpeed, showAABB, cursorCaptured,
-                             lightingModel, dirLight, pointLights, spotLight, shadowMap, emergency,
-                             &navGraph, &avatars, &activePath, &flySpeedScale, getNavModeName(navMode),
-                             &showNavGraph, &gizmo, &showSecondaryViewport, &showNormals, &showTangents,
-                             &enableNormalMapping, &enableRoughnessMapping,
-                             &enableFrustumCulling, &cullStats, &enableBlackout, &enableGamma, &sceneVisibility);
+            // Renderizado de Game HUD limpio y minimalista (siempre activo para navegación directa)
+            if (showGameHUD)
+            {
+                float fps = ImGui::GetIO().Framerate;
+                renderGameHUD(window, win_w, win_h, fps, emergency,
+                              hideRoof, showNavGraph, enableBlackout, showInspector,
+                              activeFloorView, navMode, &avatars);
+            }
+
+            // El Inspector Gráfico Técnico solo se dibuja si el usuario o docente lo activa explícitamente con F1
+            if (showInspector)
+            {
+                inspector.render(entities, selectedEntityIndex, camera, view, projection,
+                                 win_w, win_h, currentMouseX, currentMouseY,
+                                 lastRay, lastRayHit, lastHitDistance, lastHitPoint,
+                                 autoRotate, autoRotateSpeed, showAABB, cursorCaptured,
+                                 lightingModel, dirLight, pointLights, spotLight, shadowMap, emergency,
+                                 &navGraph, &avatars, &activePath, &flySpeedScale, getNavModeName(navMode),
+                                 &showNavGraph, &gizmo, &showSecondaryViewport, &showNormals, &showTangents,
+                                 &enableNormalMapping, &enableRoughnessMapping,
+                                 &enableFrustumCulling, &cullStats, &enableBlackout, &enableGamma, &sceneVisibility);
+            }
             inspector.endFrame();
 
             glfwSwapBuffers(window);
@@ -1250,6 +1431,112 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
     if (key == GLFW_KEY_TAB)
     {
         setNavMode(window, (navMode == NavMode::FPS) ? NavMode::Idle : NavMode::FPS);
+    }
+
+    // Teclas 1, 2, 3: Entrar inmediatamente a Piso 1, Piso 2 o Piso 3 (modo FPS interior)
+    if (key == GLFW_KEY_1)
+    {
+        camera.Position = glm::vec3(0.0f, 1.60f, 0.0f);
+        camera.Yaw = -90.0f;
+        camera.Pitch = 0.0f;
+        camera.updateCameraVectors();
+        setNavMode(window, NavMode::FPS);
+        activeFloorView = 1;
+        std::cout << "[Navegacion] Entrando a PISO 1 (Planta Baja, Pasillo Central)\n";
+    }
+    if (key == GLFW_KEY_2)
+    {
+        camera.Position = glm::vec3(0.0f, 4.60f, 0.0f);
+        camera.Yaw = -90.0f;
+        camera.Pitch = 0.0f;
+        camera.updateCameraVectors();
+        setNavMode(window, NavMode::FPS);
+        activeFloorView = 2;
+        std::cout << "[Navegacion] Entrando a PISO 2 (Pasillo Central de Aulas)\n";
+    }
+    if (key == GLFW_KEY_3)
+    {
+        camera.Position = glm::vec3(0.0f, 7.60f, 0.0f);
+        camera.Yaw = -90.0f;
+        camera.Pitch = 0.0f;
+        camera.updateCameraVectors();
+        setNavMode(window, NavMode::FPS);
+        activeFloorView = 3;
+        std::cout << "[Navegacion] Entrando a PISO 3 (Laboratorios y Servidores)\n";
+    }
+    // Tecla 4: Vista Exterior General
+    if (key == GLFW_KEY_4)
+    {
+        camera.Position = glm::vec3(0.0f, 18.0f, 32.0f);
+        camera.Yaw = -90.0f;
+        camera.Pitch = -25.0f;
+        camera.updateCameraVectors();
+        setNavMode(window, NavMode::Idle);
+        activeFloorView = 4;
+        std::cout << "[Navegacion] Vista Exterior General Aerea\n";
+    }
+
+    // F1: Alternar Inspector Tecnico del Docente
+    if (key == GLFW_KEY_F1)
+    {
+        showInspector = !showInspector;
+        std::cout << "[UI] Inspector Tecnico: " << (showInspector ? "ACTIVADO" : "OCULTO") << std::endl;
+    }
+
+    // T: Alternar Corte de Techo / Cubierta (permite ver interiores desde arriba en 3D)
+    if (key == GLFW_KEY_T)
+    {
+        hideRoof = !hideRoof;
+        std::cout << "[Arquitectura] Corte de Techo: " << (hideRoof ? "SIN TECHO (Corte activo)" : "CON TECHO") << std::endl;
+    }
+
+    // B: Alternar Modo Apagon (Blackout)
+    if (key == GLFW_KEY_B)
+    {
+        enableBlackout = !enableBlackout;
+        std::cout << "[Iluminacion] Apagon (Blackout): " << (enableBlackout ? "ACTIVADO" : "DESACTIVADO") << std::endl;
+    }
+
+    // G: Alternar Grafo de Navegacion 3D
+    if (key == GLFW_KEY_G)
+    {
+        showNavGraph = !showNavGraph;
+        std::cout << "[NavGraph] Visualizacion de grafo: " << (showNavGraph ? "VISIBLE" : "OCULTO") << std::endl;
+    }
+
+    // C: Alternar modo seguimiento de avatar lider (Joserh Kent)
+    if (key == GLFW_KEY_C)
+    {
+        if (camera.mode == CameraMode::SEGUIMIENTO)
+        {
+            camera.mode = CameraMode::LIBRE;
+            std::cout << "[Camara] Modo libre activado\n";
+        }
+        else
+        {
+            camera.mode = CameraMode::SEGUIMIENTO;
+            camera.followAvatarIndex = 0;
+            std::cout << "[Camara] Siguiendo al avatar lider (Joserh Kent)\n";
+        }
+    }
+
+    // E: Alternar Evacuacion (igual que F)
+    if (key == GLFW_KEY_E)
+    {
+        if (emergency.state == EmergencyState::NORMAL)
+        {
+            emergency.state = EmergencyState::EVACUACION;
+            emergency.active = true;
+            if (g_pAvatars) { for (auto& av : *g_pAvatars) av.startNavigation(); }
+            std::cout << "[Emergencia] Evacuacion INICIADA\n";
+        }
+        else
+        {
+            emergency.state = EmergencyState::NORMAL;
+            emergency.active = false;
+            if (g_pAvatars) { for (auto& av : *g_pAvatars) av.resetToStart(); }
+            std::cout << "[Emergencia] Estado NORMAL restablecido\n";
+        }
     }
 
     // P: Pausar / Iniciar giro de la entidad seleccionada

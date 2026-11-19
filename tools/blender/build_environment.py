@@ -263,8 +263,10 @@ def generate_mtl(mtl_path):
         materials = [
             ("Mat_Piso_PlantaBaja", (0.50, 0.52, 0.55), (0.65, 0.67, 0.70), (0.15, 0.15, 0.15)),
             ("Mat_Base_Pisos1y2", (0.35, 0.38, 0.42), (0.55, 0.58, 0.62), (0.10, 0.10, 0.10)),
+            ("Mat_Piso_Nivel2", (0.45, 0.48, 0.52), (0.68, 0.70, 0.74), (0.15, 0.15, 0.15)),
             ("Mat_Losa_Piso3", (0.60, 0.62, 0.65), (0.78, 0.80, 0.84), (0.25, 0.25, 0.25)),
             ("Mat_Edificio_Concreto", (0.75, 0.78, 0.82), (0.85, 0.88, 0.92), (0.30, 0.30, 0.30)),
+            ("Mat_Techo_Cubierta", (0.65, 0.68, 0.72), (0.78, 0.80, 0.84), (0.20, 0.20, 0.20)),
             ("Mat_Parapeto", (0.65, 0.68, 0.72), (0.75, 0.78, 0.82), (0.20, 0.20, 0.20)),
             ("Mat_Columnas_Estructurales", (0.45, 0.48, 0.52), (0.65, 0.68, 0.72), (0.20, 0.20, 0.20)),
             ("Mat_Escaleras", (0.55, 0.58, 0.62), (0.70, 0.73, 0.77), (0.20, 0.20, 0.20)),
@@ -279,16 +281,75 @@ def generate_mtl(mtl_path):
             f.write("Ns 32.0\n")
             f.write("d 1.0\n\n")
 
+def build_floor_walls(builder, y_base, clear_h, floor_num, e_perim, e_tab, largo, ancho, half_l, half_w):
+    z_pas_norte = -1.2
+    z_pas_sur = 1.2
+
+    # Fachadas Perimetrales con ventanas continuas
+    # Fachada Norte (-Z)
+    builder.current_material = "Mat_Edificio_Concreto"
+    builder.add_box((0.0, y_base + 0.50, -half_w + e_perim*0.5), (largo, 1.00, e_perim))
+    builder.add_box((0.0, y_base + clear_h - 0.20, -half_w + e_perim*0.5), (largo, 0.40, e_perim)) # Dintel
+
+    # Fachada Sur (+Z)
+    if floor_num == 1:
+        # En Planta Baja dejamos el portal de ingreso central abierto (x in [-3.0, 3.0])
+        w_side_s = (largo - 6.0) * 0.5
+        x_side_so = -3.0 - w_side_s * 0.5
+        x_side_se =  3.0 + w_side_s * 0.5
+        builder.add_box((x_side_so, y_base + 0.50, half_w - e_perim*0.5), (w_side_s, 1.00, e_perim))
+        builder.add_box((x_side_so, y_base + clear_h - 0.20, half_w - e_perim*0.5), (w_side_s, 0.40, e_perim))
+        builder.add_box((x_side_se, y_base + 0.50, half_w - e_perim*0.5), (w_side_s, 1.00, e_perim))
+        builder.add_box((x_side_se, y_base + clear_h - 0.20, half_w - e_perim*0.5), (w_side_s, 0.40, e_perim))
+        # Dintel sobre portal de ingreso
+        builder.add_box((0.0, y_base + clear_h - 0.20, half_w - e_perim*0.5), (6.0, 0.40, e_perim))
+    else:
+        builder.add_box((0.0, y_base + 0.50,  half_w - e_perim*0.5), (largo, 1.00, e_perim))
+        builder.add_box((0.0, y_base + clear_h - 0.20,  half_w - e_perim*0.5), (largo, 0.40, e_perim))
+
+    # Muros Longitudinales del Pasillo Central
+    # Aulas Norte (3 ambientes)
+    builder.add_wall_with_door((-29.0, z_pas_norte), (-11.0, z_pas_norte), y_base, clear_h, e_tab, 0.79, 1.10, 2.20)
+    builder.add_wall_with_door((-11.0, z_pas_norte), ( 11.0, z_pas_norte), y_base, clear_h, e_tab, 0.50, 1.20, 2.20)
+    builder.add_wall_with_door(( 11.0, z_pas_norte), ( 29.0, z_pas_norte), y_base, clear_h, e_tab, 0.26, 1.10, 2.20)
+
+    # Aulas Sur (3 ambientes)
+    if floor_num == 1:
+        builder.add_wall_with_door((-29.0, z_pas_sur), (-14.0, z_pas_sur), y_base, clear_h, e_tab, 0.73, 1.00, 2.20)
+        # Gran vano abierto al Hall de Ingreso
+        builder.add_wall_with_door((-14.0, z_pas_sur), (  8.0, z_pas_sur), y_base, clear_h, e_tab, 0.50, 4.00, 2.50)
+        builder.add_wall_with_door((  8.0, z_pas_sur), ( 29.0, z_pas_sur), y_base, clear_h, e_tab, 0.31, 1.20, 2.20)
+    else:
+        builder.add_wall_with_door((-29.0, z_pas_sur), (-14.0, z_pas_sur), y_base, clear_h, e_tab, 0.73, 1.00, 2.20)
+        builder.add_wall_with_door((-14.0, z_pas_sur), (  8.0, z_pas_sur), y_base, clear_h, e_tab, 0.40, 1.10, 2.20)
+        builder.add_wall_with_door((  8.0, z_pas_sur), ( 29.0, z_pas_sur), y_base, clear_h, e_tab, 0.31, 1.20, 2.20)
+
+    # Tabiques divisorios transversales entre aulas
+    builder.add_box((-11.0, y_base + clear_h*0.5, -(half_w + 1.2)*0.5), (e_tab, clear_h, half_w - 1.2))
+    builder.add_box(( 11.0, y_base + clear_h*0.5, -(half_w + 1.2)*0.5), (e_tab, clear_h, half_w - 1.2))
+    builder.add_box((-14.0, y_base + clear_h*0.5,  (half_w + 1.2)*0.5), (e_tab, clear_h, half_w - 1.2))
+    builder.add_box((  8.0, y_base + clear_h*0.5,  (half_w + 1.2)*0.5), (e_tab, clear_h, half_w - 1.2))
+
+    # Puertas de acceso a cajas de escaleras en los extremos del pasillo
+    builder.add_wall_with_door((-29.0, -3.0), (-29.0, 3.0), y_base, clear_h, e_tab, 0.50, 1.80, 2.20)
+    builder.add_wall_with_door(( 29.0, -3.0), ( 29.0, 3.0), y_base, clear_h, e_tab, 0.50, 1.80, 2.20)
+
+    # Columnas estructurales del pasillo (16 columnas)
+    builder.current_material = "Mat_Columnas_Estructurales"
+    for col_x in [-28.0, -20.0, -12.0, -4.0, 4.0, 12.0, 20.0, 28.0]:
+        builder.add_box((col_x, y_base + clear_h*0.5, -1.3), (0.4, clear_h, 0.6))
+        builder.add_box((col_x, y_base + clear_h*0.5,  1.3), (0.4, clear_h, 0.6))
+
+
 def build_full_pavilion(data, obj_path):
     builder = OBJBuilder()
 
     largo = 69.28
     ancho = 22.90
-    h_piso = 2.50       # Altura por piso dictada por el usuario Joserh Kent: 2.50 m
-    altura_p3 = 2.30    # Altura interior libre de tabiques en Piso 3
+    h_piso = 3.00       # Altura por piso dictada por el usuario Joserh Kent: 3.00 m
+    clear_h = 2.80      # Altura interior libre neta
     e_perim = 0.25
     e_tab = 0.15
-    y_p3 = 2 * h_piso   # Cota rasante de Piso 3: +5.00 m
     half_l = largo * 0.5 # 34.64 m
     half_w = ancho * 0.5 # 11.45 m
 
@@ -300,133 +361,94 @@ def build_full_pavilion(data, obj_path):
     builder.current_material = "Mat_Zona_Segura"
     builder.add_box((0.0, 0.02, 16.0), (16.0, 0.04, 8.0), uv_scale=0.5)
 
-    # 2. BLOQUE BASE DE PISOS 1 Y 2 (y in [0.0, 4.80] m)
-    # Cuerpo central envolvente de Pisos 1 y 2 entre las dos cajas de escaleras
-    builder.current_material = "Mat_Base_Pisos1y2"
-    builder.add_box((0.0, 2.40, 0.0), (58.0, 4.80, ancho), uv_scale=0.2)
+    # 2. PISO 1 (PLANTA BAJA: y in [0.00, 3.00] m) - ACCESIBLE Y RECORRIBLE
+    build_floor_walls(builder, 0.00, clear_h, 1, e_perim, e_tab, largo, ancho, half_l, half_w)
 
-    # Paredes envolventes exteriores de las cajas de escaleras en Pisos 1 y 2
+    # Losa de entrepiso Piso 2 (y in [2.80, 3.00] m)
+    builder.current_material = "Mat_Piso_Nivel2"
+    builder.add_box((0.0, 2.90, 0.0), (58.0, 0.20, ancho), uv_scale=0.5)
+
+    # 3. PISO 2 (y in [3.00, 6.00] m) - ACCESIBLE Y RECORRIBLE
+    build_floor_walls(builder, 3.00, clear_h, 2, e_perim, e_tab, largo, ancho, half_l, half_w)
+
+    # Losa de entrepiso Piso 3 (y in [5.80, 6.00] m)
+    builder.current_material = "Mat_Losa_Piso3"
+    builder.add_box((0.0, 5.90, 0.0), (58.0, 0.20, ancho), uv_scale=0.5)
+
+    # 4. PISO 3 (y in [6.00, 9.00] m) - ACCESIBLE Y RECORRIBLE
+    build_floor_walls(builder, 6.00, clear_h, 3, e_perim, e_tab, largo, ancho, half_l, half_w)
+
+    # 5. CAJAS DE ESCALERAS ENVOLVENTES (OESTE Y ESTE)
     w_caja_x = half_l - 29.0 # 5.64 m
     x_caja_o = -(29.0 + half_l) * 0.5 # -31.82 m
     x_caja_e =  (29.0 + half_l) * 0.5 #  31.82 m
+    h_caja = 9.00 # Altura envolvente hasta cubierta
 
+    builder.current_material = "Mat_Edificio_Concreto"
     # Muros laterales Norte de las cajas de escaleras
-    builder.add_box((x_caja_o, 2.40, -half_w + e_perim*0.5), (w_caja_x, 4.80, e_perim))
-    builder.add_box((x_caja_e, 2.40, -half_w + e_perim*0.5), (w_caja_x, 4.80, e_perim))
+    builder.add_box((x_caja_o, h_caja*0.5, -half_w + e_perim*0.5), (w_caja_x, h_caja, e_perim))
+    builder.add_box((x_caja_e, h_caja*0.5, -half_w + e_perim*0.5), (w_caja_x, h_caja, e_perim))
 
     # Muros laterales Sur con puertas de salida exterior en Planta Baja hacia explanada
-    builder.add_wall_with_door((-half_l, half_w - e_perim*0.5), (-29.0, half_w - e_perim*0.5), 0.0, 4.80, e_perim, 0.80, 1.80, 2.20)
-    builder.add_wall_with_door(( 29.0, half_w - e_perim*0.5), ( half_l, half_w - e_perim*0.5), 0.0, 4.80, e_perim, 0.20, 1.80, 2.20)
+    builder.add_wall_with_door((-half_l, half_w - e_perim*0.5), (-29.0, half_w - e_perim*0.5), 0.0, h_caja, e_perim, 0.80, 1.80, 2.40)
+    builder.add_wall_with_door(( 29.0, half_w - e_perim*0.5), ( half_l, half_w - e_perim*0.5), 0.0, h_caja, e_perim, 0.20, 1.80, 2.40)
 
-    # Muros extremos Oeste y Este (cerramiento perimetral ciego)
-    builder.add_box((-half_l + e_perim*0.5, 2.40, 0.0), (e_perim, 4.80, ancho))
-    builder.add_box(( half_l - e_perim*0.5, 2.40, 0.0), (e_perim, 4.80, ancho))
+    # Muros extremos Oeste y Este (cerramientos perimetrales)
+    builder.add_box((-half_l + e_perim*0.5, h_caja*0.5, 0.0), (e_perim, h_caja, ancho))
+    builder.add_box(( half_l - e_perim*0.5, h_caja*0.5, 0.0), (e_perim, h_caja, ancho))
 
-    # 3. LOSA ESTRUCTURAL DE PISO 3 (y in [4.80, 5.00] m)
-    builder.current_material = "Mat_Losa_Piso3"
-    builder.add_box((0.0, 4.90, 0.0), (58.0, 0.20, ancho), uv_scale=0.5)
-
-    # 4. TERCER PISO (y in [5.00, 7.30] m): MUROS Y AMBIENTES
-    builder.current_material = "Mat_Edificio_Concreto"
-
-    # Fachadas Perimetrales del Piso 3 con antepecho de ventana a 1.00 m
-    # Fachada Norte (-Z)
-    builder.add_box((0.0, y_p3 + 0.50, -half_w + e_perim*0.5), (largo, 1.00, e_perim))
-    builder.add_box((0.0, y_p3 + 2.05, -half_w + e_perim*0.5), (largo, 0.50, e_perim)) # Dintel superior fachada
-
-    # Fachada Sur (+Z)
-    builder.add_box((0.0, y_p3 + 0.50,  half_w - e_perim*0.5), (largo, 1.00, e_perim))
-    builder.add_box((0.0, y_p3 + 2.05,  half_w - e_perim*0.5), (largo, 0.50, e_perim))
-
-    # Fachadas Oeste y Este (-X y +X) en Piso 3
-    builder.add_box((-half_l + e_perim*0.5, y_p3 + altura_p3*0.5, 0.0), (e_perim, altura_p3, ancho))
-    builder.add_box(( half_l - e_perim*0.5, y_p3 + altura_p3*0.5, 0.0), (e_perim, altura_p3, ancho))
-
-    # Muros Longitudinales del Pasillo Central (Norte: z = -1.2 m | Sur: z = +1.2 m)
-    # Con vanos de puertas recortados exactamente para circulación sin colisión
-    z_pas_norte = -1.2
-    z_pas_sur = 1.2
-
-    # Aulas Norte: Lab 1, Lab 2, Lab 3
-    builder.add_wall_with_door((-29.0, z_pas_norte), (-11.0, z_pas_norte), y_p3, altura_p3, e_tab, 0.79, 1.10, 2.10)
-    builder.add_wall_with_door((-11.0, z_pas_norte), ( 11.0, z_pas_norte), y_p3, altura_p3, e_tab, 0.45, 1.10, 2.10)
-    builder.add_wall_with_door(( 11.0, z_pas_norte), ( 29.0, z_pas_norte), y_p3, altura_p3, e_tab, 0.26, 1.10, 2.10)
-
-    # Aulas Sur: Servidores, Profesores, Grados
-    builder.add_wall_with_door((-29.0, z_pas_sur), (-14.0, z_pas_sur), y_p3, altura_p3, e_tab, 0.73, 1.00, 2.10)
-    builder.add_wall_with_door((-14.0, z_pas_sur), (  8.0, z_pas_sur), y_p3, altura_p3, e_tab, 0.40, 1.10, 2.10)
-    builder.add_wall_with_door((  8.0, z_pas_sur), ( 29.0, z_pas_sur), y_p3, altura_p3, e_tab, 0.31, 1.20, 2.10)
-
-    # Tabiques divisorios transversales entre aulas
-    builder.add_box((-11.0, y_p3 + altura_p3*0.5, -(half_w + 1.2)*0.5), (e_tab, altura_p3, half_w - 1.2))
-    builder.add_box(( 11.0, y_p3 + altura_p3*0.5, -(half_w + 1.2)*0.5), (e_tab, altura_p3, half_w - 1.2))
-    builder.add_box((-14.0, y_p3 + altura_p3*0.5,  (half_w + 1.2)*0.5), (e_tab, altura_p3, half_w - 1.2))
-    builder.add_box((  8.0, y_p3 + altura_p3*0.5,  (half_w + 1.2)*0.5), (e_tab, altura_p3, half_w - 1.2))
-
-    # Puertas de acceso a cajas de escaleras en Piso 3
-    builder.add_wall_with_door((-29.0, -3.0), (-29.0, 3.0), y_p3, altura_p3, e_tab, 0.50, 1.80, 2.10)
-    builder.add_wall_with_door(( 29.0, -3.0), ( 29.0, 3.0), y_p3, altura_p3, e_tab, 0.50, 1.60, 2.10)
-
-    # Columnas estructurales del pasillo (16 columnas)
-    builder.current_material = "Mat_Columnas_Estructurales"
-    for col_x in [-28.0, -20.0, -12.0, -4.0, 4.0, 12.0, 20.0, 28.0]:
-        builder.add_box((col_x, y_p3 + altura_p3*0.5, -1.3), (0.4, altura_p3, 0.6))
-        builder.add_box((col_x, y_p3 + altura_p3*0.5,  1.3), (0.4, altura_p3, 0.6))
-
-    # 5. LOSA DE TECHO / CUBIERTA Y PARAPETO DE AZOTEA (y in [7.30, 8.50] m)
-    builder.current_material = "Mat_Edificio_Concreto"
-    builder.add_box((0.0, 7.40, 0.0), (largo, 0.20, ancho), uv_scale=0.5)
+    # 6. LOSA DE TECHO / CUBIERTA Y PARAPETO DE AZOTEA (y in [8.80, 10.00] m)
+    builder.current_material = "Mat_Techo_Cubierta"
+    builder.add_box((0.0, 8.90, 0.0), (largo, 0.20, ancho), uv_scale=0.5)
 
     # Parapeto perimetral de seguridad en azotea (altura 1.0 m)
     builder.current_material = "Mat_Parapeto"
-    builder.add_box((0.0, 8.00, -half_w + e_perim*0.5), (largo, 1.00, e_perim))
-    builder.add_box((0.0, 8.00,  half_w - e_perim*0.5), (largo, 1.00, e_perim))
-    builder.add_box((-half_l + e_perim*0.5, 8.00, 0.0), (e_perim, 1.00, ancho))
-    builder.add_box(( half_l - e_perim*0.5, 8.00, 0.0), (e_perim, 1.00, ancho))
+    builder.add_box((0.0, 9.50, -half_w + e_perim*0.5), (largo, 1.00, e_perim))
+    builder.add_box((0.0, 9.50,  half_w - e_perim*0.5), (largo, 1.00, e_perim))
+    builder.add_box((-half_l + e_perim*0.5, 9.50, 0.0), (e_perim, 1.00, ancho))
+    builder.add_box(( half_l - e_perim*0.5, 9.50, 0.0), (e_perim, 1.00, ancho))
 
-    # 6. ESCALERAS COMPLETAS ESTE Y OESTE (Piso 3 a Planta Baja: y = 5.00 m a 0.00 m)
+    # 7. ESCALERAS CONTINUAS DE 3 PISOS (Piso 3 a Planta Baja: y = 6.00 m a 0.00 m)
     builder.current_material = "Mat_Escaleras"
     w_flight = 1.30
-    z_desc = -0.80 # Tramo de descenso inicial (alejándose del acceso sur)
-    z_asce =  0.80 # Tramo que retorna hacia el frente sur
+    z_desc = -0.80
+    z_asce =  0.80
 
-    # Escalera Oeste: Descenso en 4 tramos paralelos (dog-leg) con descansos independientes
-    # Descanso Piso 3 (y=5.00 m)
-    builder.add_box((-29.75, 4.90, 0.0), (1.50, 0.20, 3.20))
+    # Escalera Oeste (4 tramos con descansos continuos)
+    # Descanso Piso 3 (y=6.00 m)
+    builder.add_box((-29.75, 5.90, 0.0), (1.50, 0.20, 3.20))
+    # Tramo 1: Piso 3 (y=6.00 m) -> Descanso 1 (y=4.50 m)
+    builder.add_stair_flight((-30.5, 6.00, z_desc), (-33.5, 4.50, z_desc), w_flight)
+    builder.add_box((-34.00, 4.40, 0.0), (1.00, 0.20, 3.20)) # Descanso intermedio 1 (Piso 2.5)
 
-    # Tramo 1: Piso 3 (y=5.00 m, x=-30.5) -> Descanso 1 (y=3.75 m, x=-33.5) en z=-0.80
-    builder.add_stair_flight((-30.5, 5.00, z_desc), (-33.5, 3.75, z_desc), w_flight)
-    builder.add_box((-34.00, 3.65, 0.0), (1.00, 0.20, 3.20)) # Descanso intermedio 1
+    # Tramo 2: Descanso 1 (y=4.50 m) -> Piso 2 (y=3.00 m)
+    builder.add_stair_flight((-33.5, 4.50, z_asce), (-30.5, 3.00, z_asce), w_flight)
+    builder.add_box((-29.75, 2.90, 0.0), (1.50, 0.20, 3.20)) # Descanso Nivel Piso 2
 
-    # Tramo 2: Descanso 1 (y=3.75 m, x=-33.5) -> Descanso Nivel 2 (y=2.50 m, x=-30.5) en z=+0.80
-    builder.add_stair_flight((-33.5, 3.75, z_asce), (-30.5, 2.50, z_asce), w_flight)
-    builder.add_box((-29.75, 2.40, 0.0), (1.50, 0.20, 3.20)) # Descanso Nivel 2
+    # Tramo 3: Piso 2 (y=3.00 m) -> Descanso 2 (y=1.50 m)
+    builder.add_stair_flight((-30.5, 3.00, z_desc), (-33.5, 1.50, z_desc), w_flight)
+    builder.add_box((-34.00, 1.40, 0.0), (1.00, 0.20, 3.20)) # Descanso intermedio 2 (Piso 1.5)
 
-    # Tramo 3: Descanso Nivel 2 (y=2.50 m, x=-30.5) -> Descanso 2 (y=1.25 m, x=-33.5) en z=-0.80
-    builder.add_stair_flight((-30.5, 2.50, z_desc), (-33.5, 1.25, z_desc), w_flight)
-    builder.add_box((-34.00, 1.15, 0.0), (1.00, 0.20, 3.20)) # Descanso intermedio 2
+    # Tramo 4: Descanso 2 (y=1.50 m) -> Planta Baja (y=0.00 m)
+    builder.add_stair_flight((-33.5, 1.50, z_asce), (-30.5, 0.00, z_asce), w_flight)
 
-    # Tramo 4: Descanso 2 (y=1.25 m, x=-33.5) -> Planta Baja (y=0.00 m, x=-30.5) en z=+0.80
-    builder.add_stair_flight((-33.5, 1.25, z_asce), (-30.5, 0.00, z_asce), w_flight)
+    # Escalera Este (4 tramos con descansos continuos)
+    # Descanso Piso 3 (y=6.00 m)
+    builder.add_box((29.75, 5.90, 0.0), (1.50, 0.20, 3.20))
+    # Tramo 1: Piso 3 (y=6.00 m) -> Descanso 1 (y=4.50 m)
+    builder.add_stair_flight((30.5, 6.00, z_desc), (33.5, 4.50, z_desc), w_flight)
+    builder.add_box((34.00, 4.40, 0.0), (1.00, 0.20, 3.20))
 
-    # Escalera Este: Descenso en 4 tramos paralelos (dog-leg)
-    # Descanso Piso 3 (y=5.00 m)
-    builder.add_box((29.75, 4.90, 0.0), (1.50, 0.20, 3.20))
+    # Tramo 2: Descanso 1 (y=4.50 m) -> Piso 2 (y=3.00 m)
+    builder.add_stair_flight((33.5, 4.50, z_asce), (30.5, 3.00, z_asce), w_flight)
+    builder.add_box((29.75, 2.90, 0.0), (1.50, 0.20, 3.20))
 
-    # Tramo 1: Piso 3 (y=5.00 m, x=30.5) -> Descanso 1 (y=3.75 m, x=33.5) en z=-0.80
-    builder.add_stair_flight((30.5, 5.00, z_desc), (33.5, 3.75, z_desc), w_flight)
-    builder.add_box((34.00, 3.65, 0.0), (1.00, 0.20, 3.20))
+    # Tramo 3: Piso 2 (y=3.00 m) -> Descanso 2 (y=1.50 m)
+    builder.add_stair_flight((30.5, 3.00, z_desc), (33.5, 1.50, z_desc), w_flight)
+    builder.add_box((34.00, 1.40, 0.0), (1.00, 0.20, 3.20))
 
-    # Tramo 2: Descanso 1 (y=3.75 m, x=33.5) -> Descanso Nivel 2 (y=2.50 m, x=30.5) en z=+0.80
-    builder.add_stair_flight((33.5, 3.75, z_asce), (30.5, 2.50, z_asce), w_flight)
-    builder.add_box((29.75, 2.40, 0.0), (1.50, 0.20, 3.20))
-
-    # Tramo 3: Descanso Nivel 2 (y=2.50 m, x=30.5) -> Descanso 2 (y=1.25 m, x=33.5) en z=-0.80
-    builder.add_stair_flight((30.5, 2.50, z_desc), (33.5, 1.25, z_desc), w_flight)
-    builder.add_box((34.00, 1.15, 0.0), (1.00, 0.20, 3.20))
-
-    # Tramo 4: Descanso 2 (y=1.25 m, x=33.5) -> Planta Baja (y=0.00 m, x=30.5) en z=+0.80
-    builder.add_stair_flight((33.5, 1.25, z_asce), (30.5, 0.00, z_asce), w_flight)
+    # Tramo 4: Descanso 2 (y=1.50 m) -> Planta Baja (y=0.00 m)
+    builder.add_stair_flight((33.5, 1.50, z_asce), (30.5, 0.00, z_asce), w_flight)
 
     # Exportar archivos OBJ y MTL
     mtl_path = os.path.splitext(obj_path)[0] + ".mtl"

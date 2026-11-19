@@ -5,7 +5,7 @@
 #include <memory>
 #include <glm/glm.hpp>
 #include "../core/Transform.h"
-#include "../core/CapsuleMesh.h"
+#include "../core/Model.h"
 #include "../core/Shader.h"
 
 class Entity;
@@ -51,5 +51,5 @@ public:
 private:
     std::vector<glm::vec3> currentPath;
     int targetWaypointIndex{0};
-    static std::shared_ptr<CapsuleMesh> s_capsuleMesh;
+    static std::shared_ptr<Model> s_humanoidModel;
 };

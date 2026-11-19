@@ -25,18 +25,18 @@
     {
       "id": "P3-ALT-01",
       "nombre": "Elevacion Y",
-      "valor": 5.0,
+      "valor": 6.0,
       "fuente": "estimado (usuario)",
       "responsable": "Joserh Kent",
-      "nota": "Dictado por Joserh Kent: altura de entrepiso de 2.50 m (Piso 3 en cota +5.00 m)"
+      "nota": "Dictado por Joserh Kent: altura de entrepiso de 3.00 m (Piso 3 en cota +6.00 m)"
     },
     {
       "id": "P3-ALT-02",
       "nombre": "Altura libre Y",
-      "valor": 2.3,
+      "valor": 2.8,
       "fuente": "estimado (usuario)",
       "responsable": "Joserh Kent",
-      "nota": "Altura interior util de piso terminado a cielorraso (entrepiso 2.50 m con losa de 0.20 m)"
+      "nota": "Altura interior util de piso terminado a cielorraso (entrepiso 3.00 m con losa de 0.20 m)"
     },
     {
       "id": "P3-PAS-01",
@@ -259,10 +259,10 @@
     {
       "id": "SA-EDI-06",
       "parametro": "Masa volumetrica Pisos 1 y 2",
-      "valor": 5.0,
+      "valor": 6.0,
       "unidad": "m",
       "fuente": "SUPUESTO DEL AGENTE",
-      "nota": "Bloque base estructural para elevacion (2 pisos x 2.50 m)"
+      "nota": "Estructura multi-nivel de Pisos 1 y 2 (2 pisos x 3.00 m)"
     },
     {
       "id": "SA-EDI-07",

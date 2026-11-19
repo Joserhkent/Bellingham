@@ -4,7 +4,7 @@
 #include <cmath>
 #include <algorithm>
 
-std::shared_ptr<CapsuleMesh> Avatar::s_capsuleMesh = nullptr;
+std::shared_ptr<Model> Avatar::s_humanoidModel = nullptr;
 
 Avatar::Avatar()
     : name("Joserh Kent"),
@@ -167,29 +167,31 @@ void Avatar::update(float deltaTime, bool emergencyActive, const Entity* buildin
 
 void Avatar::draw(const Shader& shader) const
 {
-    if (!s_capsuleMesh)
+    if (!s_humanoidModel)
     {
-        s_capsuleMesh = std::make_shared<CapsuleMesh>(0.24f, 1.70f, 16, 8);
+        s_humanoidModel = std::make_shared<Model>("assets/models/humanoid.obj");
     }
 
     glm::mat4 model = transform.getModelMatrix();
     shader.setMat4("model", model);
     shader.setBool("isSelected", false);
-    shader.setVec3("tintColor", color);
+    shader.setVec3("tintColor", glm::vec3(1.0f));
 
     shader.setVec3("material.ambient", glm::vec3(0.35f));
     shader.setVec3("material.diffuse", glm::vec3(0.85f));
-    shader.setVec3("material.specular", glm::vec3(0.9f));
+    shader.setVec3("material.specular", glm::vec3(0.40f));
     shader.setFloat("material.shininess", 32.0f);
     shader.setBool("hasTexture", false);
     shader.setBool("hasSpecularMap", false);
+    shader.setBool("hasNormalMap", false);
+    shader.setBool("hasRoughnessMap", false);
 
-    s_capsuleMesh->draw();
+    s_humanoidModel->draw(shader);
 }
 
 void Avatar::cleanupStaticBuffers()
 {
-    s_capsuleMesh.reset();
+    s_humanoidModel.reset();
 }
 
 float Avatar::getProgressPercentage() const

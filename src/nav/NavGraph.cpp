@@ -101,7 +101,7 @@ void NavGraph::initPabellonPiso3Graph()
     nodes.clear();
     edges.clear();
 
-    const float y_p3 = 5.00f; // Cota del piso 3 sobre la rasante de Planta Baja (2 pisos x 2.50 m)
+    const float y_p3 = 6.00f; // Cota del piso 3 sobre la rasante de Planta Baja (2 pisos x 3.00 m)
 
     // 1. Salidas verticales y pasillo longitudinal central (z = 0.0 m) en Piso 3
     nodes.push_back({0, "Escalera Oeste (Piso 3)", glm::vec3(-29.75f, y_p3, 0.0f), false});
@@ -145,25 +145,25 @@ void NavGraph::initPabellonPiso3Graph()
     nodes.push_back({25, "Interior Aula Grados y Conferencias", glm::vec3(20.0f, y_p3, 6.0f), false});
 
     // 3. Descenso por Escalera Oeste hacia Planta Baja (Nivel 0.00 m)
-    nodes.push_back({26, "Inicio Tramo 1 Oeste (P3)", glm::vec3(-30.5f, 5.00f, -0.80f), false});
-    nodes.push_back({27, "Descanso 1 Oeste (Piso 2.5)", glm::vec3(-33.5f, 3.75f, -0.80f), false});
-    nodes.push_back({28, "Giro Descanso 1 Oeste", glm::vec3(-33.5f, 3.75f, 0.80f), false});
-    nodes.push_back({29, "Descanso Nivel 2 Oeste (Piso 2.0)", glm::vec3(-30.5f, 2.50f, 0.80f), false});
-    nodes.push_back({30, "Giro Nivel 2 Oeste", glm::vec3(-30.5f, 2.50f, -0.80f), false});
-    nodes.push_back({31, "Descanso 2 Oeste (Piso 1.5)", glm::vec3(-33.5f, 1.25f, -0.80f), false});
-    nodes.push_back({32, "Giro Descanso 2 Oeste", glm::vec3(-33.5f, 1.25f, 0.80f), false});
+    nodes.push_back({26, "Inicio Tramo 1 Oeste (P3)", glm::vec3(-30.5f, 6.00f, -0.80f), false});
+    nodes.push_back({27, "Descanso 1 Oeste (Piso 2.5)", glm::vec3(-33.5f, 4.50f, -0.80f), false});
+    nodes.push_back({28, "Giro Descanso 1 Oeste", glm::vec3(-33.5f, 4.50f, 0.80f), false});
+    nodes.push_back({29, "Descanso Nivel 2 Oeste (Piso 2.0)", glm::vec3(-30.5f, 3.00f, 0.80f), false});
+    nodes.push_back({30, "Giro Nivel 2 Oeste", glm::vec3(-30.5f, 3.00f, -0.80f), false});
+    nodes.push_back({31, "Descanso 2 Oeste (Piso 1.5)", glm::vec3(-33.5f, 1.50f, -0.80f), false});
+    nodes.push_back({32, "Giro Descanso 2 Oeste", glm::vec3(-33.5f, 1.50f, 0.80f), false});
     nodes.push_back({33, "Llegada Planta Baja Oeste", glm::vec3(-30.5f, 0.00f, 0.80f), false});
     nodes.push_back({34, "Puerta Salida Sur Oeste (PB)", glm::vec3(-30.13f, 0.00f, 11.325f), false});
     nodes.push_back({35, "Zona Segura Exterior Oeste", glm::vec3(-30.13f, 0.02f, 16.0f), false});
 
     // 4. Descenso por Escalera Este hacia Planta Baja (Nivel 0.00 m)
-    nodes.push_back({36, "Inicio Tramo 1 Este (P3)", glm::vec3(30.5f, 5.00f, -0.80f), false});
-    nodes.push_back({37, "Descanso 1 Este (Piso 2.5)", glm::vec3(33.5f, 3.75f, -0.80f), false});
-    nodes.push_back({38, "Giro Descanso 1 Este", glm::vec3(33.5f, 3.75f, 0.80f), false});
-    nodes.push_back({39, "Descanso Nivel 2 Este (Piso 2.0)", glm::vec3(30.5f, 2.50f, 0.80f), false});
-    nodes.push_back({40, "Giro Nivel 2 Este", glm::vec3(30.5f, 2.50f, -0.80f), false});
-    nodes.push_back({41, "Descanso 2 Este (Piso 1.5)", glm::vec3(33.5f, 1.25f, -0.80f), false});
-    nodes.push_back({42, "Giro Descanso 2 Este", glm::vec3(33.5f, 1.25f, 0.80f), false});
+    nodes.push_back({36, "Inicio Tramo 1 Este (P3)", glm::vec3(30.5f, 6.00f, -0.80f), false});
+    nodes.push_back({37, "Descanso 1 Este (Piso 2.5)", glm::vec3(33.5f, 4.50f, -0.80f), false});
+    nodes.push_back({38, "Giro Descanso 1 Este", glm::vec3(33.5f, 4.50f, 0.80f), false});
+    nodes.push_back({39, "Descanso Nivel 2 Este (Piso 2.0)", glm::vec3(30.5f, 3.00f, 0.80f), false});
+    nodes.push_back({40, "Giro Nivel 2 Este", glm::vec3(30.5f, 3.00f, -0.80f), false});
+    nodes.push_back({41, "Descanso 2 Este (Piso 1.5)", glm::vec3(33.5f, 1.50f, -0.80f), false});
+    nodes.push_back({42, "Giro Descanso 2 Este", glm::vec3(33.5f, 1.50f, 0.80f), false});
     nodes.push_back({43, "Llegada Planta Baja Este", glm::vec3(30.5f, 0.00f, 0.80f), false});
     nodes.push_back({44, "Puerta Salida Sur Este (PB)", glm::vec3(30.13f, 0.00f, 11.325f), false});
     nodes.push_back({45, "Zona Segura Exterior Este", glm::vec3(30.13f, 0.02f, 16.0f), false});

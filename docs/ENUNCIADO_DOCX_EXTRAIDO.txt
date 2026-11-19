@@ -1,0 +1,90 @@
+PROYECTO FINAL DE COMPUTACION GRAFICA
+JOSE LUIS PERALTA LUJAN
+Gemelo digital inteligente para simulación, prevención y atención de situaciones críticas en entornos reales
+1. Presentación y problema real
+Desarrollar un sistema gráfico interactivo que represente fielmente una instalación real (edificio universitario, hospital, institución pública u otra instalación autorizada), permita simular emergencias, evaluar alternativas de evacuación y comunicarse con agentes virtuales representados por avatares digitalizados de los integrantes. La solución debe producir evidencia cuantitativa útil para analizar riesgos, rutas y decisiones. No constituye una certificación de seguridad.
+2. Objetivo general y resultados de aprendizaje
+Diseñar e implementar un gemelo digital interactivo utilizando C++, OpenGL moderno y GLSL, integrando geometría capturada del mundo real, animación esquelética, simulación espacial e interacción conversacional multimodal.
+Aplicar y demostrar todas las transformaciones desde coordenadas locales hasta coordenadas de ventana y el proceso inverso de selección espacial.
+Implementar técnicas avanzadas de iluminación, texturizado (si lo desea también puede usar sombras).
+Construir y validar modelos 3D y avatares derivados de capturas físicas propias.
+Implementar navegación, colisiones, agentes y experimentos reproducibles.
+Integrar Speech-to-Text, Text-to-Speech y sincronización labial.
+3. Plataforma, arquitectura y restricciones
+Lenguaje principal: C++. API gráfica: OpenGL 3.3 Core o superior y shaders GLSL desarrollados por el equipo.
+Prohibido utilizar motores que implementen automáticamente los módulos evaluados (Unity, Unreal, Godot u otros equivalentes).
+Se permiten GLFW/SDL, GLAD, GLM, Assimp, OpenCV, bibliotecas de audio, fotogrametría, STT/TTS y servicios de IA; cada dependencia debe justificarse.
+Arquitectura modular: renderizador; escena y recursos; animación; física/colisiones; navegación; simulación; interfaz; entrada de audio; STT; orquestador de IA; TTS; visemas; métricas.
+Credenciales de servicios externos fuera del código fuente y del repositorio; comunicación segura y límites de costo. El sistema deberá disponer de una modalidad de prueba sin acceso a servicios externos.
+4. Reconstrucción del entorno real
+Seleccionar un entorno autorizado con al menos tres ambientes conectados, dos rutas alternativas y obstáculos significativos.
+Levantar medidas físicas de puertas, pasillos, escaleras y otros elementos; conservar evidencias de campo.
+Reconstruir la geometría mediante fotografías, escaneo o modelado basado en mediciones propias; no se admite un edificio genérico descargado como escenario principal.
+Importar y gestionar recursos OBJ, FBX o glTF; implementar transformaciones jerárquicas y estructuras de aceleración espacial.
+5. Digitalización de avatares de los integrantes
+Cada integrante creará un avatar a partir de fotografías, fotogrametría o escaneo de su cuerpo o rostro; documentará captura, malla, limpieza, retopología, UV, texturas y rigging.
+Cada avatar deberá incluir al menos 20 articulaciones funcionales, animaciones de reposo, desplazamiento, giro y reacción, e integración en el renderizador propio.
+Implementar interpolación de animaciones, skinning y jerarquía ósea; permitir control manual y autónomo.
+Implementar animación facial y sincronización labial con el audio generado por TTS mediante visemas, blend shapes o deformaciones equivalentes.
+No se exige publicar datos biométricos ni capturar rostros sin consentimiento. Se permite rostro estilizado y cuerpo escaneado con vestimenta; se requiere autorización para digitalizar terceros.
+6. Pipeline gráfico completo e interacción inversa
+El sistema incluirá un inspector de vértices que muestre valores y matrices en cada etapa: p_mundo=M·p_local; p_vista=V·p_mundo; p_clip=P·p_vista; p_ndc=p_clip/w_clip; transformación de viewport. Debe exhibir las coordenadas locales, mundo, vista, clip, NDC y ventana.
+Implementar y visualizar cámaras libre, orbital, seguimiento, cenital y de inspección; perspectiva y ortográfica.
+Visualizar frustum, normales, tangentes, planos de recorte y estado de clipping.
+Desde un clic en ventana, reconstruir el rayo en mundo mediante las matrices inversas; realizar ray casting y determinar objeto, triángulo y punto de intersección.
+Proporcionar gizmos de traslación, rotación y escala; explicar matemáticamente cada transformación.
+Permitir al docente cambiar parámetros de cámara y solicitar cálculos manuales durante la sustentación.
+7. Iluminación, texturas y shaders
+Implementar Phong o Blinn-Phong y al menos luces direccionales, puntuales y focales con atenuación.
+Implementar shadow mapping, normal mapping, múltiples texturas, materiales con rugosidad/especularidad y transparencia (este item es opcional).
+Representar iluminación dinámica: apagón, luces de emergencia y efectos de fuego (es opcional el efecto de fuego).
+Implementar al menos un efecto avanzado propio en GLSL: partículas de humo/fuego, niebla, SSAO, deferred shading u otro comparable. (esta parte es opcional)
+8. Simulación de emergencias y agentes
+Implementar al menos tres escenarios parametrizables: incendio con pérdida de visibilidad; sismo con rutas bloqueadas; y evacuación con congestión y obstáculos dinámicos. Los modelos serán académicos y sus simplificaciones deberán declararse.
+Construir grafo o navigation mesh y rutas mediante A* o Dijkstra; recalcular rutas al cambiar obstáculos.
+Incorporar volúmenes envolventes, colisiones y evitación de otros agentes; justificar estructuras espaciales.
+Implementar máquina de estados o árbol de comportamiento (explorar, advertir, evacuar, auxiliar, esperar).
+Separar paso de simulación de frecuencia de renderizado; velocidades y aceleraciones físicamente consistentes.
+Registrar tiempos, distancias, rutas, congestión, colisiones y agentes evacuados.
+9. Comunicación bidireccional usuario–avatar: STT, IA y TTS
+9.1. Flujo obligatorio de interacción
+Captura de audio: el usuario habla mediante micrófono; detectar inicio y fin de turno y permitir interrupción o cancelación.
+Speech-to-Text (STT): convertir voz en texto, mostrar transcripción y manejar errores, ruido, silencio y baja confianza. Puede utilizarse una biblioteca local o un servicio remoto.
+Interpretación contextual: enviar transcripción y estado relevante de la escena a un modelo de lenguaje; obtener intención, parámetros y respuesta estructurada.
+Validación: verificar esquema de comandos, permisos, coordenadas, disponibilidad de rutas y precondiciones; rechazar instrucciones ambiguas o peligrosas. Nunca ejecutar directamente código arbitrario generado por IA.
+Ejecución: el motor de simulación realiza las acciones validadas y calcula resultados reales; el modelo de lenguaje no inventa posiciones, rutas ni tiempos.
+Generación de respuesta: construir texto basado en resultados del motor; informar incertidumbres y limitaciones.
+Text-to-Speech (TTS): sintetizar la respuesta audible en español; reproducirla mediante el subsistema de audio y permitir cancelación.
+Sincronización facial: alinear visemas/fonemas con marcas temporales del audio; aplicar animación de mandíbula y labios mediante deformación de malla o blend shapes.
+9.2. Requisitos verificables de STT
+Reconocer al menos diez intenciones distintas, con formulaciones alternativas de voz: moverse, detenerse, seguir, inspeccionar, localizar, evacuar, bloquear ruta, activar luces, consultar estado y comparar rutas.
+Mostrar texto reconocido y registrar transcripción, intención, parámetros, tiempo de procesamiento y resultado.
+Incluir pruebas con al menos tres hablantes voluntarios, condiciones de ruido diferenciadas y una matriz de confusión o tabla de errores de reconocimiento.
+Definir métricas: tasa de éxito de intención, tasa de comandos rechazados correctamente y latencia desde fin de habla hasta acción.
+9.3. Requisitos verificables de TTS y animación labial
+Cada avatar principal deberá responder mediante voz sintetizada, no únicamente texto en pantalla.
+Implementar al menos seis categorías de visemas diferenciables, con transición interpolada y sincronización con el audio; se permite un conjunto mayor.
+Registrar o estimar alineación temporal de fonemas/visemas; la boca no puede limitarse a abrir/cerrar a intervalos fijos.
+Permitir comparar reproducción con y sin sincronización labial y documentar el desfase observado.
+Mantener coherencia entre texto de respuesta, audio y acciones ejecutadas; permitir repetir la última respuesta.
+9.4. Comandos de prueba
+«Dirígete al laboratorio, verifica si la salida está bloqueada y busca una ruta alternativa».
+«Simula un incendio cerca de la escalera y dime cuántos agentes no pueden evacuar».
+«Acompaña al avatar más alejado de la salida y explica por qué elegiste esa ruta».
+«Apaga las luces principales, activa las de emergencia y compara la visibilidad».
+«Detente, cancela la orden anterior y dime tu posición actual».
+9.5. Criterios de seguridad y continuidad
+Los datos de voz, rostro y transcripciones requieren consentimiento, almacenamiento mínimo y mecanismo de eliminación. Se documentarán servicios utilizados, costos, límites y retención. Ante fallo de red, STT, IA o TTS, la aplicación deberá continuar renderizando y simulando; los comandos críticos estarán disponibles mediante interfaz local. No se admitirán respuestas que afirmen acciones no ejecutadas.
+Entregables
+Informe técnico con problema, arquitectura, matemáticas, algoritmos, validación, limitaciones y referencias.
+Repositorio de código fuente compilable, shaders, configuración, instrucciones y dependencias.
+Recursos 3D y evidencia de su procedencia, licencias y autorizaciones.
+Bitácora de campo, mediciones y proceso de escaneo y rigging de cada integrante.
+Informe experimental con datos reproducibles, métricas de STT/TTS, simulación y rendimiento.
+Video de demostración y sustentación presencial con modificaciones en vivo.
+Informe de contribución individual y registro de uso de herramientas de IA.
+Rúbrica de evaluación (20 puntos)
+La nota individual podrá diferir de la grupal según dominio demostrado, contribuciones y defensa técnica.
+Prueba final integradora
+El docente activará una emergencia en una ubicación no anunciada, modificará al menos un obstáculo y emitirá una orden por voz a un avatar. El sistema deberá transcribirla (STT), interpretarla, validar el comando, calcular y ejecutar las acciones en el motor gráfico, generar una respuesta (TTS), sincronizar los labios, visualizar las rutas y presentar métricas reales. El docente podrá desconectar el servicio de IA o alterar la cámara y exigir continuidad de la simulación y explicación matemática.
+Ejemplo: «Se ha producido un incendio en el acceso principal. Identifica a las personas en mayor riesgo, calcula rutas alternativas y explícame tu decisión». La respuesta verbal deberá basarse en datos calculados, no en afirmaciones inventadas por el modelo.

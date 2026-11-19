@@ -1,7 +1,7 @@
 # CHECKLIST DEL PROYECTO: GEMELO DIGITAL INTELIGENTE
 
 **Curso:** Computación Gráfica (2026)  
-**Profesor:** [Pendiente de confirmación]  
+**Profesor:** Ing. José Luis Peralta Luján (Confirmado desde `Proyecto Final (CG2026).docx`)  
 **Equipo de Desarrollo:**
 1. Joserh Kent (Líder)
 2. Jean Pierre
@@ -32,10 +32,10 @@
 | **F1.4** | Normales duras / ángulo máximo de suavizado ($60^\circ$) en Assimp | **HECHO** | `core/Model` | Imprescindible | 19/11/2026 |
 | **F1.5** | Arreglo de $N$ luces puntuales con radio y atenuación suave | **HECHO** | `shaders/model.frag`, `Light.h` | Imprescindible | 19/11/2026 |
 | **F1.6** | Visualización 3D del grafo de navegación (verde/rojo/gris) con toggle | **HECHO** | `nav/NavGraph`, `ui/Inspector` | Imprescindible | 19/11/2026 |
-| **F1.7** | Validación geométrica de aristas por rayo contra el edificio | **HECHO (25/25 aristas válidas en Pabellón Piso 3; 0 cruzan muros)** | `nav/NavGraph` | Imprescindible | 19/11/2026 |
+| **F1.7** | Validación geométrica de aristas por rayo contra el edificio | **HECHO (47/47 aristas válidas en Pabellón 3D; 0 cruzan muros)** | `nav/NavGraph` | Imprescindible | 19/11/2026 |
 | **F1.8** | Bloqueo dinámico con inflado de radio de avatar vs ancho de pasillo | **HECHO** | `nav/NavGraph` | Imprescindible | 19/11/2026 |
 | **F1.9** | Replanificación de A* en marcha ante cambios de aristas bloqueadas | **HECHO** | `nav/Avatar`, `nav/NavGraph` | Imprescindible | 19/11/2026 |
-| **F1.10** | Multitud de 5 integrantes (Joserh, Jean Pierre, Joaquin, Alex, Arnold) en cápsulas 3D con salidas, desfase y contador X/5 | **HECHO** | `nav/Avatar`, `main.cpp` | Imprescindible | 19/11/2026 |
+| **F1.10** | Multitud de 5 integrantes (Joserh, Jean Pierre, Joaquin, Alex, Arnold) en modelos Humanoides 3D anatómicos | **HECHO** | `nav/Avatar`, `assets/models/humanoid.obj` | Imprescindible | 19/11/2026 |
 | **F1.11** | Máquina de estados de emergencia (Normal $\to$ Alerta $\to$ Evacuación $\to$ Completada) | **HECHO** | `core/Light`, `main.cpp`, `ui/` | Imprescindible | 19/11/2026 |
 | **F1.12** | Verificación empírica completa de controles `NavMode` (1-8) automatizada | **HECHO** | `tests/test_navmode.cpp` | Imprescindible | 19/11/2026 |
 | **F2.a** | Inspector de transformaciones de vértice paso a paso ($p_{local} \to p_{win}$) | **HECHO** | `ui/Inspector`, `core/MathPipeline` | Imprescindible | 19/11/2026 |
@@ -45,8 +45,11 @@
 | **F2.e** | Tangentes y Normal Mapping con Gram-Schmidt y mapa de rugosidad | **HECHO** | `shaders/`, `core/Mesh`, `core/Model` | Recortable | 19/11/2026 |
 | **F3.1** | Kit de medición de campo para el pabellón de Informática UNT (Markdown + PDF) | **HECHO** | `docs/campo/` | Imprescindible | 19/11/2026 |
 | **F3.2** | Herramienta procedural Blender (`build_environment.py`) con auditoría de cotas | **HECHO** | `tools/blender/` | Imprescindible | 19/11/2026 |
-| **F3.3** | Modelo 3D del 3.er piso con etiquetado de fuentes y vanos de puertas recortados | **HECHO** | `assets/models/`, `assets/data/` | Imprescindible | 19/11/2026 |
-| **F3.4** | BVH acelerador de intersección $O(\log N)$ con travesía no recursiva y speedup $5.59\times$ | **HECHO** | `core/BVH`, `tests/test_bvh_performance` | Imprescindible | 19/11/2026 |
+| **F3.3** | Modelo 3D de 3 Pisos con interiores transitables (3.0 m/piso, puertas, pasillos, vanos recortados) | **HECHO** | `assets/models/`, `assets/data/` | Imprescindible | 19/11/2026 |
+| **F3.4** | BVH acelerador de intersección $O(\log N)$ con travesía no recursiva y speedup $9.54\times$ | **HECHO** | `core/BVH`, `tests/test_bvh_performance` | Imprescindible | 19/11/2026 |
+| **F3.5** | Game HUD moderno minimalista + Comandos directos (1/2/3 Pisos, 4 Exterior, TAB FPS, T Techo, F/E Evacuar, B Apagón, F1 Inspector) | **HECHO** | `src/main.cpp` | Imprescindible | 19/11/2026 |
+| **F3.6** | Corte arquitectónico en GPU (`u_HideRoof` / shader discard) para vista tipo casa de muñecas | **HECHO** | `shaders/model.frag`, `src/main.cpp` | Imprescindible | 19/11/2026 |
+| **F3.7** | Malla 3D Humanoide anatómica de alta fidelidad (`humanoid.obj`, 18 sub-mallas, cabeza, ojos, pelo, torso, brazos, piernas, calzado) | **HECHO** | `tools/blender/build_humanoid.py`, `nav/Avatar` | Imprescindible | 19/11/2026 |
 | **F3b.1** | Modelo multi-nivel del Pabellón (Planta Baja, Pisos 1-2, Piso 3 +5.0m [2.5m/piso], Techo, Parapeto, Escaleras 4 tramos) | **HECHO** | `tools/blender/`, `assets/models/` | Imprescindible | 19/11/2026 |
 | **F3b.2** | 26 Cotas conciliadas 1-a-1 (`pabellon_piso3.json` vs `guia_medicion.md`) con etiquetado estricto `SUPUESTO DEL AGENTE` | **HECHO** | `assets/data/`, `docs/campo/` | Imprescindible | 19/11/2026 |
 | **F3b.3** | Grafo de Escena jerárquico (Scene Graph) según Six Jonathan / LearnOpenGL | **HECHO** | `core/Entity` | Imprescindible | 19/11/2026 |

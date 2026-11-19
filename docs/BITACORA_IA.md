@@ -149,11 +149,31 @@
   - Actualización de `src/main.cpp`: obstáculo dinámico a $y = 5.00$ m, cubo de calibración a $y = 5.80$ m, luces puntuales a $y = 6.80$ m, metas de evacuación de los 5 avatares en nodos 35 (Oeste) y 45 (Este).
   - Regeneración de capturas en `tests/generate_screenshots.cpp` y compilación limpia con `-Wall -Wextra` y OpenGL 3.3 Core Profile.
   - Ejecución en vivo de `./build/grafiK` para revisión visual e interactiva por el usuario.
+### [19/11/2026] - Reestructuración Integral: Altura 3.0 m/Piso, Interiores Transitables en los 3 Pisos, Avatares Humanoides 3D y Game HUD Directo
+- **Tarea:** Atender el feedback directo del líder Joserh Kent:
+  1. Altura de entrepiso a 3.00 m exactos para los 3 niveles (Piso 1: 0.0m, Piso 2: 3.0m, Piso 3: 6.0m, Techo: 9.0m).
+  2. Los 3 pisos con interiores completamente modelados y transitables (pasillos, salones, laboratorios, puertas y escaleras).
+  3. Reemplazo de los modelos de "palos"/cápsulas por personajes humanoides 3D anatómicos reales (`humanoid.obj` con cabeza, rostro, ojos, cabello, torso, brazos, manos, cinturón, pantalones, calzado y materiales diferenciados).
+  4. Ocultamiento por defecto de la ventana técnica de Dear ImGui ("Inspector Gráfico") solicitada por el docente, reemplazándola por un Game HUD minimalista y comandos directos de teclado.
+  5. Teclas de teletransporte directo a los pisos (`1`, `2`, `3`), vista exterior (`4`), corte arquitectónico de techo (`T`), evacuación (`F`/`E`), apagón (`B`), grafo (`G`), 3ra persona (`C`) e inspector técnico (`F1`).
+  6. Confirmación del nombre oficial del profesor desde el documento Word entregado: **Ing. José Luis Peralta Luján** (Computación Gráfica 2026, UNT).
+- **Qué se aceptó:**
+  - `build_environment.py` reescrito con arquitectura multi-piso de tabiquería interior en los 3 niveles: Piso 1 (Auditorio, Labs, Hall Principal con doble puerta al sur), Piso 2 (6 Aulas con puertas al corredor), Piso 3 (Laboratorios de Sistemas, Redes, IA, Servidores, Sala Docentes y Aula Magna).
+  - Creación de `tools/blender/build_humanoid.py` y generación de la malla poligonal `assets/models/humanoid.obj` y `humanoid.mtl` (18 sub-mallas, 832 vértices, 416 triángulos, AABB 0.66 x 1.73 x 0.295 m).
+  - `Avatar.h` y `Avatar.cpp` actualizados para cargar y renderizar `Model("assets/models/humanoid.obj")` preservando los materiales anatómicos en lugar de cápsulas básicas.
+  - Implementación en `shaders/model.frag` del descarte condicional de fragmentos `u_HideRoof && FragPos.y > 8.70` para corte de techo en tiempo real sin modificar geometrías.
+  - Implementación en `src/main.cpp` de `renderGameHUD` (barra superior compacta semi-transparente, estado de piso, FPS, botones interactivos y cheatsheet inferior de controles).
+  - Luces puntuales distribuidas para iluminar cada uno de los 3 pisos (P1: $y=2.40$m, P2: $y=5.40$m, P3: $y=8.40$m).
+  - Pruebas unitarias ejecutadas con éxito al 100%: `test_pipeline_math` (5/5), `test_raycast`, `test_bvh_performance` (speedup 9.54x), `test_navmode` (8/8).
 - **Qué se modificó:**
   - `assets/data/pabellon_piso3.json`.
   - `tools/blender/build_environment.py`.
-  - `assets/models/pabellon_informatica_p3.obj`, `.mtl` y `.blend`.
+  - `tools/blender/build_humanoid.py`.
+  - `assets/models/pabellon_informatica_p3.obj`, `.mtl`, `.blend`.
+  - `assets/models/humanoid.obj`, `.mtl`.
+  - `shaders/model.frag`.
+  - `src/nav/Avatar.h` y `src/nav/Avatar.cpp`.
   - `src/nav/NavGraph.cpp`.
   - `src/main.cpp`.
-  - `tests/generate_screenshots.cpp`.
-  - `screenshots/`.
+  - `docs/CHECKLIST.md`.
+  - `docs/BITACORA_IA.md`.
