@@ -458,7 +458,7 @@ int main()
         entities.push_back(&buildingEntity);
 
         Entity obstacleEntity(1, "Obstáculo / Zona de Derrumbe", &obstacleModel);
-        Transform obstacleTransform(glm::vec3(4.0f, 7.00f, 0.0f));
+        Transform obstacleTransform(glm::vec3(4.0f, 5.00f, 0.0f));
         obstacleEntity.setInitialTransform(obstacleTransform);
         obstacleEntity.tintColor = glm::vec3(0.95f, 0.50f, 0.20f);
         obstacleEntity.material.ambient = glm::vec3(0.25f);
@@ -472,7 +472,7 @@ int main()
         entities.push_back(&obstacleEntity);
 
         Entity calibrationCube(2, "Cubo de Calibración 3D", &cubeMesh, cubeAABB);
-        Transform cubeTransformObj(glm::vec3(21.0f, 7.80f, -6.0f), glm::vec3(15.0f, 25.0f, 0.0f), glm::vec3(1.4f));
+        Transform cubeTransformObj(glm::vec3(21.0f, 5.80f, -6.0f), glm::vec3(15.0f, 25.0f, 0.0f), glm::vec3(1.4f));
         calibrationCube.setInitialTransform(cubeTransformObj);
         calibrationCube.tintColor = glm::vec3(1.0f);
         calibrationCube.material.ambient = glm::vec3(0.30f);
@@ -501,27 +501,27 @@ int main()
         // Calibrar dirección solar según acimut de orientación del pabellón (130 grados respecto al Norte)
         dirLight.direction = glm::normalize(glm::vec3(std::cos(glm::radians(130.0f)), -1.2f, std::sin(glm::radians(130.0f))));
 
-        // Configuración de array de luces puntuales para los ambientes y pasillos del Piso 3 (y = 9.0 m)
+        // Configuración de array de luces puntuales para los ambientes y pasillos del Piso 3 (y = 6.80 m)
         PointLight lightOeste;
-        lightOeste.position = glm::vec3(-20.0f, 9.0f, 0.0f);
+        lightOeste.position = glm::vec3(-20.0f, 6.80f, 0.0f);
         lightOeste.color = glm::vec3(1.0f, 0.85f, 0.65f); // Tono cálido oeste
         lightOeste.radius = 18.0f;
         pointLights.push_back(lightOeste);
 
         PointLight lightCentroOeste;
-        lightCentroOeste.position = glm::vec3(-6.0f, 9.0f, 0.0f);
+        lightCentroOeste.position = glm::vec3(-6.0f, 6.80f, 0.0f);
         lightCentroOeste.color = glm::vec3(0.90f, 0.95f, 1.0f); // Tono neutro / servidores
         lightCentroOeste.radius = 18.0f;
         pointLights.push_back(lightCentroOeste);
 
         PointLight lightCentroEste;
-        lightCentroEste.position = glm::vec3(8.0f, 9.0f, 0.0f);
+        lightCentroEste.position = glm::vec3(8.0f, 6.80f, 0.0f);
         lightCentroEste.color = glm::vec3(1.0f, 0.70f, 0.35f); // Tono ámbar centro
         lightCentroEste.radius = 18.0f;
         pointLights.push_back(lightCentroEste);
 
         PointLight lightEste;
-        lightEste.position = glm::vec3(22.0f, 9.0f, 0.0f);
+        lightEste.position = glm::vec3(22.0f, 6.80f, 0.0f);
         lightEste.color = glm::vec3(0.85f, 0.95f, 0.95f); // Tono salida este
         lightEste.radius = 18.0f;
         pointLights.push_back(lightEste);
@@ -530,20 +530,20 @@ int main()
         NavGraph navGraph(true);
         navGraph.validateEdgesAgainstBuilding(buildingEntity);
 
-        std::vector<int> activePath = navGraph.findPathAStar(19, 30);
+        std::vector<int> activePath = navGraph.findPathAStar(19, 35);
 
         // Los 5 avatares del equipo ubicados en sus salas reales del Piso 3, con meta en la Zona Segura de Planta Baja
         std::vector<Avatar> avatars = {
-            // 1. Joserh Kent (Líder): sale de Lab 3 (IA y Gráficos, Nodo 19), rumbo a Zona Segura Oeste (Nodo 30), desfase 0.4s
-            Avatar("Joserh Kent (Líder)", glm::vec3(0.10f, 0.85f, 0.70f), 3.2f, 0.4f, 19, 30, "Zona Segura Oeste (Planta Baja)"),
-            // 2. Jean Pierre: sale de Lab 1 (Sistemas, Nodo 15), rumbo a Zona Segura Oeste (Nodo 30), desfase 0.9s
-            Avatar("Jean Pierre", glm::vec3(0.95f, 0.55f, 0.15f), 2.9f, 0.9f, 15, 30, "Zona Segura Oeste (Planta Baja)"),
-            // 3. Joaquin Charcape: sale de Lab 2 (Redes, Nodo 17), rumbo a Zona Segura Este (Nodo 35), desfase 1.4s
-            Avatar("Joaquin Charcape", glm::vec3(0.85f, 0.30f, 0.85f), 2.7f, 1.4f, 17, 35, "Zona Segura Este (Planta Baja)"),
-            // 4. Alex Velasquez: sale de Servidores / Data Center (Nodo 21), rumbo a Zona Segura Oeste (Nodo 30), desfase 1.8s
-            Avatar("Alex Velasquez", glm::vec3(0.35f, 0.90f, 0.20f), 3.0f, 1.8f, 21, 30, "Zona Segura Oeste (Planta Baja)"),
-            // 5. Arnold Vasquez: sale de Aula de Grados y Conferencias (Nodo 25), rumbo a Zona Segura Este (Nodo 35), desfase 2.2s
-            Avatar("Arnold Vasquez", glm::vec3(0.95f, 0.85f, 0.20f), 2.6f, 2.2f, 25, 35, "Zona Segura Este (Planta Baja)")
+            // 1. Joserh Kent (Líder): sale de Lab 3 (IA y Gráficos, Nodo 19), rumbo a Zona Segura Oeste (Nodo 35), desfase 0.4s
+            Avatar("Joserh Kent (Líder)", glm::vec3(0.10f, 0.85f, 0.70f), 3.2f, 0.4f, 19, 35, "Zona Segura Oeste (Planta Baja)"),
+            // 2. Jean Pierre: sale de Lab 1 (Sistemas, Nodo 15), rumbo a Zona Segura Oeste (Nodo 35), desfase 0.9s
+            Avatar("Jean Pierre", glm::vec3(0.95f, 0.55f, 0.15f), 2.9f, 0.9f, 15, 35, "Zona Segura Oeste (Planta Baja)"),
+            // 3. Joaquin Charcape: sale de Lab 2 (Redes, Nodo 17), rumbo a Zona Segura Este (Nodo 45), desfase 1.4s
+            Avatar("Joaquin Charcape", glm::vec3(0.85f, 0.30f, 0.85f), 2.7f, 1.4f, 17, 45, "Zona Segura Este (Planta Baja)"),
+            // 4. Alex Velasquez: sale de Servidores / Data Center (Nodo 21), rumbo a Zona Segura Oeste (Nodo 35), desfase 1.8s
+            Avatar("Alex Velasquez", glm::vec3(0.35f, 0.90f, 0.20f), 3.0f, 1.8f, 21, 35, "Zona Segura Oeste (Planta Baja)"),
+            // 5. Arnold Vasquez: sale de Aula de Grados y Conferencias (Nodo 25), rumbo a Zona Segura Este (Nodo 45), desfase 2.2s
+            Avatar("Arnold Vasquez", glm::vec3(0.95f, 0.85f, 0.20f), 2.6f, 2.2f, 25, 45, "Zona Segura Este (Planta Baja)")
         };
 
         for (size_t i = 0; i < avatars.size(); ++i)
@@ -593,7 +593,7 @@ int main()
                 }
             }
 
-            activePath = navGraph.findPathAStar(0, 7);
+            activePath = navGraph.findPathAStar(19, 35);
 
             // Replanning dinámico para la multitud de 5 avatares individuales
             bool emergencyActive = (emergency.state == EmergencyState::EVACUACION);

@@ -47,11 +47,11 @@
 | **F3.2** | Herramienta procedural Blender (`build_environment.py`) con auditoría de cotas | **HECHO** | `tools/blender/` | Imprescindible | 19/11/2026 |
 | **F3.3** | Modelo 3D del 3.er piso con etiquetado de fuentes y vanos de puertas recortados | **HECHO** | `assets/models/`, `assets/data/` | Imprescindible | 19/11/2026 |
 | **F3.4** | BVH acelerador de intersección $O(\log N)$ con travesía no recursiva y speedup $5.59\times$ | **HECHO** | `core/BVH`, `tests/test_bvh_performance` | Imprescindible | 19/11/2026 |
-| **F3b.1** | Modelo multi-nivel del Pabellón (Planta Baja, Pisos 1-2, Piso 3 +7.0m, Techo, Parapeto, Escaleras 4 tramos) | **HECHO** | `tools/blender/`, `assets/models/` | Imprescindible | 19/11/2026 |
+| **F3b.1** | Modelo multi-nivel del Pabellón (Planta Baja, Pisos 1-2, Piso 3 +5.0m [2.5m/piso], Techo, Parapeto, Escaleras 4 tramos) | **HECHO** | `tools/blender/`, `assets/models/` | Imprescindible | 19/11/2026 |
 | **F3b.2** | 26 Cotas conciliadas 1-a-1 (`pabellon_piso3.json` vs `guia_medicion.md`) con etiquetado estricto `SUPUESTO DEL AGENTE` | **HECHO** | `assets/data/`, `docs/campo/` | Imprescindible | 19/11/2026 |
 | **F3b.3** | Grafo de Escena jerárquico (Scene Graph) según Six Jonathan / LearnOpenGL | **HECHO** | `core/Entity` | Imprescindible | 19/11/2026 |
 | **F3b.4** | Frustum Culling analítico (Gribb-Hartmann / P-Vertex) con contadores en vivo en Inspector | **HECHO** | `core/Frustum.h`, `main.cpp`, `ui/` | Imprescindible | 19/11/2026 |
-| **F3b.5** | Grafo de Navegación A* 3D (37 nodos, escaleras Este/Oeste a Planta Baja, factor $1.6\times$) | **HECHO** | `nav/NavGraph` | Imprescindible | 19/11/2026 |
+| **F3b.5** | Grafo de Navegación A* 3D (47 nodos, 47/47 aristas válidas, escaleras dog-leg a Planta Baja, factor $1.6\times$) | **HECHO** | `nav/NavGraph` | Imprescindible | 19/11/2026 |
 | **F3b.6** | Evacuación vertical completa de los 5 integrantes con Ground Snapping por rayo descendente | **HECHO** | `nav/Avatar`, `src/main.cpp` | Imprescindible | 19/11/2026 |
 | **F3b.7** | Shadow Mapping $4096^2$ ($[-45,45]\times[-25,25]$ m), acimut solar $130^\circ$, Modo Blackout y Gamma 2.2 | **HECHO** | `core/ShadowMap`, `shaders/`, `ui/` | Imprescindible | 19/11/2026 |
 | **F3b.8** | Exportación nativa a `pabellon_informatica_p3.blend` mediante Blender 5.2.1 LTS headless | **HECHO** | `tools/blender/`, `assets/models/` | Imprescindible | 19/11/2026 |

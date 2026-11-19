@@ -133,3 +133,27 @@
   - `assets/models/pabellon_informatica_p3.obj`, `.mtl` y `.blend`.
   - `docs/CHECKLIST.md` y `docs/DEPENDENCIAS.md`.
   - Creación de tag `fase-3b`.
+
+### [19/11/2026] - Ajuste Metrológico: Altura de Entrepiso 2.50 m (Dictado por Joserh Kent) y Despeje Total del Grafo 3D (47/47 Aristas)
+- **Tarea:** Ajuste de las cotas verticales del edificio según instrucción directa del líder Joserh Kent ("la altura de cada piso ponle aproximandamente 2 metros y medio"), reestructuración de la caja de escaleras a tramos paralelos (dog-leg) con huecos libres y puertas de salida exterior al sur en Planta Baja, actualización del grafo 3D a 47 nodos y 100% de aristas despejadas sin colisión de muros.
+- **Qué se aceptó:**
+  - Actualización de `assets/data/pabellon_piso3.json`: cota `P3-ALT-01` ajustada a 5.00 m (Piso 3 rasante = 2 entrepisos x 2.50 m), `P3-ALT-02` ajustada a 2.30 m de altura interior neta útil, `SA-EDI-06` ajustada a 5.00 m, con `fuente: "estimado (usuario)"` y `dictado_por_usuario: true`.
+  - Reestructuración arquitectónica en `tools/blender/build_environment.py`:
+    - Bloque base de Pisos 1 y 2 acotado al cuerpo central ($x \in [-29.0, +29.0]$ m), dejando las cajas de escaleras en los extremos ($x < -29.0$ y $x > 29.0$ m) completamente huecas y transitables.
+    - Escaleras Oeste y Este organizadas en 4 tramos paralelos continuos (dog-leg) a $z = \pm 0.80$ m con descansos intermedios y de entrepiso a cotas $y = 3.75, 2.50, 1.25, 0.00$ m, eliminando cualquier auto-oclusión vertical para los rayos a altura de torso ($y + 1.0$ m).
+    - Puertas de salida exterior en Planta Baja ubicadas en las fachadas sur (+Z) a $x = \pm 30.13$ m, con paso directo a las zonas seguras y explanada exterior central.
+    - Regeneración completa de `pabellon_informatica_p3.obj`, `.mtl` y `.blend` con Blender 5.2.1 LTS.
+  - Actualización del Grafo de Navegación 3D en `src/nav/NavGraph.cpp`:
+    - 47 nodos en $\mathbb{R}^3$ cubriendo pasillo central de Piso 3 ($y = 5.00$ m), accesos e interiores de las 6 salas, inicio, descansos y giros de escaleras Oeste y Este, llegadas a Planta Baja ($y = 0.00$ m), puertas de salida sur y puntos de encuentro exterior ($y = 0.02$ m).
+    - Validación analítica automatizada con ray casting Möller-Trumbore a $y = 1.0$ m sobre la rasante: **47 de 47 aristas válidas (100% de aristas despejadas)**. Cero colisiones contra muros o descansos.
+  - Actualización de `src/main.cpp`: obstáculo dinámico a $y = 5.00$ m, cubo de calibración a $y = 5.80$ m, luces puntuales a $y = 6.80$ m, metas de evacuación de los 5 avatares en nodos 35 (Oeste) y 45 (Este).
+  - Regeneración de capturas en `tests/generate_screenshots.cpp` y compilación limpia con `-Wall -Wextra` y OpenGL 3.3 Core Profile.
+  - Ejecución en vivo de `./build/grafiK` para revisión visual e interactiva por el usuario.
+- **Qué se modificó:**
+  - `assets/data/pabellon_piso3.json`.
+  - `tools/blender/build_environment.py`.
+  - `assets/models/pabellon_informatica_p3.obj`, `.mtl` y `.blend`.
+  - `src/nav/NavGraph.cpp`.
+  - `src/main.cpp`.
+  - `tests/generate_screenshots.cpp`.
+  - `screenshots/`.

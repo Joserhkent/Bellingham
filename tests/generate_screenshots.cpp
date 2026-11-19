@@ -204,14 +204,14 @@ int main()
         pabellon.material.shininess = 32.0f;
 
         NavGraph pabellonNavGraph(true);
-        std::vector<int> pabellonPath = pabellonNavGraph.findPathAStar(19, 30);
+        std::vector<int> pabellonPath = pabellonNavGraph.findPathAStar(19, 35);
 
         std::vector<Avatar> pabellonAvatars = {
-            Avatar("Joserh Kent (Líder)", glm::vec3(0.10f, 0.85f, 0.70f), 3.2f, 0.4f, 19, 30, "Zona Segura Oeste (Planta Baja)"),
-            Avatar("Jean Pierre", glm::vec3(0.95f, 0.55f, 0.15f), 2.9f, 0.9f, 15, 30, "Zona Segura Oeste (Planta Baja)"),
-            Avatar("Joaquin Charcape", glm::vec3(0.85f, 0.30f, 0.85f), 2.7f, 1.4f, 17, 35, "Zona Segura Este (Planta Baja)"),
-            Avatar("Alex Velasquez", glm::vec3(0.35f, 0.90f, 0.20f), 3.0f, 1.8f, 21, 30, "Zona Segura Oeste (Planta Baja)"),
-            Avatar("Arnold Vasquez", glm::vec3(0.95f, 0.85f, 0.20f), 2.6f, 2.2f, 25, 35, "Zona Segura Este (Planta Baja)")
+            Avatar("Joserh Kent (Líder)", glm::vec3(0.10f, 0.85f, 0.70f), 3.2f, 0.4f, 19, 35, "Zona Segura Oeste (Planta Baja)"),
+            Avatar("Jean Pierre", glm::vec3(0.95f, 0.55f, 0.15f), 2.9f, 0.9f, 15, 35, "Zona Segura Oeste (Planta Baja)"),
+            Avatar("Joaquin Charcape", glm::vec3(0.85f, 0.30f, 0.85f), 2.7f, 1.4f, 17, 45, "Zona Segura Este (Planta Baja)"),
+            Avatar("Alex Velasquez", glm::vec3(0.35f, 0.90f, 0.20f), 3.0f, 1.8f, 21, 35, "Zona Segura Oeste (Planta Baja)"),
+            Avatar("Arnold Vasquez", glm::vec3(0.95f, 0.85f, 0.20f), 2.6f, 2.2f, 25, 45, "Zona Segura Este (Planta Baja)")
         };
         for (size_t i = 0; i < pabellonAvatars.size(); ++i)
         {

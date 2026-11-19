@@ -4,7 +4,7 @@
     "universidad": "Universidad Nacional de Trujillo (UNT)",
     "facultad": "Facultad de Ciencias Físicas y Matemáticas",
     "nivel_construido": "Tercer Piso (Piso 3)",
-    "convencion_niveles": "1.er piso = planta baja / nivel 0.00 m; piso 3 sobre dos niveles inferiores (elevación +7.00 m provisional)",
+    "convencion_niveles": "1.er piso = planta baja / nivel 0.00 m; altura de cada piso = 2.50 m aproximadamente (dictado por Joserh Kent); piso 3 en cota rasante +5.00 m",
     "coordenadas_gps": {
       "latitud": -8.1129962,
       "longitud": -79.0378095
@@ -23,8 +23,8 @@
   "cotas_plantilla_26": [
     {"id": "P3-EDI-01", "elemento": "Longitud total pabellon (E-O)", "parametro": "Largo exterior", "valor": 69.28, "unidad": "m", "fuente": "estimado (mapa)", "responsable": "Joserh Kent", "nota": "Medido en Google Maps; pendiente calibracion con cinta de 50 m"},
     {"id": "P3-EDI-02", "elemento": "Ancho total pabellon (N-S)", "parametro": "Ancho exterior", "valor": 22.90, "unidad": "m", "fuente": "estimado (mapa)", "responsable": "Joserh Kent", "nota": "Medido en un solo punto en mapa; pendiente verificacion transversal"},
-    {"id": "P3-ALT-01", "elemento": "Nivel piso terminado Piso 3", "parametro": "Elevacion Y", "valor": 7.00, "unidad": "m", "fuente": "estimado (memoria)", "responsable": "Joserh Kent", "nota": "Estimacion teorica de 2 entrepisos de 3.50 m; no confirmada fisicamente"},
-    {"id": "P3-ALT-02", "elemento": "Altura libre piso a losa", "parametro": "Altura libre Y", "valor": 2.80, "unidad": "m", "fuente": "estimado (memoria)", "responsable": "Joserh Kent", "nota": "Altura interior neta entre piso terminado y cielorraso"},
+    {"id": "P3-ALT-01", "elemento": "Nivel piso terminado Piso 3", "parametro": "Elevacion Y", "valor": 5.00, "unidad": "m", "fuente": "estimado (usuario)", "responsable": "Joserh Kent", "nota": "Dictado por Joserh Kent: altura de entrepiso de 2.50 m (Piso 3 en cota +5.00 m)"},
+    {"id": "P3-ALT-02", "elemento": "Altura libre piso a losa", "parametro": "Altura libre Y", "valor": 2.30, "unidad": "m", "fuente": "estimado (usuario)", "responsable": "Joserh Kent", "nota": "Altura interior util de piso terminado a cielorraso (entrepiso 2.50 m con losa de 0.20 m)"},
     {"id": "P3-PAS-01", "elemento": "Pasillo principal longitudinal", "parametro": "Largo libre", "valor": 63.00, "unidad": "m", "fuente": "estimado (memoria)", "responsable": "Joserh Kent", "nota": "Longitud interior neta de circulacion central"},
     {"id": "P3-PAS-02", "elemento": "Pasillo principal longitudinal", "parametro": "Ancho libre", "valor": 2.40, "unidad": "m", "fuente": "estimado (memoria)", "responsable": "Joserh Kent", "nota": "Ancho util entre caras interiores de tabiques"},
     {"id": "P3-PTO-01", "elemento": "Salida de Emergencia Este", "parametro": "Ancho libre", "valor": 1.20, "unidad": "m", "fuente": "estimado (memoria)", "responsable": "Joserh Kent", "nota": "Puerta de acceso a caja de escalera este"},
@@ -54,15 +54,15 @@
     {"id": "SA-EDI-03", "parametro": "Espesor tabiques interiores", "valor": 0.15, "unidad": "m", "fuente": "SUPUESTO DEL AGENTE", "nota": "Tabiqueria divisoria de pandereta"},
     {"id": "SA-EDI-04", "parametro": "Espesor losas entrepiso y techo", "valor": 0.25, "unidad": "m", "fuente": "SUPUESTO DEL AGENTE", "nota": "Losa aligerada estandar"},
     {"id": "SA-EDI-05", "parametro": "Altura parapeto de seguridad azotea", "valor": 1.00, "unidad": "m", "fuente": "SUPUESTO DEL AGENTE", "nota": "Baranda perimetral de cubierta"},
-    {"id": "SA-EDI-06", "parametro": "Masa volumetrica Pisos 1 y 2", "valor": 7.00, "unidad": "m", "fuente": "SUPUESTO DEL AGENTE", "nota": "Bloque base estructural para elevacion"},
+    {"id": "SA-EDI-06", "parametro": "Masa volumetrica Pisos 1 y 2", "valor": 5.00, "unidad": "m", "fuente": "SUPUESTO DEL AGENTE", "nota": "Bloque base estructural para elevacion (2 pisos x 2.50 m)"},
     {"id": "SA-EDI-07", "parametro": "Ubicacion Zona Segura Planta Baja", "valor": [0.0, 0.0, 18.0], "unidad": "m", "fuente": "SUPUESTO DEL AGENTE", "nota": "Punto de encuentro en explanada exterior"}
   ],
   "ambientes_tercer_piso": [
-    {"id": "P3-AUL-SIST", "nombre": "Laboratorio 1 de Sistemas", "pos_centro": [-21.0, 7.0, -6.5], "tamano": [18.0, 2.8, 9.0], "puerta_x": -14.8, "puerta_ancho": 1.0, "dictado_por_usuario": true},
-    {"id": "P3-AUL-REDES", "nombre": "Laboratorio 2 de Redes y Telecomunicaciones", "pos_centro": [0.0, 7.0, -6.5], "tamano": [20.0, 2.8, 9.0], "puerta_x": -1.1, "puerta_ancho": 1.0, "dictado_por_usuario": true},
-    {"id": "P3-AUL-IA", "nombre": "Laboratorio 3 de Inteligencia Artificial y Graficos", "pos_centro": [21.0, 7.0, -6.5], "tamano": [18.0, 2.8, 9.0], "puerta_x": 15.75, "puerta_ancho": 1.0, "dictado_por_usuario": true},
-    {"id": "P3-AUL-SERV", "nombre": "Centro de Computo / Servidores Principales", "pos_centro": [-22.5, 7.0, 6.5], "tamano": [15.0, 2.8, 9.0], "puerta_x": -18.0, "puerta_ancho": 0.9, "dictado_por_usuario": true},
-    {"id": "P3-AUL-DOC", "nombre": "Sala de Profesores e Investigadores", "pos_centro": [-3.0, 7.0, 6.5], "tamano": [20.0, 2.8, 9.0], "puerta_x": -5.2, "puerta_ancho": 1.1, "dictado_por_usuario": true},
-    {"id": "P3-AUL-GRAD", "nombre": "Aula de Grados y Conferencias de Informatica", "pos_centro": [19.5, 7.0, 6.5], "tamano": [21.0, 2.8, 9.0], "puerta_x": 14.6, "puerta_ancho": 1.2, "dictado_por_usuario": true}
+    {"id": "P3-AUL-SIST", "nombre": "Laboratorio 1 de Sistemas", "pos_centro": [-21.0, 5.0, -6.5], "tamano": [18.0, 2.5, 9.0], "puerta_x": -14.8, "puerta_ancho": 1.0, "dictado_por_usuario": true},
+    {"id": "P3-AUL-REDES", "nombre": "Laboratorio 2 de Redes y Telecomunicaciones", "pos_centro": [0.0, 5.0, -6.5], "tamano": [20.0, 2.5, 9.0], "puerta_x": -1.1, "puerta_ancho": 1.0, "dictado_por_usuario": true},
+    {"id": "P3-AUL-IA", "nombre": "Laboratorio 3 de Inteligencia Artificial y Graficos", "pos_centro": [21.0, 5.0, -6.5], "tamano": [18.0, 2.5, 9.0], "puerta_x": 15.75, "puerta_ancho": 1.0, "dictado_por_usuario": true},
+    {"id": "P3-AUL-SERV", "nombre": "Centro de Computo / Servidores Principales", "pos_centro": [-22.5, 5.0, 6.5], "tamano": [15.0, 2.5, 9.0], "puerta_x": -18.0, "puerta_ancho": 0.9, "dictado_por_usuario": true},
+    {"id": "P3-AUL-DOC", "nombre": "Sala de Profesores e Investigadores", "pos_centro": [-3.0, 5.0, 6.5], "tamano": [20.0, 2.5, 9.0], "puerta_x": -5.2, "puerta_ancho": 1.1, "dictado_por_usuario": true},
+    {"id": "P3-AUL-GRAD", "nombre": "Aula de Grados y Conferencias de Informatica", "pos_centro": [19.5, 5.0, 6.5], "tamano": [21.0, 2.5, 9.0], "puerta_x": 14.6, "puerta_ancho": 1.2, "dictado_por_usuario": true}
   ]
 }
