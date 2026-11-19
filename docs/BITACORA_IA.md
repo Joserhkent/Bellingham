@@ -61,3 +61,20 @@
   - Creación del documento de defensa `docs/defensa/fase1_cierre_etapas5_6.md`.
   - Actualización de `Light.h`, `shaders/model.frag`, `NavGraph.h`, `NavGraph.cpp`, `Avatar.h`, `Avatar.cpp`, `main.cpp`, `Inspector.h`, `Inspector.cpp`, `generate_screenshots.cpp` y `README.md`.
   - Etiquetado de tags `etapa-5`, `etapa-6` y `fase-1`.
+
+### [19/11/2026] - Fase 2: Pipeline Gráfico, Cámaras y Gizmos 3D (Tag `fase-2`)
+- **Tarea:** Implementación integral de la Fase 2 (Inspector de Vértices, Multicámara, Frustum PIP, Gizmos analíticos 3D, Tangentes y Normal Mapping). Solicitado por Joserh Kent.
+- **Qué se aceptó:**
+  - Enriquecimiento del Inspector de Vértices para capturar automáticamente el vértice más cercano del impacto en la malla real por ray casting, mostrando la cascada de las 6 etapas ($p_{local} \to p_{mundo} \to p_{vista} \to p_{clip} \to p_{ndc} \to p_{ventana}$) y el veredicto en los 6 planos canónicos de clipping en Clip Space ($-w \le x,y,z \le w$).
+  - Sistema multicámara con 5 modos: Libre, Orbital, Seguimiento en 3ª persona (con selector de avatar entre los 5 integrantes), Cenital (planta superior) e Inspección de objeto, con sliders en vivo para FOV ($15^\circ-120^\circ$), Near ($0.05-5.0\text{ m}$), Far ($10-500\text{ m}$) y OrthoSize ($2-40\text{ m}$).
+  - Viewport secundario cenital Picture-In-Picture (PIP) con `glScissor` y `glViewport`, renderizando el Frustum 3D alámbrico de la cámara principal desproyectado analíticamente desde NDC con $(P \cdot V)^{-1}$, destacando planos Near (cian), Far (magenta) y aristas conectadas (amarillo).
+  - Gizmos propios 3D de Traslación, Rotación y Escala sin dependencias de terceros, resolviendo el *picking* de ejes mediante distancia mínima analítica entre dos rectas 3D ($d_{min} = \|R_1(t_c) - R_2(s_c)\|$) y mostrando la matriz afín $\Delta M$ en $4 \times 4$ y su explicación matemática.
+  - Extracción de tangentes con Assimp (`aiProcess_CalcTangentSpace`), ortogonalización Gram-Schmidt en shader ($TBN$), perturbación en espacio tangente y modulación de brillo por mapa de rugosidad procedural.
+- **Qué se modificó:**
+  - Creación de `src/core/MathPipeline.h` (cálculo de 6 etapas, clipping, desproyección de frustum y distancia mínima entre rectas 3D).
+  - Creación de `src/ui/Gizmo.h` y `src/ui/Gizmo.cpp`.
+  - Creación del test unitario de matemáticas `tests/test_pipeline_math.cpp` (5/5 pruebas aprobadas).
+  - Creación de capturas de pantalla reales de la Fase 2: `6_camara_cenital_frustum_pip.png`, `7_gizmo_3d_transformacion.png`, `8_normal_mapping_tangente.png`.
+  - Creación del documento de defensa `docs/defensa/fase2_pipeline_camaras_gizmos.md`.
+  - Actualización de `Mesh.h/.cpp`, `Model.h/.cpp`, `Entity.h/.cpp`, `Material.h`, `Camera.h/.cpp`, `TextureGenerator.h/.cpp`, `shaders/model.vert`, `shaders/model.frag`, `Inspector.h/.cpp`, `main.cpp`, `CMakeLists.txt` y `CHECKLIST.md`.
+  - Creación del tag `fase-2`.

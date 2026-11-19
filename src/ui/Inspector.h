@@ -13,6 +13,7 @@
 #include "../nav/Avatar.h"
 
 struct GLFWwindow;
+class Gizmo;
 
 class Inspector
 {
@@ -50,7 +51,13 @@ public:
                 const std::vector<int>* activePath = nullptr,
                 float* flySpeedScale = nullptr,
                 const char* navModeStr = nullptr,
-                bool* showNavGraph = nullptr);
+                bool* showNavGraph = nullptr,
+                Gizmo* gizmo = nullptr,
+                bool* showSecondaryViewport = nullptr,
+                bool* showNormals = nullptr,
+                bool* showTangents = nullptr,
+                bool* enableNormalMapping = nullptr,
+                bool* enableRoughnessMapping = nullptr);
     void endFrame();
     void shutdown();
 
@@ -59,6 +66,7 @@ private:
     int selectedVertexIndex;
     glm::vec3 customVertex;
     bool useCustomVertex;
+    bool useRayHitVertex;
 
     void drawMatrixTable(const char* label, const glm::mat4& mat);
 };

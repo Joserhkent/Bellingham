@@ -4,6 +4,7 @@ in vec3 Normal;
 in vec2 TexCoords;
 in vec3 VertexColor;
 in vec4 FragPosLightSpace;
+in mat3 TBN;
 
 out vec4 FragColor;
 
@@ -65,10 +66,14 @@ uniform Material material;
 
 uniform sampler2D texture_diffuse1;
 uniform sampler2D texture_specular1;
+uniform sampler2D normalMap;
+uniform sampler2D roughnessMap;
 uniform sampler2D shadowMap;
 
 uniform bool hasTexture;
 uniform bool hasSpecularMap;
+uniform bool hasNormalMap;
+uniform bool hasRoughnessMap;
 uniform bool isSelected;
 uniform vec3 tintColor;
 uniform vec3 viewPos;
@@ -144,7 +149,7 @@ float CalcSpecularFactor(vec3 lightDir, vec3 normal, vec3 viewDir, float shinine
 }
 
 // Luz Direccional
-vec3 CalcDirLight(DirectionalLight light, vec3 normal, vec3 viewDir, float shadow, vec3 diffColor, vec3 specColor)
+vec3 CalcDirLight(DirectionalLight light, vec3 normal, vec3 viewDir, float shadow, vec3 diffColor, vec3 specColor, float shininess)
 {
     if (!light.enabled) return vec3(0.0);
 
@@ -158,14 +163,14 @@ vec3 CalcDirLight(DirectionalLight light, vec3 normal, vec3 viewDir, float shado
     vec3 diffuse = light.diffuseIntensity * diff * light.color * diffColor * material.diffuse;
 
     // Especular: Se anula estrictamente si N · L <= 0 (la superficie da la espalda a la luz)
-    float spec = (diff > 0.0) ? CalcSpecularFactor(lightDir, normal, viewDir, material.shininess) : 0.0;
+    float spec = (diff > 0.0) ? CalcSpecularFactor(lightDir, normal, viewDir, shininess) : 0.0;
     vec3 specular = light.specularIntensity * spec * light.color * specColor * material.specular;
 
     return ambient + (1.0 - shadow) * (diffuse + specular);
 }
 
 // Luz Puntual (Atenuación cuadrática con límite de radio interior y ventana suave para evitar fuga a través de paredes)
-vec3 CalcPointLight(PointLight light, vec3 normal, vec3 fragPos, vec3 viewDir, vec3 diffColor, vec3 specColor)
+vec3 CalcPointLight(PointLight light, vec3 normal, vec3 fragPos, vec3 viewDir, vec3 diffColor, vec3 specColor, float shininess)
 {
     if (!light.enabled) return vec3(0.0);
 
@@ -188,14 +193,14 @@ vec3 CalcPointLight(PointLight light, vec3 normal, vec3 fragPos, vec3 viewDir, v
     vec3 diffuse = light.diffuseIntensity * diff * light.color * diffColor * material.diffuse;
 
     // Especular: Se anula si N · L <= 0
-    float spec = (diff > 0.0) ? CalcSpecularFactor(lightDir, normal, viewDir, material.shininess) : 0.0;
+    float spec = (diff > 0.0) ? CalcSpecularFactor(lightDir, normal, viewDir, shininess) : 0.0;
     vec3 specular = light.specularIntensity * spec * light.color * specColor * material.specular;
 
     return (ambient + diffuse + specular) * attenuation;
 }
 
 // Luz Focal (Spotlight con cono suave)
-vec3 CalcSpotLight(SpotLight light, vec3 normal, vec3 fragPos, vec3 viewDir, vec3 diffColor, vec3 specColor)
+vec3 CalcSpotLight(SpotLight light, vec3 normal, vec3 fragPos, vec3 viewDir, vec3 diffColor, vec3 specColor, float shininess)
 {
     if (!light.enabled) return vec3(0.0);
 
@@ -216,7 +221,7 @@ vec3 CalcSpotLight(SpotLight light, vec3 normal, vec3 fragPos, vec3 viewDir, vec
     vec3 diffuse = light.diffuseIntensity * diff * light.color * diffColor * material.diffuse;
 
     // Especular: Se anula si N · L <= 0
-    float spec = (diff > 0.0) ? CalcSpecularFactor(lightDir, normal, viewDir, material.shininess) : 0.0;
+    float spec = (diff > 0.0) ? CalcSpecularFactor(lightDir, normal, viewDir, shininess) : 0.0;
     vec3 specular = light.specularIntensity * spec * light.color * specColor * material.specular;
 
     return (ambient + diffuse + specular) * attenuation * intensity;
@@ -225,6 +230,14 @@ vec3 CalcSpotLight(SpotLight light, vec3 normal, vec3 fragPos, vec3 viewDir, vec
 void main()
 {
     vec3 norm = normalize(Normal);
+    // Perturbación de normal mediante Normal Mapping en espacio tangente
+    if (hasNormalMap)
+    {
+        vec3 nMap = texture(normalMap, TexCoords).rgb;
+        nMap = normalize(nMap * 2.0 - 1.0);
+        norm = normalize(TBN * nMap);
+    }
+
     vec3 viewDir = normalize(viewPos - FragPos);
 
     // Muestreo o cálculo del color difuso
@@ -242,27 +255,36 @@ void main()
         specColor = texture(texture_specular1, TexCoords).rgb;
     }
 
+    // Exponente de brillo especular modulado por mapa de rugosidad
+    float currentShininess = material.shininess;
+    if (hasRoughnessMap)
+    {
+        float roughness = texture(roughnessMap, TexCoords).r;
+        float r4 = max(roughness * roughness * roughness * roughness, 0.0001);
+        currentShininess = clamp(2.0 / r4 - 2.0, 1.0, 256.0);
+    }
+
     // Cálculo de sombra direccional
     vec3 dirLightDir = normalize(-dirLight.direction);
     float shadow = CalcShadow(FragPosLightSpace, norm, dirLightDir);
 
     // Acumulación de iluminación
     vec3 result = vec3(0.0);
-    result += CalcDirLight(dirLight, norm, viewDir, shadow, diffColor, specColor);
+    result += CalcDirLight(dirLight, norm, viewDir, shadow, diffColor, specColor, currentShininess);
 
     if (u_NumPointLights > 0)
     {
         for (int i = 0; i < u_NumPointLights && i < MAX_POINT_LIGHTS; ++i)
         {
-            result += CalcPointLight(pointLights[i], norm, FragPos, viewDir, diffColor, specColor);
+            result += CalcPointLight(pointLights[i], norm, FragPos, viewDir, diffColor, specColor, currentShininess);
         }
     }
     else
     {
-        result += CalcPointLight(pointLight, norm, FragPos, viewDir, diffColor, specColor);
+        result += CalcPointLight(pointLight, norm, FragPos, viewDir, diffColor, specColor, currentShininess);
     }
 
-    result += CalcSpotLight(spotLight, norm, FragPos, viewDir, diffColor, specColor);
+    result += CalcSpotLight(spotLight, norm, FragPos, viewDir, diffColor, specColor, currentShininess);
 
     // Iluminación dinámica de emergencia (estroboscópica / alarma)
     if (u_EmergencyActive)

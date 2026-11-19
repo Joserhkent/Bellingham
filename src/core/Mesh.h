@@ -11,10 +11,12 @@
 
 struct Vertex
 {
-    glm::vec3 Position;
-    glm::vec3 Normal;
-    glm::vec2 TexCoords;
-    glm::vec3 Color;
+    glm::vec3 Position{0.0f};
+    glm::vec3 Normal{0.0f, 1.0f, 0.0f};
+    glm::vec2 TexCoords{0.0f};
+    glm::vec3 Color{1.0f};
+    glm::vec3 Tangent{1.0f, 0.0f, 0.0f};
+    glm::vec3 Bitangent{0.0f, 0.0f, 1.0f};
 };
 
 struct Texture
@@ -46,7 +48,7 @@ public:
     Mesh& operator=(const Mesh&) = delete;
 
     void draw(const Shader& shader) const;
-    bool intersectRayTriangles(const Ray& worldRay, const glm::mat4& modelMatrix, float& tHit, glm::vec3& hitPoint) const;
+    bool intersectRayTriangles(const Ray& worldRay, const glm::mat4& modelMatrix, float& tHit, glm::vec3& hitPoint, Vertex* outClosestVertex = nullptr) const;
 
 private:
     unsigned int VAO;

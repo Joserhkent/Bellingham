@@ -44,7 +44,7 @@ AABB Entity::getWorldAABB() const
     return localAABB.transform(transform.getModelMatrix());
 }
 
-bool Entity::intersectRay(const Ray& ray, float& tHit, glm::vec3& hitPoint, bool useTrianglePrecision) const
+bool Entity::intersectRay(const Ray& ray, float& tHit, glm::vec3& hitPoint, bool useTrianglePrecision, Vertex* outClosestVertex) const
 {
     // Fase A: Filtro espacial (Broad Phase) contra AABB en espacio de mundo
     AABB worldBox = getWorldAABB();
@@ -64,18 +64,31 @@ bool Entity::intersectRay(const Ray& ray, float& tHit, glm::vec3& hitPoint, bool
 
     // Fase B: Intersección geométrica exacta (Narrow Phase) con algoritmo Möller-Trumbore
     glm::mat4 modelMatrix = transform.getModelMatrix();
+    bool hit = false;
+    Vertex closestVert;
     if (model)
     {
-        return model->intersectRayTriangles(ray, modelMatrix, tHit, hitPoint);
+        hit = model->intersectRayTriangles(ray, modelMatrix, tHit, hitPoint, &closestVert);
     }
     else if (cubeMesh)
     {
-        return cubeMesh->intersectRayTriangles(ray, modelMatrix, tHit, hitPoint);
+        hit = cubeMesh->intersectRayTriangles(ray, modelMatrix, tHit, hitPoint);
+        closestVert.Position = glm::vec3(glm::inverse(modelMatrix) * glm::vec4(hitPoint, 1.0f));
+        closestVert.Normal = glm::normalize(closestVert.Position);
     }
 
-    tHit = tAABB;
-    hitPoint = ray.getPoint(tAABB);
-    return true;
+    if (hit)
+    {
+        lastHitVertex = closestVert;
+        hasHitVertex = true;
+        if (outClosestVertex)
+        {
+            *outClosestVertex = closestVert;
+        }
+        return true;
+    }
+
+    return false;
 }
 
 void Entity::draw(const Shader& shader) const
@@ -107,6 +120,30 @@ void Entity::draw(const Shader& shader) const
     else
     {
         shader.setBool("hasSpecularMap", false);
+    }
+
+    if (material.hasNormalMap)
+    {
+        glActiveTexture(GL_TEXTURE3);
+        glBindTexture(GL_TEXTURE_2D, material.normalMap);
+        shader.setInt("normalMap", 3);
+        shader.setBool("hasNormalMap", true);
+    }
+    else
+    {
+        shader.setBool("hasNormalMap", false);
+    }
+
+    if (material.hasRoughnessMap)
+    {
+        glActiveTexture(GL_TEXTURE4);
+        glBindTexture(GL_TEXTURE_2D, material.roughnessMap);
+        shader.setInt("roughnessMap", 4);
+        shader.setBool("hasRoughnessMap", true);
+    }
+    else
+    {
+        shader.setBool("hasRoughnessMap", false);
     }
 
     if (model)

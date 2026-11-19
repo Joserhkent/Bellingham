@@ -13,6 +13,15 @@ enum class CameraMovement
     DOWN
 };
 
+enum class CameraMode
+{
+    LIBRE = 0,
+    ORBITAL = 1,
+    SEGUIMIENTO = 2,
+    CENITAL = 3,
+    INSPECCION = 4
+};
+
 // Valores iniciales y predeterminados para la cámara de la escena
 constexpr glm::vec3 SCENE_CAMERA_POS = glm::vec3(0.0f, 6.0f, 15.0f);
 constexpr float SCENE_CAMERA_YAW = -90.0f;
@@ -47,6 +56,10 @@ public:
     float FarPlane;
     bool IsOrthographic;
     float OrthoSize;
+    CameraMode mode{CameraMode::LIBRE};
+    int followAvatarIndex{0};
+    glm::vec3 orbitPivot{0.0f, 1.0f, 0.0f};
+    float orbitDistance{8.0f};
 
     Camera(glm::vec3 position = SCENE_CAMERA_POS,
            glm::vec3 up = glm::vec3(0.0f, 1.0f, 0.0f),
@@ -55,6 +68,11 @@ public:
 
     glm::mat4 getViewMatrix() const;
     glm::mat4 getProjectionMatrix(float aspectRatio) const;
+
+    void updateFollow(const glm::vec3& targetPos, float targetYaw, float distance = 4.0f, float height = 2.0f);
+    void updateOrbital(const glm::vec3& pivot, float distance);
+    void setCenital(const glm::vec3& center = glm::vec3(0.0f), float height = 25.0f, float orthoSize = 16.0f);
+    void setInspection(const glm::vec3& targetPos, float distance = 5.0f);
 
     void processKeyboard(CameraMovement direction, float deltaTime);
     void processMouseMovement(float xoffset, float yoffset, bool constrainPitch = true);

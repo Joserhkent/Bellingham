@@ -29,22 +29,25 @@ void Model::draw(const Shader& shader) const
     }
 }
 
-bool Model::intersectRayTriangles(const Ray& worldRay, const glm::mat4& modelMatrix, float& tHit, glm::vec3& hitPoint) const
+bool Model::intersectRayTriangles(const Ray& worldRay, const glm::mat4& modelMatrix, float& tHit, glm::vec3& hitPoint, Vertex* outClosestVertex) const
 {
     float closestT = 1e9f;
     glm::vec3 bestPoint(0.0f);
     bool hitFound = false;
+    Vertex bestVertex;
 
     for (const auto& mesh : meshes)
     {
         float meshT = 0.0f;
         glm::vec3 meshPoint(0.0f);
-        if (mesh.intersectRayTriangles(worldRay, modelMatrix, meshT, meshPoint))
+        Vertex meshVertex;
+        if (mesh.intersectRayTriangles(worldRay, modelMatrix, meshT, meshPoint, &meshVertex))
         {
             if (meshT < closestT)
             {
                 closestT = meshT;
                 bestPoint = meshPoint;
+                bestVertex = meshVertex;
                 hitFound = true;
             }
         }
@@ -54,6 +57,10 @@ bool Model::intersectRayTriangles(const Ray& worldRay, const glm::mat4& modelMat
     {
         tHit = closestT;
         hitPoint = bestPoint;
+        if (outClosestVertex)
+        {
+            *outClosestVertex = bestVertex;
+        }
         return true;
     }
     return false;
@@ -84,6 +91,7 @@ void Model::loadModel(const std::string& path)
         actualPath,
         aiProcess_Triangulate |
         aiProcess_GenSmoothNormals |
+        aiProcess_CalcTangentSpace |
         aiProcess_FlipUVs |
         aiProcess_JoinIdenticalVertices
     );
@@ -207,6 +215,27 @@ Mesh Model::processMesh(aiMesh* mesh, const aiScene* scene)
         else
         {
             vertex.Color = defaultColor;
+        }
+
+        // Tangentes y Bitangentes para Normal Mapping
+        if (mesh->HasTangentsAndBitangents() && mesh->mTangents)
+        {
+            vertex.Tangent = glm::vec3(mesh->mTangents[i].x, mesh->mTangents[i].y, mesh->mTangents[i].z);
+            if (mesh->mBitangents)
+            {
+                vertex.Bitangent = glm::vec3(mesh->mBitangents[i].x, mesh->mBitangents[i].y, mesh->mBitangents[i].z);
+            }
+            else
+            {
+                vertex.Bitangent = glm::cross(vertex.Normal, vertex.Tangent);
+            }
+        }
+        else
+        {
+            // Estimación de espacio tangente analítico según eje dominante
+            glm::vec3 up = (std::abs(vertex.Normal.y) < 0.99f) ? glm::vec3(0.0f, 1.0f, 0.0f) : glm::vec3(0.0f, 0.0f, 1.0f);
+            vertex.Tangent = glm::normalize(glm::cross(up, vertex.Normal));
+            vertex.Bitangent = glm::normalize(glm::cross(vertex.Normal, vertex.Tangent));
         }
 
         vertices.push_back(vertex);

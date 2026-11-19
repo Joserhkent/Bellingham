@@ -32,6 +32,7 @@ set(SOURCES
     src/nav/NavGraph.cpp
     src/nav/Avatar.cpp
     src/ui/Inspector.cpp
+    src/ui/Gizmo.cpp
     external/glad/src/gl.c
     external/imgui/imgui_impl_glfw.cpp
     external/imgui/imgui_impl_opengl3.cpp
@@ -101,6 +102,18 @@ target_link_libraries(test_navmode PRIVATE
     glm::glm
 )
 
+# Test unitario de matemáticas de pipeline, clipping, frustum y gizmos (Fase 2)
+add_executable(test_pipeline_math
+    tests/test_pipeline_math.cpp
+)
+target_include_directories(test_pipeline_math PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+target_link_libraries(test_pipeline_math PRIVATE
+    glm::glm
+)
+
 # Generador automatizado de capturas de pantalla reales (Requisito 9)
 add_executable(generate_screenshots
     tests/generate_screenshots.cpp
@@ -117,6 +130,7 @@ add_executable(generate_screenshots
     src/core/stb_image.cpp
     src/nav/NavGraph.cpp
     src/nav/Avatar.cpp
+    src/ui/Gizmo.cpp
     external/glad/src/gl.c
 )
 target_include_directories(generate_screenshots PRIVATE

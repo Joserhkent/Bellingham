@@ -28,6 +28,9 @@ public:
     glm::vec3 tintColor;
     bool isSelected;
 
+    mutable Vertex lastHitVertex;
+    mutable bool hasHitVertex{false};
+
     Entity(int id, const std::string& name, Model* model);
     Entity(int id, const std::string& name, CubeMesh* cubeMesh, const AABB& aabb);
 
@@ -39,7 +42,7 @@ public:
     // Selección en 2 fases:
     // Fase A: Filtro espacial con AABB mundial
     // Fase B: Intersección geométrica con Möller-Trumbore sobre triángulos reales
-    bool intersectRay(const Ray& ray, float& tHit, glm::vec3& hitPoint, bool useTrianglePrecision = true) const;
+    bool intersectRay(const Ray& ray, float& tHit, glm::vec3& hitPoint, bool useTrianglePrecision = true, Vertex* outClosestVertex = nullptr) const;
 
     void draw(const Shader& shader) const;
 

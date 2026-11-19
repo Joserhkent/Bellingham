@@ -19,9 +19,11 @@
 #include "core/Material.h"
 #include "core/ShadowMap.h"
 #include "core/TextureGenerator.h"
+#include "core/MathPipeline.h"
 #include "nav/NavGraph.h"
 #include "nav/Avatar.h"
 #include "ui/Inspector.h"
+#include "ui/Gizmo.h"
 
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include <stb/stb_image_write.h>
@@ -42,10 +44,20 @@ EmergencyLighting emergency;
 bool showNavGraph = true;
 static std::vector<Avatar>* g_pAvatars = nullptr;
 
+// Opciones de visualización y depuración de la Fase 2
+bool showSecondaryViewport = true;
+bool showNormals = false;
+bool showTangents = false;
+bool enableNormalMapping = true;
+bool enableRoughnessMapping = true;
+
+// Instancia de Gizmos Propios 3D (Fase 2.d)
+Gizmo gizmo;
+
 // =============================================================================
-// SISTEMA DE NAVEGACIÓN Y CONTROL 3D PROFESIONAL (ETAPA 6)
+// SISTEMA DE NAVEGACIÓN Y CONTROL 3D PROFESIONAL (ETAPA 6 / FASE 1 & 2)
 // =============================================================================
-enum class NavMode { Idle, Look, Orbit, Pan, FPS };
+enum class NavMode { Idle, Look, Orbit, Pan, FPS, DraggingGizmo };
 static NavMode navMode = NavMode::Idle;
 static bool lmbDown = false, lmbDragging = false;
 static double lmbPressX = 0.0, lmbPressY = 0.0;
@@ -63,6 +75,7 @@ static const char* getNavModeName(NavMode m)
     case NavMode::Orbit: return "Orbit (Orbitando Objeto)";
     case NavMode::Pan: return "Pan (Desplazamiento Lateral)";
     case NavMode::FPS: return "FPS (Camara Primera Persona)";
+    case NavMode::DraggingGizmo: return "Gizmo Drag (Transformando Objeto)";
     default: return "Desconocido";
     }
 }
@@ -104,10 +117,11 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
 void processInput(GLFWwindow* window);
 void performRaycastSelection(int windowWidth, int windowHeight, const glm::mat4& view, const glm::mat4& projection);
 void glfw_error_callback(int error, const char* description);
-void glfw_error_callback(int error, const char* description);
 static void setCursorMode(GLFWwindow* window, bool captured);
 static void captureScreenshot(const std::string& path, int width, int height);
 static float normalizeAngle(float angle);
+static void drawFrustumWireframe(const std::vector<glm::vec3>& corners, const glm::vec3& camPos, const glm::mat4& view, const glm::mat4& proj, const Shader& lineShader);
+static void drawEntityNormalsAndTangents(const Entity* entity, const glm::mat4& view, const glm::mat4& proj, const Shader& lineShader, bool drawNormals, bool drawTangents);
 
 void glfw_error_callback(int error, const char* description)
 {
@@ -157,6 +171,175 @@ static float normalizeAngle(float angle)
         angle += 360.0f;
     }
     return angle;
+}
+
+// Renderiza el frustum 3D de la cámara principal en líneas
+static void drawFrustumWireframe(const std::vector<glm::vec3>& corners,
+                                 const glm::vec3& camPos,
+                                 const glm::mat4& view,
+                                 const glm::mat4& proj,
+                                 const Shader& lineShader)
+{
+    if (corners.size() < 8) return;
+
+    static unsigned int fVAO = 0, fVBO = 0;
+    if (fVAO == 0)
+    {
+        glGenVertexArrays(1, &fVAO);
+        glGenBuffers(1, &fVBO);
+        glBindVertexArray(fVAO);
+        glBindBuffer(GL_ARRAY_BUFFER, fVBO);
+        glEnableVertexAttribArray(0);
+        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), (void*)0);
+        glBindVertexArray(0);
+    }
+
+    lineShader.use();
+    lineShader.setMat4("view", view);
+    lineShader.setMat4("projection", proj);
+    lineShader.setMat4("model", glm::mat4(1.0f));
+
+    glBindVertexArray(fVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, fVBO);
+
+    // 1. Plano Cercano (Near Plane) - Cian
+    glm::vec3 nearLines[] = {
+        corners[0], corners[1],
+        corners[1], corners[2],
+        corners[2], corners[3],
+        corners[3], corners[0]
+    };
+    lineShader.setVec3("lineColor", glm::vec3(0.0f, 1.0f, 1.0f));
+    glBufferData(GL_ARRAY_BUFFER, sizeof(nearLines), nearLines, GL_DYNAMIC_DRAW);
+    glDrawArrays(GL_LINES, 0, 8);
+
+    // 2. Plano Lejano (Far Plane) - Magenta
+    glm::vec3 farLines[] = {
+        corners[4], corners[5],
+        corners[5], corners[6],
+        corners[6], corners[7],
+        corners[7], corners[4]
+    };
+    lineShader.setVec3("lineColor", glm::vec3(1.0f, 0.2f, 1.0f));
+    glBufferData(GL_ARRAY_BUFFER, sizeof(farLines), farLines, GL_DYNAMIC_DRAW);
+    glDrawArrays(GL_LINES, 0, 8);
+
+    // 3. Aristas Conectoras (Near a Far) y Rayos desde el ojo - Amarillo
+    glm::vec3 sideLines[] = {
+        corners[0], corners[4],
+        corners[1], corners[5],
+        corners[2], corners[6],
+        corners[3], corners[7],
+        camPos, corners[0],
+        camPos, corners[1],
+        camPos, corners[2],
+        camPos, corners[3]
+    };
+    lineShader.setVec3("lineColor", glm::vec3(1.0f, 0.95f, 0.15f));
+    glBufferData(GL_ARRAY_BUFFER, sizeof(sideLines), sideLines, GL_DYNAMIC_DRAW);
+    glDrawArrays(GL_LINES, 0, 16);
+
+    glBindVertexArray(0);
+}
+
+// Renderiza líneas de normales (cian) y tangentes (naranja) del objeto
+static void drawEntityNormalsAndTangents(const Entity* entity,
+                                        const glm::mat4& view,
+                                        const glm::mat4& proj,
+                                        const Shader& lineShader,
+                                        bool drawNormals,
+                                        bool drawTangents)
+{
+    if (!entity) return;
+
+    static unsigned int ntVAO = 0, ntVBO = 0;
+    if (ntVAO == 0)
+    {
+        glGenVertexArrays(1, &ntVAO);
+        glGenBuffers(1, &ntVBO);
+        glBindVertexArray(ntVAO);
+        glBindBuffer(GL_ARRAY_BUFFER, ntVBO);
+        glEnableVertexAttribArray(0);
+        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), (void*)0);
+        glBindVertexArray(0);
+    }
+
+    glm::mat4 modelMat = entity->transform.getModelMatrix();
+    glm::mat3 normalMat = glm::mat3(glm::transpose(glm::inverse(modelMat)));
+
+    std::vector<glm::vec3> normalLines;
+    std::vector<glm::vec3> tangentLines;
+
+    if (entity->cubeMesh)
+    {
+        const auto& vertices = CubeMesh::getUniqueVertices();
+        for (const auto& v : vertices)
+        {
+            glm::vec3 pWorld = glm::vec3(modelMat * glm::vec4(v, 1.0f));
+            glm::vec3 nWorld = glm::normalize(normalMat * glm::normalize(v));
+            glm::vec3 tWorld = glm::normalize(glm::vec3(modelMat * glm::vec4(1.0f, 0.0f, 0.0f, 0.0f)));
+
+            if (drawNormals)
+            {
+                normalLines.push_back(pWorld);
+                normalLines.push_back(pWorld + nWorld * 0.45f);
+            }
+            if (drawTangents)
+            {
+                tangentLines.push_back(pWorld);
+                tangentLines.push_back(pWorld + tWorld * 0.45f);
+            }
+        }
+    }
+    else if (entity->model)
+    {
+        for (const auto& mesh : entity->model->meshes)
+        {
+            size_t step = std::max(size_t(1), mesh.vertices.size() / 40);
+            for (size_t i = 0; i < mesh.vertices.size(); i += step)
+            {
+                const auto& v = mesh.vertices[i];
+                glm::vec3 pWorld = glm::vec3(modelMat * glm::vec4(v.Position, 1.0f));
+                glm::vec3 nWorld = glm::normalize(normalMat * v.Normal);
+                glm::vec3 tWorld = glm::normalize(glm::vec3(modelMat * glm::vec4(v.Tangent, 0.0f)));
+
+                if (drawNormals)
+                {
+                    normalLines.push_back(pWorld);
+                    normalLines.push_back(pWorld + nWorld * 0.45f);
+                }
+                if (drawTangents)
+                {
+                    tangentLines.push_back(pWorld);
+                    tangentLines.push_back(pWorld + tWorld * 0.45f);
+                }
+            }
+        }
+    }
+
+    lineShader.use();
+    lineShader.setMat4("view", view);
+    lineShader.setMat4("projection", proj);
+    lineShader.setMat4("model", glm::mat4(1.0f));
+
+    glBindVertexArray(ntVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, ntVBO);
+
+    if (drawNormals && !normalLines.empty())
+    {
+        lineShader.setVec3("lineColor", glm::vec3(0.1f, 0.95f, 0.95f)); // Cian
+        glBufferData(GL_ARRAY_BUFFER, normalLines.size() * sizeof(glm::vec3), normalLines.data(), GL_DYNAMIC_DRAW);
+        glDrawArrays(GL_LINES, 0, static_cast<GLsizei>(normalLines.size()));
+    }
+
+    if (drawTangents && !tangentLines.empty())
+    {
+        lineShader.setVec3("lineColor", glm::vec3(1.0f, 0.55f, 0.1f)); // Naranja
+        glBufferData(GL_ARRAY_BUFFER, tangentLines.size() * sizeof(glm::vec3), tangentLines.data(), GL_DYNAMIC_DRAW);
+        glDrawArrays(GL_LINES, 0, static_cast<GLsizei>(tangentLines.size()));
+    }
+
+    glBindVertexArray(0);
 }
 
 int main()
@@ -238,7 +421,7 @@ int main()
             std::cerr << "[ShadowMap WARN] No se pudo inicializar el mapa de sombras. Continuando sin sombras.\n";
         }
 
-        // Generar texturas de apoyo procedimentales (difusas, franjas de peligro y especulares)
+        // Generar texturas de apoyo procedimentales (difusas, franjas de peligro, especular, normal y rugosidad)
         unsigned int floorTex = TextureGenerator::createCheckerboard(512, 512, 32,
                                                                      glm::vec3(0.82f, 0.83f, 0.86f),
                                                                      glm::vec3(0.68f, 0.69f, 0.72f));
@@ -246,6 +429,8 @@ int main()
                                                                        glm::vec3(0.95f, 0.75f, 0.05f),
                                                                        glm::vec3(0.12f, 0.12f, 0.12f));
         unsigned int specGridTex = TextureGenerator::createSpecularGrid(512, 512, 32);
+        unsigned int tileNormalMap = TextureGenerator::createTileNormalMap(512, 512, 32);
+        unsigned int roughnessMap = TextureGenerator::createRoughnessMap(512, 512, 32);
 
         // Cargar modelos 3D y geometrías
         CubeMesh cubeMesh;
@@ -279,6 +464,8 @@ int main()
         obstacleEntity.material.shininess = 64.0f;
         obstacleEntity.material.diffuseMap = hazardTex;
         obstacleEntity.material.hasDiffuseMap = true;
+        obstacleEntity.material.normalMap = tileNormalMap;
+        obstacleEntity.material.hasNormalMap = true;
         entities.push_back(&obstacleEntity);
 
         Entity calibrationCube(2, "Cubo de Calibración 3D", &cubeMesh, cubeAABB);
@@ -293,6 +480,10 @@ int main()
         calibrationCube.material.hasDiffuseMap = true;
         calibrationCube.material.specularMap = specGridTex;
         calibrationCube.material.hasSpecularMap = true;
+        calibrationCube.material.normalMap = tileNormalMap;
+        calibrationCube.material.hasNormalMap = true;
+        calibrationCube.material.roughnessMap = roughnessMap;
+        calibrationCube.material.hasRoughnessMap = true;
         entities.push_back(&calibrationCube);
 
         g_Entities = entities;
@@ -331,7 +522,6 @@ int main()
         navGraph.validateEdgesAgainstBuilding(buildingEntity);
 
         std::vector<int> activePath = navGraph.findPathAStar(0, 7);
-        auto initialWaypoints = navGraph.getPathWaypoints(activePath);
 
         // Los 5 avatares del equipo (Fase 1 / Requisito 10) con cápsulas 3D antropomórficas,
         // salidas asignadas diferenciadas (Este vs Oeste), desfase temporal de reacción y colores individuales
@@ -352,7 +542,6 @@ int main()
         {
             std::vector<int> path = navGraph.findPathAStar(avatars[i].startNodeId, avatars[i].goalNodeId);
             avatars[i].setPath(navGraph.getPathWaypoints(path));
-            // Desplazamiento lateral de dispersión inicial para no superponer centros
             avatars[i].transform.Position.x += (static_cast<float>(i % 3) - 1.0f) * 0.25f;
             avatars[i].transform.Position.z += (i % 2 == 0 ? 0.2f : -0.2f);
         }
@@ -419,11 +608,39 @@ int main()
                 av.update(deltaTime, emergencyActive);
             }
 
+            // Actualizar cámara según su modo activo
+            if (camera.mode == CameraMode::SEGUIMIENTO && !avatars.empty())
+            {
+                int fIdx = camera.followAvatarIndex;
+                if (fIdx >= 0 && fIdx < static_cast<int>(avatars.size()))
+                {
+                    camera.updateFollow(avatars[fIdx].transform.Position, avatars[fIdx].transform.Rotation.y);
+                }
+            }
+            else if (camera.mode == CameraMode::ORBITAL && selectedEntityIndex >= 0 && selectedEntityIndex < static_cast<int>(entities.size()))
+            {
+                camera.updateOrbital(entities[selectedEntityIndex]->transform.Position, camera.orbitDistance);
+            }
+            else if (camera.mode == CameraMode::INSPECCION && selectedEntityIndex >= 0 && selectedEntityIndex < static_cast<int>(entities.size()))
+            {
+                camera.setInspection(entities[selectedEntityIndex]->transform.Position, 6.0f);
+            }
+
             // Rotación automática si está activa sobre la entidad seleccionada
             if (autoRotate && selectedEntityIndex >= 0 && selectedEntityIndex < static_cast<int>(entities.size()))
             {
                 entities[selectedEntityIndex]->transform.Rotation.y += autoRotateSpeed * deltaTime;
                 entities[selectedEntityIndex]->transform.Rotation.y = normalizeAngle(entities[selectedEntityIndex]->transform.Rotation.y);
+            }
+
+            // Aplicar toggles globales de mapeo de texturas a entidades
+            for (auto* e : entities)
+            {
+                if (e)
+                {
+                    e->material.hasNormalMap = enableNormalMapping && (e->material.normalMap != 0);
+                    e->material.hasRoughnessMap = enableRoughnessMapping && (e->material.roughnessMap != 0);
+                }
             }
 
             // Dimensiones de ventana (coordenadas de pantalla del SO) y framebuffer (píxeles reales de OpenGL)
@@ -434,7 +651,7 @@ int main()
             glfwGetFramebufferSize(window, &display_w, &display_h);
             float aspectRatio = (display_h > 0) ? (static_cast<float>(display_w) / static_cast<float>(display_h)) : 1.0f;
 
-            // Matrices reales de Vista y Proyección
+            // Matrices reales de Vista y Proyección de la cámara principal
             glm::mat4 view = camera.getViewMatrix();
             glm::mat4 projection = camera.getProjectionMatrix(aspectRatio);
 
@@ -466,7 +683,6 @@ int main()
                     }
                 }
 
-                // Los avatares también proyectan sombras dinámicas
                 for (const auto& av : avatars)
                 {
                     av.draw(shadowDepthShader);
@@ -543,7 +759,7 @@ int main()
             shadowMap.bindForReading(GL_TEXTURE2);
             modelShader.setInt("shadowMap", 2);
 
-            // Renderizar todas las entidades con el pipeline de iluminación completo
+            // Renderizar todas las entidades
             for (auto* entity : entities)
             {
                 if (entity)
@@ -552,19 +768,19 @@ int main()
                 }
             }
 
-            // Renderizar la Multitud de Avatares (Etapa 6 / Fase 1)
+            // Renderizar la Multitud de Avatares
             for (const auto& av : avatars)
             {
                 av.draw(modelShader);
             }
 
-            // Renderizar Grafo de Navegación 3D si está activo en el Inspector
+            // Renderizar Grafo de Navegación 3D si está activo
             if (showNavGraph)
             {
                 navGraph.draw(view, projection, lineShader, activePath);
             }
 
-            // 3. Renderizar Cajas Delimitadoras (AABB) si están activas
+            // Renderizar Cajas Delimitadoras (AABB)
             if (showAABB)
             {
                 lineShader.use();
@@ -579,10 +795,71 @@ int main()
                 }
             }
 
-            // 4. Renderizado del Inspector UI (recibe win_w, win_h para NDC del cursor)
+            // Renderizar Normales y Tangentes de depuración (Fase 2.c)
+            if (showNormals || showTangents)
+            {
+                if (selectedEntityIndex >= 0 && selectedEntityIndex < static_cast<int>(entities.size()))
+                {
+                    drawEntityNormalsAndTangents(entities[selectedEntityIndex], view, projection, lineShader, showNormals, showTangents);
+                }
+            }
+
+            // Renderizar Gizmo Propio 3D en la posición del objeto seleccionado (Fase 2.d)
+            if (selectedEntityIndex >= 0 && selectedEntityIndex < static_cast<int>(entities.size()) && gizmo.type != GizmoType::None)
+            {
+                glm::vec3 pivot = entities[selectedEntityIndex]->transform.Position;
+                gizmo.draw(view, projection, pivot, lineShader);
+            }
+
+            // =====================================================================
+            // PASE 3: VIEWPORT SECUNDARIO CENITAL (PICTURE-IN-PICTURE CON FRUSTUM) (Fase 2.c)
+            // =====================================================================
+            if (showSecondaryViewport)
+            {
+                int pipW = display_w / 3;
+                int pipH = display_h / 3;
+                int pipX = display_w - pipW - 20;
+                int pipY = display_h - pipH - 20;
+
+                glEnable(GL_SCISSOR_TEST);
+                glScissor(pipX, pipY, pipW, pipH);
+                glViewport(pipX, pipY, pipW, pipH);
+
+                glClearColor(0.04f, 0.05f, 0.08f, 1.0f);
+                glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+                float pipAspect = (pipH > 0) ? (static_cast<float>(pipW) / static_cast<float>(pipH)) : 1.0f;
+                glm::mat4 cenView = glm::lookAt(glm::vec3(0.0f, 35.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, -1.0f));
+                glm::mat4 cenProj = glm::ortho(-18.0f * pipAspect, 18.0f * pipAspect, -18.0f, 18.0f, 0.1f, 100.0f);
+
+                // Renderizar geometría del edificio y entidades desde arriba
+                modelShader.use();
+                modelShader.setMat4("view", cenView);
+                modelShader.setMat4("projection", cenProj);
+                modelShader.setVec3("viewPos", glm::vec3(0.0f, 35.0f, 0.0f));
+
+                for (auto* entity : entities)
+                {
+                    if (entity) entity->draw(modelShader);
+                }
+                for (const auto& av : avatars)
+                {
+                    av.draw(modelShader);
+                }
+
+                // Renderizar el Frustum de la cámara principal en 3D
+                std::vector<glm::vec3> frustumCorners = MathPipeline::computeFrustumCorners(view, projection);
+                drawFrustumWireframe(frustumCorners, camera.Position, cenView, cenProj, lineShader);
+
+                glDisable(GL_SCISSOR_TEST);
+                glViewport(0, 0, display_w, display_h);
+            }
+
+            // =====================================================================
+            // PASE 4: RENDERIZADO DEL INSPECTOR UI
+            // =====================================================================
             inspector.beginFrame();
 
-            // Dibujar mira central (Crosshair) cuando se está en modo FPS
             if (navMode == NavMode::FPS)
             {
                 ImVec2 c(ImGui::GetIO().DisplaySize.x * 0.5f, ImGui::GetIO().DisplaySize.y * 0.5f);
@@ -595,7 +872,8 @@ int main()
                              autoRotate, autoRotateSpeed, showAABB, cursorCaptured,
                              lightingModel, dirLight, pointLights, spotLight, shadowMap, emergency,
                              &navGraph, &avatars, &activePath, &flySpeedScale, getNavModeName(navMode),
-                             &showNavGraph);
+                             &showNavGraph, &gizmo, &showSecondaryViewport, &showNormals, &showTangents,
+                             &enableNormalMapping, &enableRoughnessMapping);
             inspector.endFrame();
 
             glfwSwapBuffers(window);
@@ -605,6 +883,8 @@ int main()
         glDeleteTextures(1, &floorTex);
         glDeleteTextures(1, &hazardTex);
         glDeleteTextures(1, &specGridTex);
+        glDeleteTextures(1, &tileNormalMap);
+        glDeleteTextures(1, &roughnessMap);
         shadowMap.cleanUp();
 
         // Limpiar contenedor global para evitar punteros colgantes al salir del bloque
@@ -699,7 +979,7 @@ static void setNavMode(GLFWwindow* w, NavMode m)
         orbitPivot = currentPivot();
         orbitDistance = std::max(glm::length(camera.Position - orbitPivot), 0.5f);
     }
-    setCursorMode(w, m != NavMode::Idle);
+    setCursorMode(w, m != NavMode::Idle && m != NavMode::DraggingGizmo);
 }
 
 static void doSelection(GLFWwindow* w, double cx, double cy)
@@ -718,6 +998,7 @@ void window_focus_callback(GLFWwindow* w, int focused)
     {
         setNavMode(w, NavMode::Idle);
         lmbDown = lmbDragging = false;
+        gizmo.resetInteraction();
     }
 }
 
@@ -739,39 +1020,66 @@ void mouse_button_callback(GLFWwindow* w, int button, int action, int mods)
             return;
         }
 
-        if (navMode != NavMode::Idle || io.WantCaptureMouse)
+        if (io.WantCaptureMouse)
             return;
 
         if (button == GLFW_MOUSE_BUTTON_LEFT)
         {
+            // Verificar si el rayo intersecta con un eje del gizmo
+            if (gizmo.type != GizmoType::None && selectedEntityIndex >= 0 && selectedEntityIndex < static_cast<int>(g_Entities.size()))
+            {
+                int winW, winH, fbW, fbH;
+                glfwGetWindowSize(w, &winW, &winH);
+                glfwGetFramebufferSize(w, &fbW, &fbH);
+                float aspect = (fbH > 0) ? static_cast<float>(fbW) / static_cast<float>(fbH) : 1.0f;
+                Ray r = Ray::fromScreen(currentMouseX, currentMouseY, winW, winH, camera.getViewMatrix(), camera.getProjectionMatrix(aspect));
+                if (gizmo.updateInteraction(r, g_Entities[selectedEntityIndex], true))
+                {
+                    lmbDown = true;
+                    lmbDragging = false;
+                    setNavMode(w, NavMode::DraggingGizmo);
+                    return;
+                }
+            }
+
             lmbDown = true;
             lmbDragging = false;
             glfwGetCursorPos(w, &lmbPressX, &lmbPressY);
         }
         else if (button == GLFW_MOUSE_BUTTON_RIGHT)
         {
-            lmbDown = false; // Cancela arrastre izquierdo si se presiona derecho
+            lmbDown = false;
+            if (gizmo.isDragging) gizmo.resetInteraction();
             setNavMode(w, NavMode::Look);
         }
         else if (button == GLFW_MOUSE_BUTTON_MIDDLE)
         {
             lmbDown = false;
+            if (gizmo.isDragging) gizmo.resetInteraction();
             setNavMode(w, NavMode::Pan);
         }
     }
-    else // RELEASE: siempre se procesa aunque ImGui capture el ratón
+    else // RELEASE
     {
-        if (button == GLFW_MOUSE_BUTTON_LEFT && lmbDown)
+        if (button == GLFW_MOUSE_BUTTON_LEFT)
         {
-            if (navMode == NavMode::Orbit)
+            if (gizmo.isDragging)
             {
+                gizmo.resetInteraction();
                 setNavMode(w, NavMode::Idle);
             }
-            else if (navMode == NavMode::Idle && !lmbDragging)
+            else if (lmbDown)
             {
-                double x, y;
-                glfwGetCursorPos(w, &x, &y);
-                doSelection(w, x, y);
+                if (navMode == NavMode::Orbit)
+                {
+                    setNavMode(w, NavMode::Idle);
+                }
+                else if (navMode == NavMode::Idle && !lmbDragging)
+                {
+                    double x, y;
+                    glfwGetCursorPos(w, &x, &y);
+                    doSelection(w, x, y);
+                }
             }
             lmbDown = lmbDragging = false;
         }
@@ -788,10 +1096,35 @@ void mouse_button_callback(GLFWwindow* w, int button, int action, int mods)
 
 void mouse_callback(GLFWwindow* w, double x, double y)
 {
+    currentMouseX = x;
+    currentMouseY = y;
+
+    // Si el gizmo está activo y siendo arrastrado, procesar arrastre continuo
+    if (gizmo.isDragging && selectedEntityIndex >= 0 && selectedEntityIndex < static_cast<int>(g_Entities.size()))
+    {
+        int winW, winH, fbW, fbH;
+        glfwGetWindowSize(w, &winW, &winH);
+        glfwGetFramebufferSize(w, &fbW, &fbH);
+        float aspect = (fbH > 0) ? static_cast<float>(fbW) / static_cast<float>(fbH) : 1.0f;
+        Ray r = Ray::fromScreen(x, y, winW, winH, camera.getViewMatrix(), camera.getProjectionMatrix(aspect));
+        gizmo.updateInteraction(r, g_Entities[selectedEntityIndex], true);
+        return;
+    }
+
     if (navMode == NavMode::Idle)
     {
-        currentMouseX = x;
-        currentMouseY = y;
+        // Actualizar eje hovered en el gizmo si el ratón pasa por encima
+        if (!ImGui::GetIO().WantCaptureMouse && gizmo.type != GizmoType::None && selectedEntityIndex >= 0 && selectedEntityIndex < static_cast<int>(g_Entities.size()))
+        {
+            int winW, winH, fbW, fbH;
+            glfwGetWindowSize(w, &winW, &winH);
+            glfwGetFramebufferSize(w, &fbW, &fbH);
+            float aspect = (fbH > 0) ? static_cast<float>(fbW) / static_cast<float>(fbH) : 1.0f;
+            Ray r = Ray::fromScreen(x, y, winW, winH, camera.getViewMatrix(), camera.getProjectionMatrix(aspect));
+            float p = 0.0f;
+            gizmo.hoveredAxis = gizmo.intersectRay(r, g_Entities[selectedEntityIndex]->transform.Position, p);
+        }
+
         if (lmbDown && !lmbDragging &&
             std::hypot(x - lmbPressX, y - lmbPressY) > DRAG_THRESHOLD_PX)
         {
@@ -868,6 +1201,7 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
     // Esc: si navMode != Idle, vuelve a Idle y libera el cursor. Ya NO cierra la aplicación.
     if (key == GLFW_KEY_ESCAPE)
     {
+        if (gizmo.isDragging) gizmo.resetInteraction();
         setNavMode(window, NavMode::Idle);
         return;
     }
@@ -894,6 +1228,7 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
         }
         autoRotate = false;
         camera.reset();
+        gizmo.resetInteraction();
     }
 
     // M: Alternar entre modelo Phong y Blinn-Phong

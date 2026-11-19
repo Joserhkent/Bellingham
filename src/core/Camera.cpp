@@ -78,6 +78,47 @@ void Camera::processMouseScroll(float yoffset)
         FOV = 90.0f;
 }
 
+void Camera::updateFollow(const glm::vec3& targetPos, float targetYaw, float distance, float height)
+{
+    float rad = glm::radians(targetYaw);
+    // Posicionarse detrás del objetivo según su orientación Yaw
+    glm::vec3 offset(-std::sin(rad) * distance, height, -std::cos(rad) * distance);
+    Position = targetPos + offset;
+    Front = glm::normalize((targetPos + glm::vec3(0.0f, height * 0.5f, 0.0f)) - Position);
+    Right = glm::normalize(glm::cross(Front, WorldUp));
+    Up = glm::normalize(glm::cross(Right, Front));
+    Yaw = glm::degrees(std::atan2(Front.z, Front.x));
+    Pitch = glm::degrees(std::asin(Front.y));
+}
+
+void Camera::updateOrbital(const glm::vec3& pivot, float distance)
+{
+    orbitPivot = pivot;
+    orbitDistance = std::max(distance, 0.5f);
+    Position = orbitPivot - Front * orbitDistance;
+}
+
+void Camera::setCenital(const glm::vec3& center, float height, float orthoSize)
+{
+    Position = center + glm::vec3(0.0f, height, 0.01f);
+    Yaw = -90.0f;
+    Pitch = -89.9f;
+    IsOrthographic = true;
+    OrthoSize = orthoSize;
+    updateCameraVectors();
+}
+
+void Camera::setInspection(const glm::vec3& targetPos, float distance)
+{
+    orbitPivot = targetPos;
+    orbitDistance = distance;
+    Position = orbitPivot + glm::vec3(distance * 0.7f, distance * 0.5f, distance * 0.7f);
+    Front = glm::normalize(orbitPivot - Position);
+    Yaw = glm::degrees(std::atan2(Front.z, Front.x));
+    Pitch = glm::degrees(std::asin(Front.y));
+    updateCameraVectors();
+}
+
 void Camera::reset(glm::vec3 position, float yaw, float pitch)
 {
     Position = position;

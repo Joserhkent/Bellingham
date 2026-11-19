@@ -18,8 +18,10 @@
 #include "../src/core/Material.h"
 #include "../src/core/ShadowMap.h"
 #include "../src/core/TextureGenerator.h"
+#include "../src/core/MathPipeline.h"
 #include "../src/nav/NavGraph.h"
 #include "../src/nav/Avatar.h"
+#include "../src/ui/Gizmo.h"
 
 static void savePNG(const std::string& path, int width, int height)
 {
@@ -34,6 +36,74 @@ static void savePNG(const std::string& path, int width, int height)
     }
     stbi_write_png(path.c_str(), width, height, 3, flipped.data(), width * 3);
     std::cout << "[Captura REAL] Imagen generada: " << path << std::endl;
+}
+
+static void drawFrustumWireframe(const std::vector<glm::vec3>& corners,
+                                 const glm::vec3& camPos,
+                                 const glm::mat4& view,
+                                 const glm::mat4& proj,
+                                 const Shader& lineShader)
+{
+    if (corners.size() < 8) return;
+
+    static unsigned int fVAO = 0, fVBO = 0;
+    if (fVAO == 0)
+    {
+        glGenVertexArrays(1, &fVAO);
+        glGenBuffers(1, &fVBO);
+        glBindVertexArray(fVAO);
+        glBindBuffer(GL_ARRAY_BUFFER, fVBO);
+        glEnableVertexAttribArray(0);
+        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), (void*)0);
+        glBindVertexArray(0);
+    }
+
+    lineShader.use();
+    lineShader.setMat4("view", view);
+    lineShader.setMat4("projection", proj);
+    lineShader.setMat4("model", glm::mat4(1.0f));
+
+    glBindVertexArray(fVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, fVBO);
+
+    // Near plane - Cian
+    glm::vec3 nearLines[] = {
+        corners[0], corners[1],
+        corners[1], corners[2],
+        corners[2], corners[3],
+        corners[3], corners[0]
+    };
+    lineShader.setVec3("lineColor", glm::vec3(0.0f, 1.0f, 1.0f));
+    glBufferData(GL_ARRAY_BUFFER, sizeof(nearLines), nearLines, GL_DYNAMIC_DRAW);
+    glDrawArrays(GL_LINES, 0, 8);
+
+    // Far plane - Magenta
+    glm::vec3 farLines[] = {
+        corners[4], corners[5],
+        corners[5], corners[6],
+        corners[6], corners[7],
+        corners[7], corners[4]
+    };
+    lineShader.setVec3("lineColor", glm::vec3(1.0f, 0.2f, 1.0f));
+    glBufferData(GL_ARRAY_BUFFER, sizeof(farLines), farLines, GL_DYNAMIC_DRAW);
+    glDrawArrays(GL_LINES, 0, 8);
+
+    // Sides - Amarillo
+    glm::vec3 sideLines[] = {
+        corners[0], corners[4],
+        corners[1], corners[5],
+        corners[2], corners[6],
+        corners[3], corners[7],
+        camPos, corners[0],
+        camPos, corners[1],
+        camPos, corners[2],
+        camPos, corners[3]
+    };
+    lineShader.setVec3("lineColor", glm::vec3(1.0f, 0.95f, 0.15f));
+    glBufferData(GL_ARRAY_BUFFER, sizeof(sideLines), sideLines, GL_DYNAMIC_DRAW);
+    glDrawArrays(GL_LINES, 0, 16);
+
+    glBindVertexArray(0);
 }
 
 int main()
@@ -82,6 +152,8 @@ int main()
         unsigned int floorTex = TextureGenerator::createCheckerboard(512, 512, 32);
         unsigned int hazardTex = TextureGenerator::createHazardStripes(512, 512, 40);
         unsigned int specGridTex = TextureGenerator::createSpecularGrid(512, 512, 32);
+        unsigned int tileNormalMap = TextureGenerator::createTileNormalMap(512, 512, 32);
+        unsigned int roughnessMap = TextureGenerator::createRoughnessMap(512, 512, 32);
 
         CubeMesh cubeMesh;
         AABB cubeAABB(glm::vec3(-0.5f), glm::vec3(0.5f));
@@ -104,6 +176,8 @@ int main()
         obstacle.material.shininess = 64.0f;
         obstacle.material.diffuseMap = hazardTex;
         obstacle.material.hasDiffuseMap = true;
+        obstacle.material.normalMap = tileNormalMap;
+        obstacle.material.hasNormalMap = true;
 
         Entity cube(2, "Cubo Calibracion", &cubeMesh, cubeAABB);
         cube.setInitialTransform(Transform(glm::vec3(6.5f, 1.0f, -1.0f), glm::vec3(15.0f, 25.0f, 0.0f), glm::vec3(1.4f)));
@@ -116,6 +190,10 @@ int main()
         cube.material.hasDiffuseMap = true;
         cube.material.specularMap = specGridTex;
         cube.material.hasSpecularMap = true;
+        cube.material.normalMap = tileNormalMap;
+        cube.material.hasNormalMap = true;
+        cube.material.roughnessMap = roughnessMap;
+        cube.material.hasRoughnessMap = true;
 
         NavGraph navGraph;
         navGraph.updateDynamicObstacle(obstacle.getWorldAABB(), 0.35f, 2.0f);
@@ -144,6 +222,8 @@ int main()
         PointLight pointLight;
         SpotLight spotLight;
         EmergencyLighting emergency;
+
+        Gizmo gizmo;
 
         auto renderScene = [&](LightingModel lm, bool emActive, int selectedIndex)
         {
@@ -255,9 +335,68 @@ int main()
         renderScene(LightingModel::BLINN_PHONG, true, -1);
         savePNG("screenshots/5_multitud_5_avatares_evacuacion.png", W, H);
 
+        // =====================================================================
+        // CAPTURAS ESPECÍFICAS DE LA FASE 2
+        // =====================================================================
+
+        // 6. Captura de Viewport Secundario Cenital (PIP) con Frustum de Cámara Principal (Fase 2.c)
+        cam.reset(glm::vec3(-4.0f, 5.0f, 12.0f), -70.0f, -18.0f);
+        renderScene(LightingModel::BLINN_PHONG, false, -1);
+
+        // Renderizar Viewport Secundario PIP
+        int pipW = W / 3;
+        int pipH = H / 3;
+        int pipX = W - pipW - 20;
+        int pipY = H - pipH - 20;
+
+        glEnable(GL_SCISSOR_TEST);
+        glScissor(pipX, pipY, pipW, pipH);
+        glViewport(pipX, pipY, pipW, pipH);
+
+        glClearColor(0.04f, 0.05f, 0.08f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        float pipAspect = static_cast<float>(pipW) / static_cast<float>(pipH);
+        glm::mat4 cenView = glm::lookAt(glm::vec3(0.0f, 35.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, -1.0f));
+        glm::mat4 cenProj = glm::ortho(-18.0f * pipAspect, 18.0f * pipAspect, -18.0f, 18.0f, 0.1f, 100.0f);
+
+        modelShader.use();
+        modelShader.setMat4("view", cenView);
+        modelShader.setMat4("projection", cenProj);
+        modelShader.setVec3("viewPos", glm::vec3(0.0f, 35.0f, 0.0f));
+
+        building.draw(modelShader);
+        obstacle.draw(modelShader);
+        cube.draw(modelShader);
+
+        std::vector<glm::vec3> corners = MathPipeline::computeFrustumCorners(cam.getViewMatrix(), cam.getProjectionMatrix(aspect));
+        drawFrustumWireframe(corners, cam.Position, cenView, cenProj, lineShader);
+
+        glDisable(GL_SCISSOR_TEST);
+        glViewport(0, 0, W, H);
+        glFlush();
+        savePNG("screenshots/6_camara_cenital_frustum_pip.png", W, H);
+
+        // 7. Captura de Gizmo 3D de Traslación/Rotación sobre el obstáculo (Fase 2.d)
+        cam.reset(glm::vec3(-1.0f, 2.5f, 7.0f), -90.0f, -15.0f);
+        renderScene(LightingModel::BLINN_PHONG, false, 1);
+        gizmo.type = GizmoType::Translate;
+        gizmo.hoveredAxis = GizmoAxis::Y;
+        gizmo.draw(cam.getViewMatrix(), cam.getProjectionMatrix(aspect), obstacle.transform.Position, lineShader);
+        glFlush();
+        savePNG("screenshots/7_gizmo_3d_transformacion.png", W, H);
+
+        // 8. Captura de Normal Mapping en espacio tangente y rugosidad (Fase 2.e)
+        cam.reset(glm::vec3(6.5f, 1.8f, 1.8f), -90.0f, -12.0f);
+        renderScene(LightingModel::BLINN_PHONG, false, 2);
+        glFlush();
+        savePNG("screenshots/8_normal_mapping_tangente.png", W, H);
+
         glDeleteTextures(1, &floorTex);
         glDeleteTextures(1, &hazardTex);
         glDeleteTextures(1, &specGridTex);
+        glDeleteTextures(1, &tileNormalMap);
+        glDeleteTextures(1, &roughnessMap);
         shadowMap.cleanUp();
         Avatar::cleanupStaticBuffers();
     }

@@ -38,11 +38,11 @@
 | **F1.10** | Multitud de 5 integrantes (Joserh, Jean Pierre, Joaquin, Alex, Arnold) en cápsulas 3D con salidas, desfase y contador X/5 | **HECHO** | `nav/Avatar`, `main.cpp` | Imprescindible | 19/11/2026 |
 | **F1.11** | Máquina de estados de emergencia (Normal $\to$ Alerta $\to$ Evacuación $\to$ Completada) | **HECHO** | `core/Light`, `main.cpp`, `ui/` | Imprescindible | 19/11/2026 |
 | **F1.12** | Verificación empírica completa de controles `NavMode` (1-8) automatizada | **HECHO** | `tests/test_navmode.cpp` | Imprescindible | 19/11/2026 |
-| **F2.a** | Inspector de transformaciones de vértice paso a paso ($p_{local} \to p_{win}$) | **PENDIENTE** | `ui/Inspector` | Imprescindible | 22/11/2026 |
-| **F2.b** | Modos de cámara (libre, orbital, seguimiento, cenital, inspección) | **PENDIENTE** | `core/Camera` | Imprescindible | 23/11/2026 |
-| **F2.c** | Frustum culling visualizado, normales/tangentes en pantalla | **PENDIENTE** | `core/Camera`, `shaders/` | Recortable | 24/11/2026 |
-| **F2.d** | Gizmos 3D propios de traslación, rotación y escala | **PENDIENTE** | `ui/Gizmo` | Imprescindible | 25/11/2026 |
-| **F2.e** | Tangentes y Normal Mapping con mapas de rugosidad/especularidad | **PENDIENTE** | `shaders/`, `core/Mesh` | Recortable | 25/11/2026 |
+| **F2.a** | Inspector de transformaciones de vértice paso a paso ($p_{local} \to p_{win}$) | **HECHO** | `ui/Inspector`, `core/MathPipeline` | Imprescindible | 19/11/2026 |
+| **F2.b** | Modos de cámara (libre, orbital, seguimiento, cenital, inspección) | **HECHO** | `core/Camera`, `src/main.cpp` | Imprescindible | 19/11/2026 |
+| **F2.c** | Frustum culling visualizado (PIP cenital), planos near/far, normales/tangentes | **HECHO** | `src/main.cpp`, `core/MathPipeline` | Recortable | 19/11/2026 |
+| **F2.d** | Gizmos 3D propios de traslación, rotación y escala con distancia entre rectas | **HECHO** | `ui/Gizmo`, `core/MathPipeline` | Imprescindible | 19/11/2026 |
+| **F2.e** | Tangentes y Normal Mapping con Gram-Schmidt y mapa de rugosidad | **HECHO** | `shaders/`, `core/Mesh`, `core/Model` | Recortable | 19/11/2026 |
 | **F3.1** | Kit de medición de campo para el pabellón de Informática UNT | **PENDIENTE** | `docs/campo/` | Imprescindible | 26/11/2026 |
 | **F3.2** | Herramienta procedural Blender (`build_environment.py`) | **PENDIENTE** | `tools/blender/` | Imprescindible | 28/11/2026 |
 | **F3.3** | Modelo provisional 3D del 3.er piso con etiquetado de fuentes | **PENDIENTE** | `assets/models/` | Imprescindible | 29/11/2026 |

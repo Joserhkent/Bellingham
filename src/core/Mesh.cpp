@@ -95,6 +95,14 @@ void Mesh::setupMesh()
     glEnableVertexAttribArray(3);
     glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, Color));
 
+    // Atributo 4: Tangente vec3 (para Normal Mapping)
+    glEnableVertexAttribArray(4);
+    glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, Tangent));
+
+    // Atributo 5: Bitangente vec3
+    glEnableVertexAttribArray(5);
+    glVertexAttribPointer(5, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, Bitangent));
+
     glBindVertexArray(0);
 }
 
@@ -136,18 +144,23 @@ void Mesh::draw(const Shader& shader) const
     glActiveTexture(GL_TEXTURE0);
 }
 
-bool Mesh::intersectRayTriangles(const Ray& worldRay, const glm::mat4& modelMatrix, float& tHit, glm::vec3& hitPoint) const
+bool Mesh::intersectRayTriangles(const Ray& worldRay, const glm::mat4& modelMatrix, float& tHit, glm::vec3& hitPoint, Vertex* outClosestVertex) const
 {
     float closestT = 1e9f;
     bool hitFound = false;
+    Vertex bestVertex;
 
     if (!indices.empty())
     {
         for (size_t i = 0; i + 2 < indices.size(); i += 3)
         {
-            glm::vec3 v0 = glm::vec3(modelMatrix * glm::vec4(vertices[indices[i]].Position, 1.0f));
-            glm::vec3 v1 = glm::vec3(modelMatrix * glm::vec4(vertices[indices[i + 1]].Position, 1.0f));
-            glm::vec3 v2 = glm::vec3(modelMatrix * glm::vec4(vertices[indices[i + 2]].Position, 1.0f));
+            const auto& vert0 = vertices[indices[i]];
+            const auto& vert1 = vertices[indices[i + 1]];
+            const auto& vert2 = vertices[indices[i + 2]];
+
+            glm::vec3 v0 = glm::vec3(modelMatrix * glm::vec4(vert0.Position, 1.0f));
+            glm::vec3 v1 = glm::vec3(modelMatrix * glm::vec4(vert1.Position, 1.0f));
+            glm::vec3 v2 = glm::vec3(modelMatrix * glm::vec4(vert2.Position, 1.0f));
 
             float t, u, v;
             if (Ray::intersectTriangle(worldRay.origin, worldRay.direction, v0, v1, v2, t, u, v))
@@ -156,6 +169,13 @@ bool Mesh::intersectRayTriangles(const Ray& worldRay, const glm::mat4& modelMatr
                 {
                     closestT = t;
                     hitFound = true;
+                    glm::vec3 pt = worldRay.getPoint(t);
+                    float d0 = glm::distance(v0, pt);
+                    float d1 = glm::distance(v1, pt);
+                    float d2 = glm::distance(v2, pt);
+                    if (d0 <= d1 && d0 <= d2) bestVertex = vert0;
+                    else if (d1 <= d0 && d1 <= d2) bestVertex = vert1;
+                    else bestVertex = vert2;
                 }
             }
         }
@@ -164,9 +184,13 @@ bool Mesh::intersectRayTriangles(const Ray& worldRay, const glm::mat4& modelMatr
     {
         for (size_t i = 0; i + 2 < vertices.size(); i += 3)
         {
-            glm::vec3 v0 = glm::vec3(modelMatrix * glm::vec4(vertices[i].Position, 1.0f));
-            glm::vec3 v1 = glm::vec3(modelMatrix * glm::vec4(vertices[i + 1].Position, 1.0f));
-            glm::vec3 v2 = glm::vec3(modelMatrix * glm::vec4(vertices[i + 2].Position, 1.0f));
+            const auto& vert0 = vertices[i];
+            const auto& vert1 = vertices[i + 1];
+            const auto& vert2 = vertices[i + 2];
+
+            glm::vec3 v0 = glm::vec3(modelMatrix * glm::vec4(vert0.Position, 1.0f));
+            glm::vec3 v1 = glm::vec3(modelMatrix * glm::vec4(vert1.Position, 1.0f));
+            glm::vec3 v2 = glm::vec3(modelMatrix * glm::vec4(vert2.Position, 1.0f));
 
             float t, u, v;
             if (Ray::intersectTriangle(worldRay.origin, worldRay.direction, v0, v1, v2, t, u, v))
@@ -175,6 +199,13 @@ bool Mesh::intersectRayTriangles(const Ray& worldRay, const glm::mat4& modelMatr
                 {
                     closestT = t;
                     hitFound = true;
+                    glm::vec3 pt = worldRay.getPoint(t);
+                    float d0 = glm::distance(v0, pt);
+                    float d1 = glm::distance(v1, pt);
+                    float d2 = glm::distance(v2, pt);
+                    if (d0 <= d1 && d0 <= d2) bestVertex = vert0;
+                    else if (d1 <= d0 && d1 <= d2) bestVertex = vert1;
+                    else bestVertex = vert2;
                 }
             }
         }
@@ -184,6 +215,10 @@ bool Mesh::intersectRayTriangles(const Ray& worldRay, const glm::mat4& modelMatr
     {
         tHit = closestT;
         hitPoint = worldRay.getPoint(closestT);
+        if (outClosestVertex)
+        {
+            *outClosestVertex = bestVertex;
+        }
         return true;
     }
 

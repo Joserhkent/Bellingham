@@ -12,6 +12,10 @@ struct Material
 
     unsigned int diffuseMap{0};
     unsigned int specularMap{0};
+    unsigned int normalMap{0};
+    unsigned int roughnessMap{0};
     bool hasDiffuseMap{false};
     bool hasSpecularMap{false};
+    bool hasNormalMap{false};
+    bool hasRoughnessMap{false};
 };

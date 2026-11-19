@@ -15,4 +15,6 @@ public:
                                             glm::vec3 colA = glm::vec3(0.95f, 0.75f, 0.05f),
                                             glm::vec3 colB = glm::vec3(0.12f, 0.12f, 0.12f));
     static unsigned int createSpecularGrid(int width = 512, int height = 512, int checkSize = 32);
+    static unsigned int createTileNormalMap(int width = 512, int height = 512, int tileSize = 64, float bevelWidth = 4.0f);
+    static unsigned int createRoughnessMap(int width = 512, int height = 512, int checkSize = 32, float roughA = 0.25f, float roughB = 0.85f);
 };

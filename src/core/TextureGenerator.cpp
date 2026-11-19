@@ -101,3 +101,70 @@ unsigned int TextureGenerator::createSpecularGrid(int width, int height, int che
     }
     return uploadTexture(width, height, data);
 }
+
+unsigned int TextureGenerator::createTileNormalMap(int width, int height, int tileSize, float bevelWidth)
+{
+    std::vector<unsigned char> data(width * height * 4);
+    for (int y = 0; y < height; ++y)
+    {
+        for (int x = 0; x < width; ++x)
+        {
+            int localX = x % tileSize;
+            int localY = y % tileSize;
+
+            float nx = 0.0f;
+            float ny = 0.0f;
+            float nz = 1.0f;
+
+            if (localX < bevelWidth)
+            {
+                nx = -1.0f * (1.0f - static_cast<float>(localX) / bevelWidth);
+            }
+            else if (localX > tileSize - 1 - bevelWidth)
+            {
+                nx = 1.0f * (1.0f - static_cast<float>(tileSize - 1 - localX) / bevelWidth);
+            }
+
+            if (localY < bevelWidth)
+            {
+                ny = -1.0f * (1.0f - static_cast<float>(localY) / bevelWidth);
+            }
+            else if (localY > tileSize - 1 - bevelWidth)
+            {
+                ny = 1.0f * (1.0f - static_cast<float>(tileSize - 1 - localY) / bevelWidth);
+            }
+
+            glm::vec3 norm = glm::normalize(glm::vec3(nx * 0.7f, ny * 0.7f, nz));
+
+            int idx = (y * width + x) * 4;
+            data[idx + 0] = static_cast<unsigned char>((norm.x * 0.5f + 0.5f) * 255.0f);
+            data[idx + 1] = static_cast<unsigned char>((norm.y * 0.5f + 0.5f) * 255.0f);
+            data[idx + 2] = static_cast<unsigned char>((norm.z * 0.5f + 0.5f) * 255.0f);
+            data[idx + 3] = 255;
+        }
+    }
+    return uploadTexture(width, height, data);
+}
+
+unsigned int TextureGenerator::createRoughnessMap(int width, int height, int checkSize, float roughA, float roughB)
+{
+    std::vector<unsigned char> data(width * height * 4);
+    for (int y = 0; y < height; ++y)
+    {
+        for (int x = 0; x < width; ++x)
+        {
+            int checkX = x / checkSize;
+            int checkY = y / checkSize;
+            bool isBorder = (x % checkSize <= 1 || y % checkSize <= 1);
+            float rough = isBorder ? roughB : (((checkX + checkY) % 2 == 0) ? roughA : (roughA + 0.15f));
+
+            int idx = (y * width + x) * 4;
+            unsigned char val = static_cast<unsigned char>(glm::clamp(rough, 0.0f, 1.0f) * 255.0f);
+            data[idx + 0] = val;
+            data[idx + 1] = val;
+            data[idx + 2] = val;
+            data[idx + 3] = 255;
+        }
+    }
+    return uploadTexture(width, height, data);
+}

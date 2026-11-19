@@ -121,6 +121,7 @@ Para mallas sin mapa UV predefinido, se determinan las coordenadas $(u, v)$ proy
 
 Para ejecutar los tests unitarios automatizados:
 ```bash
+./build/test_pipeline_math
 ./build/test_raycast
 ./build/test_navmode
 ```
