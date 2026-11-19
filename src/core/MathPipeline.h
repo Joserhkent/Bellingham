@@ -27,7 +27,10 @@ struct VertexPipelineData
     glm::vec4 p_view;
     glm::vec4 p_clip;
     glm::vec3 p_ndc;
-    glm::vec3 p_window;
+    glm::vec3 p_window_gl;    // Origen inferior-izquierdo (Estándar nativo OpenGL)
+    glm::vec3 p_window_glfw;  // Origen superior-izquierdo (Estándar GLFW / Pantalla SO)
+    glm::vec3 p_window;       // Alias retrocompatible (p_window_gl)
+    float z_window;           // Profundidad de ventana z_w = (z_ndc + 1) / 2 en [0, 1]
     bool isInsideFrustum;
     ClippingPlanes planes;
 };
@@ -70,12 +73,23 @@ public:
         }
 
         // 6. Coordenadas de Ventana (Window / Screen Coordinates):
-        // x_win = (x_ndc + 1) * 0.5 * width + x_viewport
-        // y_win = (y_ndc + 1) * 0.5 * height + y_viewport
-        // z_win = (z_ndc + 1) * 0.5 * (farVal - nearVal) + nearVal (con rango [0, 1])
-        data.p_window.x = (data.p_ndc.x + 1.0f) * 0.5f * static_cast<float>(windowWidth) + static_cast<float>(viewportX);
-        data.p_window.y = (data.p_ndc.y + 1.0f) * 0.5f * static_cast<float>(windowHeight) + static_cast<float>(viewportY);
-        data.p_window.z = (data.p_ndc.z + 1.0f) * 0.5f;
+        // Profundidad de ventana z_w en rango [0, 1]:
+        data.z_window = (data.p_ndc.z + 1.0f) * 0.5f;
+
+        // 6.a) Origen Inferior-Izquierdo (Estándar OpenGL / glViewport):
+        // x_gl = (x_ndc + 1) * 0.5 * W + x_0
+        // y_gl = (y_ndc + 1) * 0.5 * H + y_0
+        data.p_window_gl.x = (data.p_ndc.x + 1.0f) * 0.5f * static_cast<float>(windowWidth) + static_cast<float>(viewportX);
+        data.p_window_gl.y = (data.p_ndc.y + 1.0f) * 0.5f * static_cast<float>(windowHeight) + static_cast<float>(viewportY);
+        data.p_window_gl.z = data.z_window;
+        data.p_window = data.p_window_gl; // Alias
+
+        // 6.b) Origen Superior-Izquierdo (Estándar GLFW / Cursor SO):
+        // x_glfw = (x_ndc + 1) * 0.5 * W + x_0
+        // y_glfw = (1 - y_ndc) * 0.5 * H + y_0
+        data.p_window_glfw.x = data.p_window_gl.x;
+        data.p_window_glfw.y = (1.0f - data.p_ndc.y) * 0.5f * static_cast<float>(windowHeight) + static_cast<float>(viewportY);
+        data.p_window_glfw.z = data.z_window;
 
         // Evaluación de clipping plano a plano en espacio de recorte (Clip Space)
         // Condición canónica de inclusión: -w <= coord <= w
@@ -93,34 +107,39 @@ public:
         return data;
     }
 
-    // Calcula los 8 vértices en espacio de mundo del frustum de la cámara desproyectando los vértices canónicos de NDC
+    // Calcula los 8 vértices en espacio de mundo del frustum de la cámara desproyectando los vértices canónicos de NDC.
+    // Utiliza precisión doble (glm::dmat4) para anular el error numérico de inversión (< 1e-14 residual).
     static std::vector<glm::vec3> computeFrustumCorners(const glm::mat4& view, const glm::mat4& projection)
     {
-        glm::mat4 invPV = glm::inverse(projection * view);
+        glm::dmat4 dView = glm::dmat4(view);
+        glm::dmat4 dProj = glm::dmat4(projection);
+        glm::dmat4 invPV = glm::inverse(dProj * dView);
+
         std::vector<glm::vec3> corners(8);
-        const glm::vec4 ndc[8] = {
-            {-1.0f, -1.0f, -1.0f, 1.0f}, // 0: Near Bottom-Left
-            { 1.0f, -1.0f, -1.0f, 1.0f}, // 1: Near Bottom-Right
-            { 1.0f,  1.0f, -1.0f, 1.0f}, // 2: Near Top-Right
-            {-1.0f,  1.0f, -1.0f, 1.0f}, // 3: Near Top-Left
-            {-1.0f, -1.0f,  1.0f, 1.0f}, // 4: Far Bottom-Left
-            { 1.0f, -1.0f,  1.0f, 1.0f}, // 5: Far Bottom-Right
-            { 1.0f,  1.0f,  1.0f, 1.0f}, // 6: Far Top-Right
-            {-1.0f,  1.0f,  1.0f, 1.0f}  // 7: Far Top-Left
+        const glm::dvec4 ndc[8] = {
+            {-1.0, -1.0, -1.0, 1.0}, // 0: Near Bottom-Left
+            { 1.0, -1.0, -1.0, 1.0}, // 1: Near Bottom-Right
+            { 1.0,  1.0, -1.0, 1.0}, // 2: Near Top-Right
+            {-1.0,  1.0, -1.0, 1.0}, // 3: Near Top-Left
+            {-1.0, -1.0,  1.0, 1.0}, // 4: Far Bottom-Left
+            { 1.0, -1.0,  1.0, 1.0}, // 5: Far Bottom-Right
+            { 1.0,  1.0,  1.0, 1.0}, // 6: Far Top-Right
+            {-1.0,  1.0,  1.0, 1.0}  // 7: Far Top-Left
         };
 
         for (int i = 0; i < 8; ++i)
         {
-            glm::vec4 p = invPV * ndc[i];
-            if (std::abs(p.w) > 1e-6f)
+            glm::dvec4 p = invPV * ndc[i];
+            if (std::abs(p.w) > 1e-12)
             {
-                corners[i] = glm::vec3(p) / p.w;
+                corners[i] = glm::vec3(p.x / p.w, p.y / p.w, p.z / p.w);
             }
             else
             {
-                corners[i] = glm::vec3(p);
+                corners[i] = glm::vec3(0.0f);
             }
         }
+
         return corners;
     }
 

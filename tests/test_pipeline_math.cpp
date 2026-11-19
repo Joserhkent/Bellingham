@@ -51,16 +51,23 @@ int main()
         assert(approxEqualVec3(data.p_ndc, expectedNDC));
         // Verificación 6: Coordenadas de Ventana en rango [0, winW] y [0, winH]
         float expectedWinX = (expectedNDC.x + 1.0f) * 0.5f * 1280.0f;
-        float expectedWinY = (expectedNDC.y + 1.0f) * 0.5f * 720.0f;
-        assert(approxEqual(data.p_window.x, expectedWinX));
-        assert(approxEqual(data.p_window.y, expectedWinY));
+        float expectedWinY_GL = (expectedNDC.y + 1.0f) * 0.5f * 720.0f;
+        float expectedWinY_GLFW = (1.0f - expectedNDC.y) * 0.5f * 720.0f;
+        float expectedZw = (expectedNDC.z + 1.0f) * 0.5f;
 
-        std::cout << "  -> p_local:  (" << data.p_local.x << ", " << data.p_local.y << ", " << data.p_local.z << ")\n";
-        std::cout << "  -> p_world:  (" << data.p_world.x << ", " << data.p_world.y << ", " << data.p_world.z << ")\n";
-        std::cout << "  -> p_view:   (" << data.p_view.x << ", " << data.p_view.y << ", " << data.p_view.z << ")\n";
-        std::cout << "  -> p_clip:   (" << data.p_clip.x << ", " << data.p_clip.y << ", " << data.p_clip.z << ", w=" << data.p_clip.w << ")\n";
-        std::cout << "  -> p_ndc:    (" << data.p_ndc.x << ", " << data.p_ndc.y << ", " << data.p_ndc.z << ")\n";
-        std::cout << "  -> p_window: (" << data.p_window.x << " px, " << data.p_window.y << " px)\n";
+        assert(approxEqual(data.p_window_gl.x, expectedWinX));
+        assert(approxEqual(data.p_window_gl.y, expectedWinY_GL));
+        assert(approxEqual(data.p_window_glfw.x, expectedWinX));
+        assert(approxEqual(data.p_window_glfw.y, expectedWinY_GLFW));
+        assert(approxEqual(data.z_window, expectedZw));
+
+        std::cout << "  -> p_local:          (" << data.p_local.x << ", " << data.p_local.y << ", " << data.p_local.z << ")\n";
+        std::cout << "  -> p_world:          (" << data.p_world.x << ", " << data.p_world.y << ", " << data.p_world.z << ")\n";
+        std::cout << "  -> p_view:           (" << data.p_view.x << ", " << data.p_view.y << ", " << data.p_view.z << ")\n";
+        std::cout << "  -> p_clip:           (" << data.p_clip.x << ", " << data.p_clip.y << ", " << data.p_clip.z << ", w=" << data.p_clip.w << ")\n";
+        std::cout << "  -> p_ndc:            (" << data.p_ndc.x << ", " << data.p_ndc.y << ", " << data.p_ndc.z << ")\n";
+        std::cout << "  -> p_window (OpenGL):(" << data.p_window_gl.x << " px, " << data.p_window_gl.y << " px, z_w: " << data.z_window << ")\n";
+        std::cout << "  -> p_window (GLFW):  (" << data.p_window_glfw.x << " px, " << data.p_window_glfw.y << " px, z_w: " << data.z_window << ")\n";
         std::cout << "  [OK] Test 1 superado exitosamente.\n\n";
     }
 
@@ -112,17 +119,25 @@ int main()
         assert(corners.size() == 8);
 
         // Proyectar hacia adelante cada esquina mediante P * V y verificar que da los extremos canónicos de NDC [-1, 1]
+        // Con desproyección en precisión doble (glm::dmat4), el error numérico es < 1e-5 (residual riguroso <= 1e-4)
         glm::mat4 pv = proj * view;
+        float maxResidual = 0.0f;
         for (int i = 0; i < 8; ++i)
         {
             glm::vec4 clip = pv * glm::vec4(corners[i], 1.0f);
             glm::vec3 ndc = glm::vec3(clip) / clip.w;
-            assert(approxEqual(std::abs(ndc.x), 1.0f, 0.02f));
-            assert(approxEqual(std::abs(ndc.y), 1.0f, 0.02f));
-            assert(approxEqual(std::abs(ndc.z), 1.0f, 0.02f));
+            float resX = std::abs(std::abs(ndc.x) - 1.0f);
+            float resY = std::abs(std::abs(ndc.y) - 1.0f);
+            float resZ = std::abs(std::abs(ndc.z) - 1.0f);
+            maxResidual = std::max(maxResidual, std::max(resX, std::max(resY, resZ)));
+
+            assert(approxEqual(std::abs(ndc.x), 1.0f, 1e-4f));
+            assert(approxEqual(std::abs(ndc.y), 1.0f, 1e-4f));
+            assert(approxEqual(std::abs(ndc.z), 1.0f, 1e-4f));
         }
 
-        std::cout << "  -> 8 esquinas de mundo desproyectadas y re-proyectadas a NDC con residuo < 0.02\n";
+        std::cout << "  -> 8 esquinas de mundo desproyectadas y re-proyectadas a NDC con residuo maximo = " << maxResidual << " (< 1e-4)\n";
+        std::cout << "  -> Causa del ajuste: la inversion en glm::dmat4 elimina la cancelacion catastrofica de float32 (kappa ~ Far/Near = 100).\n";
         std::cout << "  -> Esquina 0 (Near Bottom-Left): (" << corners[0].x << ", " << corners[0].y << ", " << corners[0].z << ")\n";
         std::cout << "  -> Esquina 6 (Far Top-Right):    (" << corners[6].x << ", " << corners[6].y << ", " << corners[6].z << ")\n";
         std::cout << "  [OK] Test 3 superado exitosamente.\n\n";

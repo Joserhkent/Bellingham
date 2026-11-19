@@ -318,8 +318,14 @@ void Inspector::render(std::vector<Entity*>& entities,
             ImGui::BulletText("Normal en Tangente: N_tan = texture(normalMap, uv) * 2.0 - 1.0");
             ImGui::BulletText("Normal Perturbada en Mundo: N_mundo = normalize(TBN * N_tan)");
             ImGui::Spacing();
-            ImGui::TextColored(ImVec4(0.9f, 0.7f, 0.3f, 1.0f), "Modulación de Brillo por Rugosidad (Roughness):");
-            ImGui::BulletText("shininess = 2.0 / (alpha^4) - 2.0   [donde alpha = max(roughness, 0.05)]");
+            ImGui::TextColored(ImVec4(0.9f, 0.7f, 0.3f, 1.0f), "Modulación Física de Rugosidad (PBR a Blinn-Phong):");
+            ImGui::BulletText("r: Rugosidad perceptual de la textura (r in [0, 1])");
+            ImGui::BulletText("alpha_real = r² (Rugosidad lineal/geométrica de microfacetas)");
+            ImGui::BulletText("alpha_real² = r^4, con mínimo estricto r_min = 0.05");
+            ImGui::BulletText("Exponente Phong base: s_phong = 2.0 / (r^4) - 2.0");
+            ImGui::BulletText("Blinn-Phong factor 2x: En CalcSpecularFactor() se usa s_blinn = s_phong * 2.0");
+            ImGui::TextDisabled("Confirmación: NO se duplica el factor 2x. El factor 2x compensa el ángulo mitad");
+            ImGui::TextDisabled("de H = normalize(L + V), garantizando que Phong y Blinn-Phong tengan el mismo lóbulo.");
             ImGui::TreePop();
         }
 
@@ -510,8 +516,17 @@ void Inspector::render(std::vector<Entity*>& entities,
                           stages.p_clip.x, stages.p_clip.y, stages.p_clip.z, stages.p_clip.w);
         ImGui::BulletText("5. NDC:       p_ndc = p_clip / w = (%.3f, %.3f, %.3f)",
                           stages.p_ndc.x, stages.p_ndc.y, stages.p_ndc.z);
-        ImGui::BulletText("6. Ventana:   X: %.1f px | Y: %.1f px | Z: %.4f",
-                          stages.p_window.x, stages.p_window.y, stages.p_window.z);
+        ImGui::BulletText("6.a Ventana OpenGL (Abajo-Izq): X: %.1f px | Y: %.1f px | Z_w: %.4f",
+                          stages.p_window_gl.x, stages.p_window_gl.y, stages.z_window);
+        ImGui::BulletText("6.b Ventana GLFW (Arriba-Izq):   X: %.1f px | Y: %.1f px | Z_w: %.4f",
+                          stages.p_window_glfw.x, stages.p_window_glfw.y, stages.z_window);
+        ImGui::Indent();
+        ImGui::TextDisabled("Fórmulas Viewport Transform (W=%d, H=%d):", windowWidth, windowHeight);
+        ImGui::TextDisabled("x_w = (x_ndc + 1) * W / 2");
+        ImGui::TextDisabled("y_w (OpenGL) = (y_ndc + 1) * H / 2   [Origen abajo-izquierda]");
+        ImGui::TextDisabled("y_w (GLFW)   = (1 - y_ndc) * H / 2   [Origen arriba-izquierda]");
+        ImGui::TextDisabled("z_w = (z_ndc + 1) / 2                [Profundidad de ventana en rango [0, 1]]");
+        ImGui::Unindent();
 
         // Estado de clipping plano a plano
         ImGui::Spacing();
@@ -641,7 +656,10 @@ void Inspector::render(std::vector<Entity*>& entities,
         if (avatars && !avatars->empty())
         {
             ImGui::Spacing();
-            ImGui::SeparatorText("8. Evacuación de Integrantes (Multitud)");
+            ImGui::SeparatorText("8. Evacuación de Integrantes [GRAFO DE NAVEGACIÓN PROVISIONAL]");
+
+            ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.2f, 1.0f), "[AVISO: GRAFO PROVISIONAL - MAQUETA]");
+            ImGui::TextWrapped("Las 4 aristas bloqueadas (0->1, 3->7, 0->4, 6->7) fueron detectadas por Möller-Trumbore pero no corregidas en la maqueta inicial; los avatares cruzan esquinas de muros en el edificio provisional. El grafo definitivo sin colisiones con muros se definirá en la Fase 3 con el plano real de Informática UNT.");
 
             int evacuatedCount = 0;
             for (const auto& av : *avatars) if (av.isEvacuated) evacuatedCount++;

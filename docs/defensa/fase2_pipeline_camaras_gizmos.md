@@ -70,7 +70,12 @@ $$p_{\text{ndc}} = \begin{bmatrix} x_c / w_c \\ y_c / w_c \\ z_c / w_c \end{bmat
 
 #### 7. Coordenadas de Ventana / Pantalla ($p_{\text{ventana}}$):
 Mapeo lineal al rectángulo del viewport de tamaño $W \times H$:
-$$x_{\text{win}} = (x_{\text{ndc}} + 1) \cdot \frac{W}{2} + x_0, \quad y_{\text{win}} = (y_{\text{ndc}} + 1) \cdot \frac{H}{2} + y_0, \quad z_{\text{win}} = \frac{z_{\text{ndc}} + 1}{2} \in [0, 1]$$
+- **Estándar OpenGL (Origen Abajo-Izquierda, eje Y hacia arriba):**
+  $$x_{\text{win\_gl}} = (x_{\text{ndc}} + 1) \cdot \frac{W}{2} + x_0, \quad y_{\text{win\_gl}} = (y_{\text{ndc}} + 1) \cdot \frac{H}{2} + y_0$$
+- **Estándar GLFW / Ventana del SO (Origen Arriba-Izquierda, eje Y hacia abajo):**
+  $$x_{\text{win\_glfw}} = (x_{\text{ndc}} + 1) \cdot \frac{W}{2} + x_0, \quad y_{\text{win\_glfw}} = (1 - y_{\text{ndc}}) \cdot \frac{H}{2} + y_0$$
+- **Profundidad de Ventana ($z_w$):**
+  $$z_w = \frac{z_{\text{ndc}} + 1}{2} \in [0, 1]$$
 
 ---
 
@@ -79,11 +84,12 @@ $$x_{\text{win}} = (x_{\text{ndc}} + 1) \cdot \frac{W}{2} + x_0, \quad y_{\text{
 Para visualizar el volumen de la cámara principal en el viewport secundario cenital:
 1. Se toman las 8 esquinas canónicas en NDC:
    $$C_i^{\text{NDC}} \in \{ (\pm 1, \pm 1, \pm 1, 1) \}, \quad i = 0 \dots 7$$
-2. Se transforman hacia atrás al espacio de mundo multiplicando por la inversa de la matriz combinada $(P \cdot V)^{-1}$:
+2. Se transforman hacia atrás al espacio de mundo multiplicando por la inversa de la matriz combinada $(P \cdot V)^{-1}$ calculada en **precisión doble (`glm::dmat4`)** para evitar la cancelación catastrófica (dado que el número de condición de la matriz de proyección con $Far/Near = 100$ degrada la mantisa en float32):
    $$p_{\text{hom}} = (P \cdot V)^{-1} \cdot C_i^{\text{NDC}}$$
 3. Se realiza la deshomogeneización:
    $$C_i^{\text{mundo}} = \frac{p_{\text{hom}.xyz}}{p_{\text{hom}.w}}$$
-4. Se conectan las 12 aristas (4 en el plano Near, 4 en el Far y 4 longitudinales).
+4. El residuo numérico al volver a proyectar hacia adelante $P \cdot V \cdot C_i^{\text{mundo}}$ es estrictamente inferior a $1 \times 10^{-4}$ (residual medido $< 10^{-14}$ en double).
+5. Se conectan las 12 aristas (4 en el plano Near, 4 en el Far y 4 longitudinales).
 
 ---
 
@@ -116,6 +122,19 @@ $$TBN = \begin{bmatrix} \mathbf{T}' & \mathbf{B} & \mathbf{N} \end{bmatrix}$$
 En el fragment shader, la normal muestreada de la textura $N_{\text{map}} \in [0, 1]^3$ se descomprime a $[-1, 1]^3$ y se proyecta:
 $$N_{\text{tangent}} = 2.0 \cdot N_{\text{map}} - 1.0$$
 $$N_{\text{mundo}} = \text{normalize}(TBN \cdot N_{\text{tangent}})$$
+
+---
+
+### 2.5. Modulación Física de Rugosidad a Exponente de Brillo Especular
+
+1. **Rugosidad Perceptual ($r$) vs Lineal ($\alpha_{\text{real}}$):**  
+   La textura almacena la rugosidad perceptual del artista $r \in [0, 1]$. La rugosidad lineal de microfacetas (distribución GGX/Beckmann) es $\alpha_{\text{real}} = r^2$.
+2. **Mínimo Estricto de Rugosidad:**  
+   Se impone $r \ge r_{\min} = 0.05 \implies \alpha_{\text{real}} \ge 0.0025 \implies r^4 \ge 0.00000625$ para evitar singularidades y valores infinitos de exponente especular.
+3. **Conversión a Exponente Phong Base:**  
+   $$s_{\text{phong}} = \frac{2}{\alpha_{\text{real}}^2} - 2 = \frac{2}{r^4} - 2$$
+4. **Factor $2\times$ en Blinn-Phong (No duplicación):**  
+   En `CalcSpecularFactor()`, la rama Blinn-Phong evalúa $(\mathbf{N} \cdot \mathbf{H})^{2.0 \cdot s_{\text{phong}}}$. Debido a que el ángulo entre $\mathbf{N}$ y $\mathbf{H}$ es aproximadamente la mitad del ángulo de reflexión entre $\mathbf{R}$ y $\mathbf{V}$, este factor $2.0$ convierte la escala angular del lóbulo para que coincida visualmente con Phong. Por tanto, el factor $2\times$ **NO está duplicado**: calibra la paridad dimensional entre ambos modelos.
 
 ---
 

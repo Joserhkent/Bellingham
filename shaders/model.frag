@@ -256,11 +256,19 @@ void main()
     }
 
     // Exponente de brillo especular modulado por mapa de rugosidad
+    // Convención PBR / Microfacetas:
+    // 1. 'roughness' en textura es rugosidad perceptual r in [0, 1].
+    // 2. Rugosidad física real: alpha_real = r^2.
+    // 3. alpha_real^2 = r^4.
+    // 4. Mínimo estricto de rugosidad r_min = 0.05 (alpha_min = 0.0025) para prevenir división por cero o exponentes astronómicos.
+    // 5. Exponente equivalente Phong: s_phong = 2.0 / (r^4) - 2.0.
+    // 6. En Blinn-Phong se aplica el factor 2.0x sobre s_phong en CalcSpecularFactor() debido a que el ángulo (N·H)
+    //    es la mitad del ángulo de reflexión (R·V), garantizando lóbulos de tamaño idéntico sin duplicación.
     float currentShininess = material.shininess;
     if (hasRoughnessMap)
     {
-        float roughness = texture(roughnessMap, TexCoords).r;
-        float r4 = max(roughness * roughness * roughness * roughness, 0.0001);
+        float r_perceptual = max(texture(roughnessMap, TexCoords).r, 0.05); // Mínimo estricto 0.05
+        float r4 = r_perceptual * r_perceptual * r_perceptual * r_perceptual; // alpha_real^2
         currentShininess = clamp(2.0 / r4 - 2.0, 1.0, 256.0);
     }
 

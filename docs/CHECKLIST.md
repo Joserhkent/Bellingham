@@ -31,8 +31,8 @@
 | **F1.3** | Renombrado a "proyección planar por eje dominante" | **HECHO** | `core/Model`, `docs/` | Imprescindible | 19/11/2026 |
 | **F1.4** | Normales duras / ángulo máximo de suavizado ($60^\circ$) en Assimp | **HECHO** | `core/Model` | Imprescindible | 19/11/2026 |
 | **F1.5** | Arreglo de $N$ luces puntuales con radio y atenuación suave | **HECHO** | `shaders/model.frag`, `Light.h` | Imprescindible | 19/11/2026 |
-| **F1.6** | Visualización 3D del grafo de navegación (verde/rojo/gris) con toggle | **HECHO** | `nav/NavGraph`, `ui/Inspector` | Imprescindible | 19/11/2026 |
-| **F1.7** | Validación geométrica de aristas por rayo contra el edificio | **HECHO** | `nav/NavGraph` | Imprescindible | 19/11/2026 |
+| **F1.6** | Visualización 3D del grafo de navegación (verde/rojo/gris) con toggle | **HECHO (PROVISIONAL)** | `nav/NavGraph`, `ui/Inspector` | Imprescindible | 19/11/2026 |
+| **F1.7** | Validación geométrica de aristas por rayo contra el edificio | **HECHO (4/8 cruzan muros; marcado PROVISIONAL hasta Fase 3)** | `nav/NavGraph` | Imprescindible | 19/11/2026 |
 | **F1.8** | Bloqueo dinámico con inflado de radio de avatar vs ancho de pasillo | **HECHO** | `nav/NavGraph` | Imprescindible | 19/11/2026 |
 | **F1.9** | Replanificación de A* en marcha ante cambios de aristas bloqueadas | **HECHO** | `nav/Avatar`, `nav/NavGraph` | Imprescindible | 19/11/2026 |
 | **F1.10** | Multitud de 5 integrantes (Joserh, Jean Pierre, Joaquin, Alex, Arnold) en cápsulas 3D con salidas, desfase y contador X/5 | **HECHO** | `nav/Avatar`, `main.cpp` | Imprescindible | 19/11/2026 |
