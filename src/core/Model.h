@@ -33,6 +33,23 @@ public:
     size_t getTotalIndices() const { return totalIndices; }
     bool isLoaded() const { return !meshes.empty(); }
 
+    void setUseBVH(bool enable) {
+        for (auto& m : meshes) m.useBVH = enable;
+    }
+    bool getUseBVH() const {
+        return meshes.empty() ? false : meshes[0].useBVH;
+    }
+    size_t getLastAABBTests() const {
+        size_t count = 0;
+        for (const auto& m : meshes) count += m.bvh.lastAABBTests;
+        return count;
+    }
+    size_t getLastTriTests() const {
+        size_t count = 0;
+        for (const auto& m : meshes) count += m.bvh.lastTriTests;
+        return count;
+    }
+
 private:
     void loadModel(const std::string& path);
     void processNode(aiNode* node, const aiScene* scene);

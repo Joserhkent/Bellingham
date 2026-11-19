@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>guia_medicion</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2/out/water.css" />
+</head>
+<body>
+<h1
+id="guía-y-kit-de-medición-de-campo-levantamiento-arquitectónico">GUÍA Y
+KIT DE MEDICIÓN DE CAMPO: LEVANTAMIENTO ARQUITECTÓNICO</h1>
+<h2
+id="pabellón-de-la-escuela-profesional-de-informática---universidad-nacional-de-trujillo-unt">Pabellón
+de la Escuela Profesional de Informática - Universidad Nacional de
+Trujillo (UNT)</h2>
+<h3 id="tercer-piso-nivel-7.00-m-estimado">Tercer Piso (Nivel +7.00 m
+estimado)</h3>
+<hr />
+<h2 id="datos-generales-y-ficha-de-misión">1. Datos Generales y Ficha de
+Misión</h2>
+<ul>
+<li><strong>Institución:</strong> Universidad Nacional de Trujillo (UNT)
+- Facultad de Ciencias Físicas y Matemáticas.</li>
+<li><strong>Inmueble:</strong> Pabellón de Informática (Coordenadas
+WGS84: <code>-8.1129962, -79.0378095</code>).</li>
+<li><strong>Nivel Objetivo:</strong> <strong>Tercer Piso</strong> (2
+plantas inferiores: 1.er piso = planta baja / nivel 0.00 m).</li>
+<li><strong>Finalidad:</strong> Construcción del gemelo digital
+inteligente en 3D para simulación de evacuación ante emergencias
+(Computación Gráfica 2026).</li>
+<li><strong>Equipo de Levantamiento:</strong>
+<ol type="1">
+<li><strong>Joserh Kent</strong> (Líder / Coordinador de campo y control
+de calidad métrica).</li>
+<li><strong>Jean Pierre</strong> (Operador de distanciómetro láser y
+verificación de cotas).</li>
+<li><strong>Joaquin Charcape</strong> (Controlador de ficha de campo y
+dibujo de croquis).</li>
+<li><strong>Alex Velasquez</strong> (Operador de cinta métrica de tramos
+largos y balizas).</li>
+<li><strong>Arnold Vasquez</strong> (Registro fotográfico con testigo
+métrico y verificación de vanos).</li>
+</ol></li>
+</ul>
+<hr />
+<h2 id="equipamiento-e-instrumental-obligatorio">2. Equipamiento e
+Instrumental Obligatorio</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Equipo</th>
+<th style="text-align: left;">Especificación / Rango</th>
+<th style="text-align: left;">Propósito Principal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Distanciómetro Láser</strong></td>
+<td style="text-align: left;">Rango <span class="math inline"> ≥ 40
+m</span>, precisión <span class="math inline">±1.5 mm</span></td>
+<td style="text-align: left;">Medición de pasillo longitudinal,
+profundidad de aulas y alturas.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Cinta Métrica de
+Acero/Fibra</strong></td>
+<td style="text-align: left;">Longitud <span class="math inline">30
+m</span> o <span class="math inline">50 m</span>, milimetrada</td>
+<td style="text-align: left;">Calibración y verificación de cotas
+acumuladas en pasillo.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Flexómetro de
+Bolsillo</strong></td>
+<td style="text-align: left;">Longitud <span class="math inline">5
+m</span> u <span class="math inline">8 m</span></td>
+<td style="text-align: left;">Espesor de muros, columnas, jambas y vanos
+de puertas.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Nivel de Burbuja /
+Láser</strong></td>
+<td style="text-align: left;">Longitud <span class="math inline">60
+cm</span></td>
+<td style="text-align: left;">Verificación de verticalidad en muros y
+antepechos.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Tablero con Pinza
+(Clipboard)</strong></td>
+<td style="text-align: left;">Formato A4 rígido</td>
+<td style="text-align: left;">Soporte para hojas de anotación y croquis
+de campo.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Cámara / Smartphone</strong></td>
+<td style="text-align: left;">Sensor <span class="math inline"> ≥ 12
+MP</span></td>
+<td style="text-align: left;">Registro visual con testigo métrico (regla
+de contraste).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Cinta de Enmascarar
+(Masking)</strong></td>
+<td style="text-align: left;">Ancho 1 pulgada</td>
+<td style="text-align: left;">Marcado temporal de estaciones sin dañar
+la pintura.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="tolerancias-y-criterios-de-calidad">3. Tolerancias y Criterios
+de Calidad</h2>
+<p>Para asegurar la rigurosidad técnica sin inventar datos físicos:</p>
+<ol type="1">
+<li><strong>Longitud Total del Edificio (<span class="math inline">69.28
+m</span> estimado):</strong> Error admisible <span
+class="math inline"> ≤ ±0.10 m</span> (<span class="math inline">10
+cm</span>).</li>
+<li><strong>Ancho Libre de Pasillos (<span class="math inline">2.00
+m</span> estimado):</strong> Error admisible <span
+class="math inline"> ≤ ±0.02 m</span> (<span class="math inline">2
+cm</span>).</li>
+<li><strong>Vanos y Puertas de Evacuación:</strong> Error admisible
+<span class="math inline"> ≤ ±0.01 m</span> (<span class="math inline">1
+cm</span>).</li>
+<li><strong>Columnas y Elementos Estructurales:</strong> Error admisible
+<span class="math inline"> ≤ ±0.01 m</span> (<span class="math inline">1
+cm</span>).</li>
+<li><strong>Alturas de Entrepiso y Antepechos:</strong> Error admisible
+<span class="math inline"> ≤ ±0.02 m</span> (<span class="math inline">2
+cm</span>).</li>
+<li><strong>Regla de Cierre de Poligonal:</strong> En todo ambiente
+cerrado, la suma de tramos interiores debe coincidir con la cota
+exterior total dentro de una tolerancia menor al 1%: <span
+class="math display">|<em>L</em><sub>exterior</sub> − ∑(<em>L</em><sub>interior</sub> + <em>e</em><sub>muro</sub>)| ≤ 0.05
+m</span></li>
+</ol>
+<hr />
+<h2 id="estrategia-de-trabajo-en-campo-secuencia-de-5-fases">4.
+Estrategia de Trabajo en Campo (Secuencia de 5 Fases)</h2>
+<p>Para maximizar la eficiencia y evitar pérdidas de tiempo durante el
+horario permitido en la universidad:</p>
+<h3 id="fase-a-eje-vertebral-longitudinal-30-minutos">Fase A: Eje
+Vertebral Longitudinal (30 minutos)</h3>
+<ul>
+<li><strong>Objetivo:</strong> Establecer la línea base de referencia
+del tercer piso.</li>
+<li><strong>Acción:</strong> Ubicar el distanciómetro en el extremo Este
+del pasillo central (acceso a escaleras Este) y disparar al extremo
+Oeste (escaleras Oeste).</li>
+<li>Anotar la cota continua y luego marcar estaciones intermedias frente
+a cada puerta de acceso.</li>
+</ul>
+<h3 id="fase-b-salidas-de-emergencia-y-vanos-25-minutos">Fase B: Salidas
+de Emergencia y Vanos (25 minutos)</h3>
+<ul>
+<li><strong>Objetivo:</strong> Definir las capacidades de flujo de
+evacuación.</li>
+<li><strong>Acción:</strong> Medir el ancho libre de paso (luz entre
+marcos) de:
+<ul>
+<li>Puerta de acceso a Escalera Este.</li>
+<li>Puerta de acceso a Escalera Oeste.</li>
+<li>Puertas de acceso a aulas y laboratorios.</li>
+<li>Sentido de apertura (hacia adentro o hacia afuera).</li>
+</ul></li>
+</ul>
+<h3 id="fase-c-crujías-y-ambientes-interiores-40-minutos">Fase C:
+Crujías y Ambientes Interiores (40 minutos)</h3>
+<ul>
+<li><strong>Objetivo:</strong> Geometría de aulas de clase, laboratorios
+de cómputo y oficinas.</li>
+<li><strong>Acción:</strong> Para cada ambiente accesible, medir ancho
+(<span class="math inline"><em>X</em></span>) y largo (<span
+class="math inline"><em>Z</em></span>) en dos puntos distintos para
+verificar paralelismo.</li>
+<li>Anotar espesor de tabiques divisorios (<span
+class="math inline"><em>e</em> ≈ 0.15 m</span> o <span
+class="math inline">0.25 m</span>).</li>
+</ul>
+<h3
+id="fase-d-elementos-estructurales-y-obstáculos-fijos-25-minutos">Fase
+D: Elementos Estructurales y Obstáculos Fijos (25 minutos)</h3>
+<ul>
+<li><strong>Objetivo:</strong> Ubicación exacta de columnas y
+constricciones para el grafo de navegación.</li>
+<li><strong>Acción:</strong> Medir sección transversal de columnas
+(<span class="math inline"><em>b</em> × <em>h</em></span>), distancia
+entre ejes de columnas contiguas, y ubicación de gabinetes contra
+incendios o extintores.</li>
+</ul>
+<h3 id="fase-e-alturas-y-cotas-verticales-15-minutos">Fase E: Alturas y
+Cotas Verticales (15 minutos)</h3>
+<ul>
+<li><strong>Objetivo:</strong> Modelo 3D volumétrico exacto.</li>
+<li><strong>Acción:</strong> Medir altura de piso a cielorraso/losa,
+altura de antepecho de ventanas, peralte de vigas descolgadas, y
+desnivel de peldaños en escaleras.</li>
+</ul>
+<hr />
+<h2 id="convención-de-codificación-y-metadatos">5. Convención de
+Codificación y Metadatos</h2>
+<p>Cada cota anotada debe registrarse en el archivo estructurado
+(<code>assets/data/pabellon_piso3.json</code>) con los siguientes
+metadatos:</p>
+<ul>
+<li><strong>ID de Cota:</strong> Prefijo <code>P3</code> (Piso 3) +
+Código de Elemento + Número secuencial.
+<ul>
+<li><code>P3-PAS-XX</code>: Pasillo o corredor.</li>
+<li><code>P3-AUL-XX</code>: Aula de clase o laboratorio.</li>
+<li><code>P3-PTO-XX</code>: Puerta o vano de evacuación.</li>
+<li><code>P3-COL-XX</code>: Columna estructural.</li>
+<li><code>P3-ALT-XX</code>: Altura vertical o desnivel.</li>
+</ul></li>
+<li><strong>Fuentes Válidas:</strong>
+<ul>
+<li><code>"medido"</code>: Medición física directa con distanciómetro o
+cinta en campo.</li>
+<li><code>"plano"</code>: Cota extraída de plano
+arquitectónico/estructural oficial (con ID de plano).</li>
+<li><code>"estimado (mapa)"</code>: Estimación satelital o cartográfica
+previa.</li>
+<li><code>"estimado (memoria)"</code>: Valor referencial recordado por
+el equipo, pendiente de confirmación.</li>
+</ul></li>
+</ul>
+<hr />
+<h2 id="ficha-de-registro-de-campo-plantilla-de-levantamiento">6. Ficha
+de Registro de Campo (Plantilla de Levantamiento)</h2>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 10%" />
+<col style="width: 10%" />
+<col style="width: 13%" />
+<col style="width: 13%" />
+<col style="width: 13%" />
+<col style="width: 13%" />
+<col style="width: 13%" />
+<col style="width: 13%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">ID Cota</th>
+<th style="text-align: left;">Elemento / Ubicación</th>
+<th style="text-align: center;">Parámetro</th>
+<th style="text-align: center;">Valor Preliminar</th>
+<th style="text-align: center;">Valor Medido (m)</th>
+<th style="text-align: center;">Fuente</th>
+<th style="text-align: center;">Responsable</th>
+<th style="text-align: center;">Firma / V°B°</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>P3-EDI-01</code></td>
+<td style="text-align: left;">Longitud total pabellón (E-O)</td>
+<td style="text-align: center;">Largo exterior</td>
+<td style="text-align: center;"><span class="math inline">69.28
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-EDI-02</code></td>
+<td style="text-align: left;">Ancho total pabellón (N-S)</td>
+<td style="text-align: center;">Ancho exterior</td>
+<td style="text-align: center;"><span class="math inline">22.90
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-ALT-01</code></td>
+<td style="text-align: left;">Nivel piso terminado Piso 3</td>
+<td style="text-align: center;">Elevación Z</td>
+<td style="text-align: center;"><span class="math inline">+7.00
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-ALT-02</code></td>
+<td style="text-align: left;">Altura libre piso a losa</td>
+<td style="text-align: center;">Altura Y</td>
+<td style="text-align: center;"><span class="math inline">2.80
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-PAS-01</code></td>
+<td style="text-align: left;">Pasillo principal longitudinal</td>
+<td style="text-align: center;">Largo libre</td>
+<td style="text-align: center;"><span class="math inline">64.00
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-PAS-02</code></td>
+<td style="text-align: left;">Pasillo principal longitudinal</td>
+<td style="text-align: center;">Ancho libre</td>
+<td style="text-align: center;"><span class="math inline">2.40
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-PTO-01</code></td>
+<td style="text-align: left;">Salida de Emergencia Este</td>
+<td style="text-align: center;">Ancho libre</td>
+<td style="text-align: center;"><span class="math inline">1.20
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-PTO-02</code></td>
+<td style="text-align: left;">Salida Principal Oeste</td>
+<td style="text-align: center;">Ancho libre</td>
+<td style="text-align: center;"><span class="math inline">1.40
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-PTO-03</code></td>
+<td style="text-align: left;">Puerta Laboratorio Cómputo 1</td>
+<td style="text-align: center;">Ancho luz</td>
+<td style="text-align: center;"><span class="math inline">1.00
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-PTO-04</code></td>
+<td style="text-align: left;">Puerta Laboratorio Cómputo 2</td>
+<td style="text-align: center;">Ancho luz</td>
+<td style="text-align: center;"><span class="math inline">1.00
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-PTO-05</code></td>
+<td style="text-align: left;">Puerta Sala de Servidores</td>
+<td style="text-align: center;">Ancho luz</td>
+<td style="text-align: center;"><span class="math inline">0.90
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-PTO-06</code></td>
+<td style="text-align: left;">Puerta Aula Magna / Conferencia</td>
+<td style="text-align: center;">Ancho luz</td>
+<td style="text-align: center;"><span class="math inline">1.20
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-AUL-01</code></td>
+<td style="text-align: left;">Laboratorio Cómputo 1 (Oeste)</td>
+<td style="text-align: center;">Ancho X</td>
+<td style="text-align: center;"><span class="math inline">8.50
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-AUL-02</code></td>
+<td style="text-align: left;">Laboratorio Cómputo 1 (Oeste)</td>
+<td style="text-align: center;">Largo Z</td>
+<td style="text-align: center;"><span class="math inline">9.80
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-AUL-03</code></td>
+<td style="text-align: left;">Laboratorio Cómputo 2 (Centro)</td>
+<td style="text-align: center;">Ancho X</td>
+<td style="text-align: center;"><span class="math inline">8.50
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-AUL-04</code></td>
+<td style="text-align: left;">Laboratorio Cómputo 2 (Centro)</td>
+<td style="text-align: center;">Largo Z</td>
+<td style="text-align: center;"><span class="math inline">9.80
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-AUL-05</code></td>
+<td style="text-align: left;">Sala de Servidores / Redes</td>
+<td style="text-align: center;">Ancho X</td>
+<td style="text-align: center;"><span class="math inline">5.20
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-AUL-06</code></td>
+<td style="text-align: left;">Sala de Servidores / Redes</td>
+<td style="text-align: center;">Largo Z</td>
+<td style="text-align: center;"><span class="math inline">6.50
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-AUL-07</code></td>
+<td style="text-align: left;">Aula de Docentes / Informática</td>
+<td style="text-align: center;">Ancho X</td>
+<td style="text-align: center;"><span class="math inline">12.00
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-AUL-08</code></td>
+<td style="text-align: left;">Aula de Docentes / Informática</td>
+<td style="text-align: center;">Largo Z</td>
+<td style="text-align: center;"><span class="math inline">9.80
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-COL-01</code></td>
+<td style="text-align: left;">Columna tipo pasillo norte</td>
+<td style="text-align: center;">Sección (X x Z)</td>
+<td style="text-align: center;"><span class="math inline">0.40 × 0.60
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-COL-02</code></td>
+<td style="text-align: left;">Columna tipo pasillo sur</td>
+<td style="text-align: center;">Sección (X x Z)</td>
+<td style="text-align: center;"><span class="math inline">0.40 × 0.60
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-ESC-01</code></td>
+<td style="text-align: left;">Escalera Este (Salida Auxiliar)</td>
+<td style="text-align: center;">Ancho tramo</td>
+<td style="text-align: center;"><span class="math inline">1.50
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-ESC-02</code></td>
+<td style="text-align: left;">Escalera Oeste (Salida Principal)</td>
+<td style="text-align: center;">Ancho tramo</td>
+<td style="text-align: center;"><span class="math inline">1.80
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-ANT-01</code></td>
+<td style="text-align: left;">Antepecho ventanas fachada norte</td>
+<td style="text-align: center;">Altura Y</td>
+<td style="text-align: center;"><span class="math inline">1.10
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P3-ANT-02</code></td>
+<td style="text-align: left;">Antepecho ventanas fachada sur</td>
+<td style="text-align: center;">Altura Y</td>
+<td style="text-align: center;"><span class="math inline">1.10
+m</span></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[ medido ]</code></td>
+<td style="text-align: center;"><code>[             ]</code></td>
+<td style="text-align: center;"><code>[       ]</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="croquis-de-planta-referencial-nivel-3">7. Croquis de Planta
+Referencial (Nivel 3)</h2>
+<pre><code>        NORTE (Orientación eje longitudinal: 130° respecto al Norte Geográfico)
+  +-----------------------------------------------------------------------------------+
+  |  [Escalera Oeste]      LABORATORIO 1          LABORATORIO 2       [Escalera Este] |
+  |   (Salida P3-ESC-02)    (P3-AUL-01/02)         (P3-AUL-03/04)      (P3-ESC-01)    |
+  |                           [P3-PTO-03]            [P3-PTO-04]                      |
+  |===================== PASILLO PRINCIPAL LONGITUDINAL (P3-PAS-01) ==================|
+  |                           [P3-PTO-05]            [P3-PTO-06]                      |
+  |                      SALA DE SERVIDORES        AULA DE DOCENTES                   |
+  |                        (P3-AUL-05/06)           (P3-AUL-07/08)                    |
+  +-----------------------------------------------------------------------------------+
+                                        SUR</code></pre>
+<hr />
+<h2 id="protocolo-de-cierre-de-jornada-y-digitalización">8. Protocolo de
+Cierre de Jornada y Digitalización</h2>
+<ol type="1">
+<li><strong>Revisión In Situ (10 minutos antes de retirarse):</strong>
+El coordinador Joserh Kent verifica que no existan casillas vacías en la
+columna “Valor Medido”.</li>
+<li><strong>Fotografía de Respaldo:</strong> Fotografiar las hojas
+físicas de registro firmadas antes de salir de la UNT.</li>
+<li><strong>Transcripción a JSON:</strong> Trasladar inmediatamente las
+medidas al archivo <code>assets/data/pabellon_piso3.json</code>
+actualizando el campo <code>"fuente": "medido"</code> y el nombre del
+responsable.</li>
+<li><strong>Reconstrucción 3D:</strong> Ejecutar
+<code>python3 tools/blender/build_environment.py</code> para sincronizar
+el gemelo digital con las medidas de campo.</li>
+</ol>
+</body>
+</html>

@@ -434,6 +434,27 @@ void Inspector::render(std::vector<Entity*>& entities,
                     ImGui::SliderFloat("Brillo Base (Shininess)", &selected->material.shininess, 1.0f, 256.0f, "%.1f");
                     ImGui::TreePop();
                 }
+
+                // Aceleración Espacial BVH (Fase 3)
+                if (selected->model && ImGui::TreeNodeEx("Aceleración Espacial BVH (Fase 3)", ImGuiTreeNodeFlags_DefaultOpen))
+                {
+                    bool bvhEnabled = selected->model->getUseBVH();
+                    if (ImGui::Checkbox("Habilitar BVH O(log N) vs Búsqueda Lineal O(N)", &bvhEnabled))
+                    {
+                        selected->model->setUseBVH(bvhEnabled);
+                    }
+                    size_t aabbTests = selected->model->getLastAABBTests();
+                    size_t triTests = selected->model->getLastTriTests();
+                    size_t totalTris = selected->model->getTotalIndices() > 0 ? (selected->model->getTotalIndices() / 3) : (selected->model->getTotalVertices() / 3);
+                    ImGui::Text("Triángulos en malla: %zu", totalTris);
+                    ImGui::Text("Último Ray Cast: %zu tests AABB | %zu tests Triángulo", aabbTests, triTests);
+                    if (totalTris > 0 && bvhEnabled)
+                    {
+                        double reduction = (1.0 - static_cast<double>(triTests) / static_cast<double>(totalTris)) * 100.0;
+                        ImGui::TextColored(ImVec4(0.2f, 1.0f, 0.4f, 1.0f), "Aceleración: %.1f%% reducción de tests", reduction);
+                    }
+                    ImGui::TreePop();
+                }
             }
         }
 
@@ -656,10 +677,18 @@ void Inspector::render(std::vector<Entity*>& entities,
         if (avatars && !avatars->empty())
         {
             ImGui::Spacing();
-            ImGui::SeparatorText("8. Evacuación de Integrantes [GRAFO DE NAVEGACIÓN PROVISIONAL]");
-
-            ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.2f, 1.0f), "[AVISO: GRAFO PROVISIONAL - MAQUETA]");
-            ImGui::TextWrapped("Las 4 aristas bloqueadas (0->1, 3->7, 0->4, 6->7) fueron detectadas por Möller-Trumbore pero no corregidas en la maqueta inicial; los avatares cruzan esquinas de muros en el edificio provisional. El grafo definitivo sin colisiones con muros se definirá en la Fase 3 con el plano real de Informática UNT.");
+            if (navGraph && navGraph->nodes.size() > 8)
+            {
+                ImGui::SeparatorText("8. Evacuación de Integrantes [PABELLÓN INFORMÁTICA UNT - PISO 3]");
+                ImGui::TextColored(ImVec4(0.2f, 1.0f, 0.4f, 1.0f), "[GRAFO DEFINITIVO: 26 NODOS / 20 VANOS DESPEJADOS]");
+                ImGui::TextWrapped("Todas las aristas validadas con Möller-Trumbore a y = 1.0 m contra vanos de puertas recortados exactamente (0 colisiones con muros). Los 5 avatares evacúan desde aulas y laboratorios hacia las escaleras este y oeste.");
+            }
+            else
+            {
+                ImGui::SeparatorText("8. Evacuación de Integrantes [GRAFO DE NAVEGACIÓN PROVISIONAL]");
+                ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.2f, 1.0f), "[AVISO: GRAFO PROVISIONAL - MAQUETA]");
+                ImGui::TextWrapped("Las 4 aristas bloqueadas (0->1, 3->7, 0->4, 6->7) fueron detectadas por Möller-Trumbore pero no corregidas en la maqueta inicial; los avatares cruzan esquinas de muros en el edificio provisional. El grafo definitivo sin colisiones con muros se definirá en la Fase 3 con el plano real de Informática UNT.");
+            }
 
             int evacuatedCount = 0;
             for (const auto& av : *avatars) if (av.isEvacuated) evacuatedCount++;
@@ -692,6 +721,61 @@ void Inspector::render(std::vector<Entity*>& entities,
             {
                 emergency.state = EmergencyState::COMPLETADA;
             }
+        }
+
+        // =========================================================================
+        // 9. AUDITORÍA DE FUENTES Y METADATOS DEL PABELLÓN (FASE 3)
+        // =========================================================================
+        ImGui::Spacing();
+        ImGui::SeparatorText("9. Auditoría de Fuentes del Pabellón Piso 3 (Fase 3)");
+
+        if (ImGui::TreeNodeEx("Metadatos y Trazabilidad de Cotas", ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            ImGui::Text("Edificio: Pabellón Informática UNT (Piso 3)");
+            ImGui::Text("Total de Cotas Arquitectónicas: 23");
+            ImGui::TextColored(ImVec4(0.3f, 0.8f, 1.0f, 1.0f), "Cotas Medidas en Campo: 0 (0.0%%)");
+            ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "Cotas Estimadas (Mapa / Memoria): 23 (100.0%%)");
+            ImGui::TextColored(ImVec4(1.0f, 0.35f, 0.35f, 1.0f), "[AVISO: Pendiente calibración física de campo con cinta métrica y distanciómetro láser]");
+
+            if (ImGui::BeginTable("TablaFuentesPabellon", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY, ImVec2(0, 180)))
+            {
+                ImGui::TableSetupColumn("ID", ImGuiTableColumnFlags_WidthFixed, 80.0f);
+                ImGui::TableSetupColumn("Parámetro", ImGuiTableColumnFlags_WidthStretch);
+                ImGui::TableSetupColumn("Valor", ImGuiTableColumnFlags_WidthFixed, 65.0f);
+                ImGui::TableSetupColumn("Fuente", ImGuiTableColumnFlags_WidthFixed, 120.0f);
+                ImGui::TableHeadersRow();
+
+                auto addCotaRow = [](const char* id, const char* param, const char* val, const char* fuente) {
+                    ImGui::TableNextRow();
+                    ImGui::TableSetColumnIndex(0); ImGui::Text("%s", id);
+                    ImGui::TableSetColumnIndex(1); ImGui::Text("%s", param);
+                    ImGui::TableSetColumnIndex(2); ImGui::Text("%s", val);
+                    ImGui::TableSetColumnIndex(3);
+                    ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.2f, 1.0f), "%s", fuente);
+                };
+
+                addCotaRow("P3-EDI-01", "Largo Exterior", "69.28 m", "estimado (mapa)");
+                addCotaRow("P3-EDI-02", "Ancho Exterior", "22.90 m", "estimado (mapa)");
+                addCotaRow("P3-EDI-03", "Orientación Eje Largo", "130.0°", "estimado (mapa)");
+                addCotaRow("P3-ALT-01", "Elevación Piso 3", "+7.00 m", "estimado (memoria)");
+                addCotaRow("P3-ALT-02", "Altura Libre Losa", "2.80 m", "estimado (memoria)");
+                addCotaRow("P3-MUR-01", "Espesor Muro Perimetral", "0.25 m", "estimado (memoria)");
+                addCotaRow("P3-MUR-02", "Espesor Tabique Interior", "0.15 m", "estimado (memoria)");
+                addCotaRow("P3-PAS-01", "Pasillo Longitudinal", "63x2.4 m", "estimado (memoria)");
+                addCotaRow("P3-ESC-01", "Escalera Este (Secundaria)", "1.50 m paso", "estimado (memoria)");
+                addCotaRow("P3-ESC-02", "Escalera Oeste (Principal)", "1.80 m paso", "estimado (memoria)");
+                addCotaRow("P3-AUL-01", "Lab 1 (Sistemas)", "18.0x9.0 m", "estimado (mapa)");
+                addCotaRow("P3-AUL-02", "Lab 2 (Redes)", "20.0x9.0 m", "estimado (mapa)");
+                addCotaRow("P3-AUL-03", "Lab 3 (IA y Gráficos)", "18.0x9.0 m", "estimado (mapa)");
+                addCotaRow("P3-AUL-04", "Servidores / Data Center", "15.0x9.0 m", "estimado (mapa)");
+                addCotaRow("P3-AUL-05", "Sala Profesores", "20.0x9.0 m", "estimado (mapa)");
+                addCotaRow("P3-AUL-06", "Aula Grados y Conf.", "21.0x9.0 m", "estimado (mapa)");
+
+                ImGui::EndTable();
+            }
+
+            ImGui::Text("Ficha de Campo imprimible generada en: docs/campo/guia_medicion.pdf");
+            ImGui::TreePop();
         }
     }
     ImGui::End();

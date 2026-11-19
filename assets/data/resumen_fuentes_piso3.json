@@ -1,0 +1,170 @@
+{
+  "edificio": "Pabellón Informática UNT (Piso 3)",
+  "total_cotas": 23,
+  "cotas_medidas": 0,
+  "cotas_estimadas": 23,
+  "porcentaje_medido": 0.0,
+  "advertencias": [
+    {
+      "id": "P3-EDI-01",
+      "nombre": "largo_exterior_m",
+      "valor": 69.28,
+      "fuente": "estimado (mapa)",
+      "responsable": "Joserh Kent"
+    },
+    {
+      "id": "P3-EDI-02",
+      "nombre": "ancho_exterior_m",
+      "valor": 22.9,
+      "fuente": "estimado (mapa)",
+      "responsable": "Joserh Kent"
+    },
+    {
+      "id": "P3-EDI-03",
+      "nombre": "orientacion_eje_largo_deg_norte",
+      "valor": 130.0,
+      "fuente": "estimado (mapa)",
+      "responsable": "Joserh Kent"
+    },
+    {
+      "id": "P3-ALT-01",
+      "nombre": "elevacion_piso3_cota_z_m",
+      "valor": 7.0,
+      "fuente": "estimado (memoria)",
+      "responsable": "Joserh Kent"
+    },
+    {
+      "id": "P3-ALT-02",
+      "nombre": "altura_libre_piso_losa_m",
+      "valor": 2.8,
+      "fuente": "estimado (memoria)",
+      "responsable": "Joserh Kent"
+    },
+    {
+      "id": "P3-MUR-01",
+      "nombre": "espesor_muros_perimetrales_m",
+      "valor": 0.25,
+      "fuente": "estimado (memoria)",
+      "responsable": "Joserh Kent"
+    },
+    {
+      "id": "P3-MUR-02",
+      "nombre": "espesor_tabiques_interiores_m",
+      "valor": 0.15,
+      "fuente": "estimado (memoria)",
+      "responsable": "Joserh Kent"
+    },
+    {
+      "id": "P3-PAS-01_ancho",
+      "nombre": "P3-PAS-01_ancho",
+      "valor": 2.4,
+      "fuente": "estimado (memoria)",
+      "responsable": "Joserh Kent"
+    },
+    {
+      "id": "P3-PAS-01_largo",
+      "nombre": "P3-PAS-01_largo",
+      "valor": 63.0,
+      "fuente": "estimado (memoria)",
+      "responsable": "Joserh Kent"
+    },
+    {
+      "id": "P3-ESC-01_ancho",
+      "nombre": "P3-ESC-01_ancho",
+      "valor": 1.5,
+      "fuente": "estimado (memoria)",
+      "responsable": "Joserh Kent"
+    },
+    {
+      "id": "P3-ESC-02_ancho",
+      "nombre": "P3-ESC-02_ancho",
+      "valor": 1.8,
+      "fuente": "estimado (memoria)",
+      "responsable": "Joserh Kent"
+    },
+    {
+      "id": "P3-AUL-01_X",
+      "nombre": "P3-AUL-01_X",
+      "valor": 18.0,
+      "fuente": "estimado (mapa)",
+      "responsable": "Joserh Kent"
+    },
+    {
+      "id": "P3-AUL-01_Z",
+      "nombre": "P3-AUL-01_Z",
+      "valor": 9.0,
+      "fuente": "estimado (mapa)",
+      "responsable": "Joserh Kent"
+    },
+    {
+      "id": "P3-AUL-02_X",
+      "nombre": "P3-AUL-02_X",
+      "valor": 20.0,
+      "fuente": "estimado (mapa)",
+      "responsable": "Joserh Kent"
+    },
+    {
+      "id": "P3-AUL-02_Z",
+      "nombre": "P3-AUL-02_Z",
+      "valor": 9.0,
+      "fuente": "estimado (mapa)",
+      "responsable": "Joserh Kent"
+    },
+    {
+      "id": "P3-AUL-03_X",
+      "nombre": "P3-AUL-03_X",
+      "valor": 18.0,
+      "fuente": "estimado (mapa)",
+      "responsable": "Joserh Kent"
+    },
+    {
+      "id": "P3-AUL-03_Z",
+      "nombre": "P3-AUL-03_Z",
+      "valor": 9.0,
+      "fuente": "estimado (mapa)",
+      "responsable": "Joserh Kent"
+    },
+    {
+      "id": "P3-AUL-04_X",
+      "nombre": "P3-AUL-04_X",
+      "valor": 15.0,
+      "fuente": "estimado (mapa)",
+      "responsable": "Joserh Kent"
+    },
+    {
+      "id": "P3-AUL-04_Z",
+      "nombre": "P3-AUL-04_Z",
+      "valor": 9.0,
+      "fuente": "estimado (mapa)",
+      "responsable": "Joserh Kent"
+    },
+    {
+      "id": "P3-AUL-05_X",
+      "nombre": "P3-AUL-05_X",
+      "valor": 20.0,
+      "fuente": "estimado (mapa)",
+      "responsable": "Joserh Kent"
+    },
+    {
+      "id": "P3-AUL-05_Z",
+      "nombre": "P3-AUL-05_Z",
+      "valor": 9.0,
+      "fuente": "estimado (mapa)",
+      "responsable": "Joserh Kent"
+    },
+    {
+      "id": "P3-AUL-06_X",
+      "nombre": "P3-AUL-06_X",
+      "valor": 21.0,
+      "fuente": "estimado (mapa)",
+      "responsable": "Joserh Kent"
+    },
+    {
+      "id": "P3-AUL-06_Z",
+      "nombre": "P3-AUL-06_Z",
+      "valor": 9.0,
+      "fuente": "estimado (mapa)",
+      "responsable": "Joserh Kent"
+    }
+  ]
+}

@@ -42,6 +42,12 @@ Este documento registra todas las bibliotecas y dependencias externas utilizadas
 - **Justificación:** `stb_image.h` permite decodificar imágenes JPG, PNG, TGA para texturas difusas y mapas especulares. `stb_image_write.h` permite capturar el framebuffer con `glReadPixels` y serializar capturas de pantalla reales en formato PNG para evidencia técnica y auditoría.
 - **Procedencia:** Repositorio oficial single-file header stb (`external/` y sistema).
 
+### Pandoc (Generación de Documentación y Guías Imprimibles)
+- **Versión:** 3.1+ / 3.7+
+- **Licencia:** GPL v2+.
+- **Justificación:** Conversión automatizada de documentación técnica en Markdown a formatos de intercambio y kits imprimibles de campo (PDF/HTML) para el levantamiento métrico del pabellón de Informática UNT.
+- **Procedencia:** Paquete del sistema Ubuntu (`pandoc`).
+
 ---
 
 ## 2. Bibliotecas Planificadas (Fases Posteriores)

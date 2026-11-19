@@ -23,6 +23,7 @@ set(SOURCES
     src/core/CubeMesh.cpp
     src/core/CapsuleMesh.cpp
     src/core/Mesh.cpp
+    src/core/BVH.cpp
     src/core/Model.cpp
     src/core/Entity.cpp
     src/core/AABBRenderer.cpp
@@ -70,6 +71,7 @@ add_executable(test_raycast
     src/core/CubeMesh.cpp
     src/core/CapsuleMesh.cpp
     src/core/Mesh.cpp
+    src/core/BVH.cpp
     src/core/Model.cpp
     src/core/Entity.cpp
     src/core/stb_image.cpp
@@ -114,6 +116,29 @@ target_link_libraries(test_pipeline_math PRIVATE
     glm::glm
 )
 
+# Test unitario de rendimiento y auditoría de BVH (Fase 3)
+add_executable(test_bvh_performance
+    tests/test_bvh_performance.cpp
+    src/core/BVH.cpp
+    src/core/Mesh.cpp
+    src/core/Model.cpp
+    src/core/Shader.cpp
+    src/core/stb_image.cpp
+    external/glad/src/gl.c
+)
+target_include_directories(test_bvh_performance PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/external/glad/include
+)
+target_link_libraries(test_bvh_performance PRIVATE
+    glfw
+    glm::glm
+    assimp
+    GL
+    ${CMAKE_DL_LIBS}
+)
+
 # Generador automatizado de capturas de pantalla reales (Requisito 9)
 add_executable(generate_screenshots
     tests/generate_screenshots.cpp
@@ -123,6 +148,7 @@ add_executable(generate_screenshots
     src/core/CubeMesh.cpp
     src/core/CapsuleMesh.cpp
     src/core/Mesh.cpp
+    src/core/BVH.cpp
     src/core/Model.cpp
     src/core/Entity.cpp
     src/core/ShadowMap.cpp

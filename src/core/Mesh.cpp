@@ -10,6 +10,7 @@ Mesh::Mesh(const std::vector<Vertex>& vertices,
 {
     computeAABB();
     setupMesh();
+    bvh.build(this->vertices, this->indices);
 }
 
 Mesh::~Mesh()
@@ -24,6 +25,8 @@ Mesh::Mesh(Mesh&& other) noexcept
       indices(std::move(other.indices)),
       textures(std::move(other.textures)),
       localAABB(other.localAABB),
+      bvh(std::move(other.bvh)),
+      useBVH(other.useBVH),
       VAO(other.VAO),
       VBO(other.VBO),
       EBO(other.EBO)
@@ -45,6 +48,8 @@ Mesh& Mesh::operator=(Mesh&& other) noexcept
         indices = std::move(other.indices);
         textures = std::move(other.textures);
         localAABB = other.localAABB;
+        bvh = std::move(other.bvh);
+        useBVH = other.useBVH;
         VAO = other.VAO;
         VBO = other.VBO;
         EBO = other.EBO;
@@ -146,6 +151,36 @@ void Mesh::draw(const Shader& shader) const
 
 bool Mesh::intersectRayTriangles(const Ray& worldRay, const glm::mat4& modelMatrix, float& tHit, glm::vec3& hitPoint, Vertex* outClosestVertex) const
 {
+    if (bvh.isBuilt)
+    {
+        // Transformar rayo de espacio de mundo a espacio local de la malla
+        glm::mat4 invModel = glm::inverse(modelMatrix);
+        glm::vec3 localOrigin = glm::vec3(invModel * glm::vec4(worldRay.origin, 1.0f));
+        glm::vec3 localDir = glm::normalize(glm::vec3(invModel * glm::vec4(worldRay.direction, 0.0f)));
+        Ray localRay(localOrigin, localDir);
+
+        float tLocal = 0.0f;
+        glm::vec3 localHit(0.0f);
+        bool hit = false;
+
+        if (useBVH)
+        {
+            hit = bvh.intersectRay(localRay, tLocal, localHit, outClosestVertex);
+        }
+        else
+        {
+            hit = bvh.intersectRayLinear(localRay, tLocal, localHit, outClosestVertex);
+        }
+
+        if (hit)
+        {
+            hitPoint = glm::vec3(modelMatrix * glm::vec4(localHit, 1.0f));
+            tHit = glm::dot(hitPoint - worldRay.origin, worldRay.direction);
+            return true;
+        }
+        return false;
+    }
+
     float closestT = 1e9f;
     bool hitFound = false;
     Vertex bestVertex;

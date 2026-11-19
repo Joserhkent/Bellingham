@@ -7,9 +7,16 @@
 #include <algorithm>
 #include <iostream>
 
-NavGraph::NavGraph()
+NavGraph::NavGraph(bool usePabellonReal)
 {
-    initDefaultBuildingGraph();
+    if (usePabellonReal)
+    {
+        initPabellonPiso3Graph();
+    }
+    else
+    {
+        initDefaultBuildingGraph();
+    }
 }
 
 NavGraph::~NavGraph()
@@ -87,6 +94,100 @@ void NavGraph::initDefaultBuildingGraph()
     addEdge(4, 5);
     addEdge(5, 6);
     addEdge(6, 7);
+}
+
+void NavGraph::initPabellonPiso3Graph()
+{
+    nodes.clear();
+    edges.clear();
+
+    // 1. Salidas verticales y pasillo longitudinal central (z = 0.0 m)
+    nodes.push_back({0, "Escalera Oeste (Salida Principal)", glm::vec3(-32.0f, 0.3f, 0.0f), false});
+    nodes.push_back({1, "Puerta Escalera Oeste", glm::vec3(-30.0f, 0.3f, 0.0f), false});
+    nodes.push_back({2, "Pasillo Frente Servidores", glm::vec3(-18.0f, 0.3f, 0.0f), false});
+    nodes.push_back({3, "Pasillo Frente Lab 1", glm::vec3(-14.8f, 0.3f, 0.0f), false});
+    nodes.push_back({4, "Pasillo Tramo Oeste Central", glm::vec3(-10.0f, 0.3f, 0.0f), false});
+    nodes.push_back({5, "Pasillo Frente Sala Docentes", glm::vec3(-5.2f, 0.3f, 0.0f), false});
+    nodes.push_back({6, "Pasillo Frente Lab 2", glm::vec3(-1.1f, 0.3f, 0.0f), false});
+    nodes.push_back({7, "Pasillo Centro Pabellon", glm::vec3(4.0f, 0.3f, 0.0f), false});
+    nodes.push_back({8, "Pasillo Tramo Este Central", glm::vec3(10.0f, 0.3f, 0.0f), false});
+    nodes.push_back({9, "Pasillo Frente Aula Grados", glm::vec3(14.6f, 0.3f, 0.0f), false});
+    nodes.push_back({10, "Pasillo Frente Lab 3", glm::vec3(15.75f, 0.3f, 0.0f), false});
+    nodes.push_back({11, "Pasillo Tramo Este Final", glm::vec3(23.0f, 0.3f, 0.0f), false});
+    nodes.push_back({12, "Puerta Escalera Este", glm::vec3(30.0f, 0.3f, 0.0f), false});
+    nodes.push_back({13, "Escalera Este (Salida de Emergencia)", glm::vec3(32.0f, 0.3f, 0.0f), false});
+
+    // 2. Ambientes y vanos de puertas (Norte: z < 0 | Sur: z > 0)
+    // Lab 1 (Sistemas, Norte)
+    nodes.push_back({14, "Puerta Lab 1", glm::vec3(-14.8f, 0.3f, -1.2f), false});
+    nodes.push_back({15, "Interior Lab 1 (Sistemas)", glm::vec3(-21.0f, 0.3f, -6.0f), false});
+
+    // Lab 2 (Redes, Norte)
+    nodes.push_back({16, "Puerta Lab 2", glm::vec3(-1.1f, 0.3f, -1.2f), false});
+    nodes.push_back({17, "Interior Lab 2 (Redes)", glm::vec3(0.0f, 0.3f, -6.0f), false});
+
+    // Lab 3 (IA y Graficos, Norte)
+    nodes.push_back({18, "Puerta Lab 3", glm::vec3(15.75f, 0.3f, -1.2f), false});
+    nodes.push_back({19, "Interior Lab 3 (IA y Graficos)", glm::vec3(21.0f, 0.3f, -6.0f), false});
+
+    // Servidores / Data Center (Sur)
+    nodes.push_back({20, "Puerta Servidores", glm::vec3(-18.0f, 0.3f, 1.2f), false});
+    nodes.push_back({21, "Interior Servidores / Data Center", glm::vec3(-22.5f, 0.3f, 6.0f), false});
+
+    // Sala de Docentes (Sur)
+    nodes.push_back({22, "Puerta Sala Docentes", glm::vec3(-5.2f, 0.3f, 1.2f), false});
+    nodes.push_back({23, "Interior Sala Docentes", glm::vec3(-3.0f, 0.3f, 6.0f), false});
+
+    // Aula de Grados y Conferencias (Sur)
+    nodes.push_back({24, "Puerta Aula Grados", glm::vec3(14.6f, 0.3f, 1.2f), false});
+    nodes.push_back({25, "Interior Aula Grados y Conferencias", glm::vec3(20.0f, 0.3f, 6.0f), false});
+
+    auto addEdge = [this](int from, int to)
+    {
+        float d = glm::distance(nodes[from].position, nodes[to].position);
+        edges.push_back({from, to, d, false});
+        edges.push_back({to, from, d, false});
+    };
+
+    // Troncal central longitudinal del pasillo
+    addEdge(0, 1);
+    addEdge(1, 2);
+    addEdge(2, 3);
+    addEdge(3, 4);
+    addEdge(4, 5);
+    addEdge(5, 6);
+    addEdge(6, 7);
+    addEdge(7, 8);
+    addEdge(8, 9);
+    addEdge(9, 10);
+    addEdge(10, 11);
+    addEdge(11, 12);
+    addEdge(12, 13);
+
+    // Conexiones de vanos y aulas a la troncal del pasillo
+    // Lab 1
+    addEdge(3, 14);
+    addEdge(14, 15);
+
+    // Lab 2
+    addEdge(6, 16);
+    addEdge(16, 17);
+
+    // Lab 3
+    addEdge(10, 18);
+    addEdge(18, 19);
+
+    // Servidores
+    addEdge(2, 20);
+    addEdge(20, 21);
+
+    // Sala Docentes
+    addEdge(5, 22);
+    addEdge(22, 23);
+
+    // Aula Grados
+    addEdge(9, 24);
+    addEdge(24, 25);
 }
 
 void NavGraph::updateDynamicObstacle(const AABB& obstacleAABB, float avatarRadius, float corridorClearWidth)

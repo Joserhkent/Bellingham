@@ -30,10 +30,11 @@ public:
     std::vector<NavNode> nodes;
     std::vector<NavEdge> edges;
 
-    NavGraph();
+    NavGraph(bool usePabellonReal = false);
     ~NavGraph();
 
     void initDefaultBuildingGraph();
+    void initPabellonPiso3Graph();
 
     // Actualiza dinámicamente el bloqueo de nodos y aristas calculando la intersección del
     // AABB del obstáculo inflado por el radio del avatar (r ~ 0.35 m) contra el ancho útil del pasillo

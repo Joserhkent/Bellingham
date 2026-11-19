@@ -195,6 +195,32 @@ int main()
         cube.material.roughnessMap = roughnessMap;
         cube.material.hasRoughnessMap = true;
 
+        Model pabellonModel("assets/models/pabellon_informatica_p3.obj");
+        Entity pabellon(3, "Pabellon Informatica Piso 3", &pabellonModel);
+        pabellon.tintColor = glm::vec3(0.92f, 0.94f, 0.98f);
+        pabellon.material.ambient = glm::vec3(0.20f);
+        pabellon.material.diffuse = glm::vec3(0.85f);
+        pabellon.material.specular = glm::vec3(0.35f);
+        pabellon.material.shininess = 32.0f;
+
+        NavGraph pabellonNavGraph(true);
+        std::vector<int> pabellonPath = pabellonNavGraph.findPathAStar(19, 0);
+
+        std::vector<Avatar> pabellonAvatars = {
+            Avatar("Joserh Kent (Líder)", glm::vec3(0.10f, 0.85f, 0.70f), 3.2f, 0.4f, 19, 0, "Escalera Oeste (Principal)"),
+            Avatar("Jean Pierre", glm::vec3(0.95f, 0.55f, 0.15f), 2.9f, 0.9f, 15, 0, "Escalera Oeste (Principal)"),
+            Avatar("Joaquin Charcape", glm::vec3(0.85f, 0.30f, 0.85f), 2.7f, 1.4f, 17, 13, "Escalera Este (Emergencia)"),
+            Avatar("Alex Velasquez", glm::vec3(0.35f, 0.90f, 0.20f), 3.0f, 1.8f, 21, 0, "Escalera Oeste (Principal)"),
+            Avatar("Arnold Vasquez", glm::vec3(0.95f, 0.85f, 0.20f), 2.6f, 2.2f, 25, 13, "Escalera Este (Emergencia)")
+        };
+        for (size_t i = 0; i < pabellonAvatars.size(); ++i)
+        {
+            std::vector<int> p = pabellonNavGraph.findPathAStar(pabellonAvatars[i].startNodeId, pabellonAvatars[i].goalNodeId);
+            pabellonAvatars[i].setPath(pabellonNavGraph.getPathWaypoints(p));
+            pabellonAvatars[i].transform.Position.x += (static_cast<float>(i % 3) - 1.0f) * 0.25f;
+            pabellonAvatars[i].transform.Position.z += (i % 2 == 0 ? 0.2f : -0.2f);
+        }
+
         NavGraph navGraph;
         navGraph.updateDynamicObstacle(obstacle.getWorldAABB(), 0.35f, 2.0f);
         std::vector<int> activePath = navGraph.findPathAStar(0, 7);
@@ -391,6 +417,61 @@ int main()
         renderScene(LightingModel::BLINN_PHONG, false, 2);
         glFlush();
         savePNG("screenshots/8_normal_mapping_tangente.png", W, H);
+
+        // =====================================================================
+        // CAPTURAS ESPECÍFICAS DE LA FASE 3 (ENTORNO REAL PABELLÓN INFORMÁTICA UNT)
+        // =====================================================================
+
+        // 9. Captura del Gemelo Digital del Pabellón de Informática UNT (Piso 3, 69.28 x 22.90 m)
+        cam.reset(glm::vec3(0.0f, 18.0f, 34.0f), -90.0f, -26.0f);
+        glViewport(0, 0, W, H);
+        glClearColor(0.06f, 0.08f, 0.12f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        modelShader.use();
+        modelShader.setMat4("view", cam.getViewMatrix());
+        modelShader.setMat4("projection", cam.getProjectionMatrix(aspect));
+        modelShader.setVec3("viewPos", cam.Position);
+        modelShader.setInt("lightingModel", 1); // Blinn-Phong
+        modelShader.setVec3("dirLight.direction", dirLight.direction);
+        modelShader.setVec3("dirLight.color", dirLight.color);
+        modelShader.setFloat("dirLight.diffuseIntensity", dirLight.diffuseIntensity);
+        modelShader.setFloat("dirLight.ambientIntensity", dirLight.ambientIntensity);
+        modelShader.setFloat("dirLight.specularIntensity", dirLight.specularIntensity);
+        modelShader.setBool("emergencyMode", false);
+        modelShader.setBool("shadowsEnabled", false);
+        modelShader.setInt("numPointLights", 0);
+        modelShader.setBool("enableNormalMapping", true);
+        modelShader.setBool("enableRoughnessMapping", true);
+
+        pabellon.draw(modelShader);
+        glFlush();
+        savePNG("screenshots/9_pabellon_informatica_p3_entorno_real.png", W, H);
+
+        // 10. Captura del Grafo de Navegación A* del Pabellón (26 Nodos / 20 Vanos Despejados sin Colisión)
+        glClear(GL_DEPTH_BUFFER_BIT);
+        pabellonNavGraph.draw(cam.getViewMatrix(), cam.getProjectionMatrix(aspect), lineShader, pabellonPath);
+        glFlush();
+        savePNG("screenshots/10_grafo_pabellon_p3_sin_colisiones.png", W, H);
+
+        // 11. Captura de la Multitud de 5 Integrantes Evacuando el Piso 3 desde Laboratorios hacia Escaleras
+        cam.reset(glm::vec3(-10.0f, 14.0f, 22.0f), -80.0f, -30.0f);
+        glClearColor(0.06f, 0.08f, 0.12f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        modelShader.use();
+        modelShader.setMat4("view", cam.getViewMatrix());
+        modelShader.setMat4("projection", cam.getProjectionMatrix(aspect));
+        modelShader.setVec3("viewPos", cam.Position);
+        pabellon.draw(modelShader);
+        for (const auto& av : pabellonAvatars)
+        {
+            av.draw(modelShader);
+        }
+        glClear(GL_DEPTH_BUFFER_BIT);
+        pabellonNavGraph.draw(cam.getViewMatrix(), cam.getProjectionMatrix(aspect), lineShader, pabellonPath);
+        glFlush();
+        savePNG("screenshots/11_evacuacion_5_integrantes_pabellon.png", W, H);
 
         glDeleteTextures(1, &floorTex);
         glDeleteTextures(1, &hazardTex);

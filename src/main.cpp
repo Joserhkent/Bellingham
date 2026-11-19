@@ -33,7 +33,7 @@ const unsigned int SCR_WIDTH = 1280;
 const unsigned int SCR_HEIGHT = 720;
 
 // Estado global de la cámara
-Camera camera(glm::vec3(0.0f, 6.0f, 15.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, -20.0f);
+Camera camera(glm::vec3(0.0f, 16.0f, 32.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, -25.0f);
 
 // Estado del Sistema de Iluminación y Sombras (Etapa 5 / Fase 1)
 LightingModel lightingModel = LightingModel::BLINN_PHONG;
@@ -436,7 +436,7 @@ int main()
         CubeMesh cubeMesh;
         AABB cubeAABB(glm::vec3(-0.5f), glm::vec3(0.5f));
 
-        Model buildingModel("assets/models/building.obj");
+        Model buildingModel("assets/models/pabellon_informatica_p3.obj");
         Model obstacleModel("assets/models/obstacle.obj");
 
         AABBRenderer aabbRenderer;
@@ -444,7 +444,7 @@ int main()
         // Construir entidades de la escena
         std::vector<Entity*> entities;
 
-        Entity buildingEntity(0, "Edificio Real (3 Ambientes + 2 Rutas)", &buildingModel);
+        Entity buildingEntity(0, "Pabellón Informática UNT (Piso 3)", &buildingModel);
         Transform buildingTransform(glm::vec3(0.0f, 0.0f, 0.0f));
         buildingEntity.setInitialTransform(buildingTransform);
         buildingEntity.tintColor = glm::vec3(0.92f, 0.94f, 0.98f);
@@ -454,8 +454,8 @@ int main()
         buildingEntity.material.shininess = 32.0f;
         entities.push_back(&buildingEntity);
 
-        Entity obstacleEntity(1, "Obstaculo 1 (Caja de Emergencia)", &obstacleModel);
-        Transform obstacleTransform(glm::vec3(-1.0f, 0.0f, 3.5f));
+        Entity obstacleEntity(1, "Obstáculo / Zona de Derrumbe", &obstacleModel);
+        Transform obstacleTransform(glm::vec3(4.0f, 0.0f, 0.0f));
         obstacleEntity.setInitialTransform(obstacleTransform);
         obstacleEntity.tintColor = glm::vec3(0.95f, 0.50f, 0.20f);
         obstacleEntity.material.ambient = glm::vec3(0.25f);
@@ -469,7 +469,7 @@ int main()
         entities.push_back(&obstacleEntity);
 
         Entity calibrationCube(2, "Cubo de Calibración 3D", &cubeMesh, cubeAABB);
-        Transform cubeTransformObj(glm::vec3(6.5f, 1.0f, -1.0f), glm::vec3(15.0f, 25.0f, 0.0f), glm::vec3(1.4f));
+        Transform cubeTransformObj(glm::vec3(21.0f, 1.0f, -6.0f), glm::vec3(15.0f, 25.0f, 0.0f), glm::vec3(1.4f));
         calibrationCube.setInitialTransform(cubeTransformObj);
         calibrationCube.tintColor = glm::vec3(1.0f);
         calibrationCube.material.ambient = glm::vec3(0.30f);
@@ -492,50 +492,49 @@ int main()
             entities[selectedEntityIndex]->isSelected = true;
         }
 
-        // Configuración de array de luces puntuales para las salas del edificio
-        PointLight lightSala1;
-        lightSala1.position = glm::vec3(-6.0f, 1.8f, -2.0f);
-        lightSala1.color = glm::vec3(1.0f, 0.75f, 0.35f); // Tono cálido
-        lightSala1.radius = 8.0f;
-        pointLights.push_back(lightSala1);
+        // Configuración de array de luces puntuales para los ambientes y pasillos del pabellón
+        PointLight lightOeste;
+        lightOeste.position = glm::vec3(-20.0f, 2.4f, 0.0f);
+        lightOeste.color = glm::vec3(1.0f, 0.85f, 0.65f); // Tono cálido oeste
+        lightOeste.radius = 18.0f;
+        pointLights.push_back(lightOeste);
 
-        PointLight lightSala2;
-        lightSala2.position = glm::vec3(1.0f, 1.8f, -2.0f);
-        lightSala2.color = glm::vec3(0.85f, 0.90f, 1.0f); // Tono neutro/servidores
-        lightSala2.radius = 8.0f;
-        pointLights.push_back(lightSala2);
+        PointLight lightCentroOeste;
+        lightCentroOeste.position = glm::vec3(-6.0f, 2.4f, 0.0f);
+        lightCentroOeste.color = glm::vec3(0.90f, 0.95f, 1.0f); // Tono neutro / servidores
+        lightCentroOeste.radius = 18.0f;
+        pointLights.push_back(lightCentroOeste);
 
-        PointLight lightSala3;
-        lightSala3.position = glm::vec3(6.5f, 1.8f, 0.0f);
-        lightSala3.color = glm::vec3(0.90f, 0.95f, 0.95f); // Tono salida
-        lightSala3.radius = 8.0f;
-        pointLights.push_back(lightSala3);
+        PointLight lightCentroEste;
+        lightCentroEste.position = glm::vec3(8.0f, 2.4f, 0.0f);
+        lightCentroEste.color = glm::vec3(1.0f, 0.70f, 0.35f); // Tono ámbar centro
+        lightCentroEste.radius = 18.0f;
+        pointLights.push_back(lightCentroEste);
 
-        PointLight lightPasilloSur;
-        lightPasilloSur.position = glm::vec3(-1.0f, 1.8f, 3.8f);
-        lightPasilloSur.color = glm::vec3(1.0f, 0.60f, 0.20f); // Tono ámbar
-        lightPasilloSur.radius = 6.0f;
-        pointLights.push_back(lightPasilloSur);
+        PointLight lightEste;
+        lightEste.position = glm::vec3(22.0f, 2.4f, 0.0f);
+        lightEste.color = glm::vec3(0.85f, 0.95f, 0.95f); // Tono salida este
+        lightEste.radius = 18.0f;
+        pointLights.push_back(lightEste);
 
-        // Inicializar Grafo de Navegación A* y Multitud de Avatares (Etapa 6 / Fase 1)
-        NavGraph navGraph;
+        // Inicializar Grafo de Navegación A* del Pabellón (Piso 3) y Multitud de Avatares (Fase 3)
+        NavGraph navGraph(true);
         navGraph.validateEdgesAgainstBuilding(buildingEntity);
 
-        std::vector<int> activePath = navGraph.findPathAStar(0, 7);
+        std::vector<int> activePath = navGraph.findPathAStar(19, 0);
 
-        // Los 5 avatares del equipo (Fase 1 / Requisito 10) con cápsulas 3D antropomórficas,
-        // salidas asignadas diferenciadas (Este vs Oeste), desfase temporal de reacción y colores individuales
+        // Los 5 avatares del equipo (Fase 1 / Fase 3) ubicados en sus salas reales del Piso 3 de Informática UNT
         std::vector<Avatar> avatars = {
-            // 1. Joserh Kent (Líder): sale de Sala 1 (Oeste), rumbo a Salida de Emergencia Este (Nodo 7), desfase 0.4s
-            Avatar("Joserh Kent (Líder)", glm::vec3(0.10f, 0.85f, 0.70f), 3.2f, 0.4f, 0, 7, "Salida de Emergencia Este"),
-            // 2. Jean Pierre: sale de Sala 1 (Oeste), rumbo a Salida de Emergencia Este (Nodo 7), desfase 0.9s
-            Avatar("Jean Pierre", glm::vec3(0.95f, 0.55f, 0.15f), 2.9f, 0.9f, 0, 7, "Salida de Emergencia Este"),
-            // 3. Joaquin Charcape: sale de Pasillo Central A (Nodo 2), rumbo a Salida Principal Oeste (Nodo 0), desfase 1.4s
-            Avatar("Joaquin Charcape", glm::vec3(0.85f, 0.30f, 0.85f), 2.7f, 1.4f, 2, 0, "Salida Principal Oeste"),
-            // 4. Alex Velasquez: sale de Sala 3 / Acceso Sur (Nodo 6), rumbo a Salida Principal Oeste (Nodo 0), desfase 1.8s
-            Avatar("Alex Velasquez", glm::vec3(0.35f, 0.90f, 0.20f), 3.0f, 1.8f, 6, 0, "Salida Principal Oeste"),
-            // 5. Arnold Vasquez: sale de Acceso Norte Sala 1 (Nodo 1), rumbo a Salida de Emergencia Este (Nodo 7), desfase 2.2s
-            Avatar("Arnold Vasquez", glm::vec3(0.95f, 0.85f, 0.20f), 2.6f, 2.2f, 1, 7, "Salida de Emergencia Este")
+            // 1. Joserh Kent (Líder): sale de Lab 3 (IA y Gráficos, Nodo 19), rumbo a Escalera Oeste (Nodo 0), desfase 0.4s
+            Avatar("Joserh Kent (Líder)", glm::vec3(0.10f, 0.85f, 0.70f), 3.2f, 0.4f, 19, 0, "Escalera Oeste (Principal)"),
+            // 2. Jean Pierre: sale de Lab 1 (Sistemas, Nodo 15), rumbo a Escalera Oeste (Nodo 0), desfase 0.9s
+            Avatar("Jean Pierre", glm::vec3(0.95f, 0.55f, 0.15f), 2.9f, 0.9f, 15, 0, "Escalera Oeste (Principal)"),
+            // 3. Joaquin Charcape: sale de Lab 2 (Redes, Nodo 17), rumbo a Escalera Este (Nodo 13), desfase 1.4s
+            Avatar("Joaquin Charcape", glm::vec3(0.85f, 0.30f, 0.85f), 2.7f, 1.4f, 17, 13, "Escalera Este (Emergencia)"),
+            // 4. Alex Velasquez: sale de Servidores / Data Center (Nodo 21), rumbo a Escalera Oeste (Nodo 0), desfase 1.8s
+            Avatar("Alex Velasquez", glm::vec3(0.35f, 0.90f, 0.20f), 3.0f, 1.8f, 21, 0, "Escalera Oeste (Principal)"),
+            // 5. Arnold Vasquez: sale de Aula de Grados y Conferencias (Nodo 25), rumbo a Escalera Este (Nodo 13), desfase 2.2s
+            Avatar("Arnold Vasquez", glm::vec3(0.95f, 0.85f, 0.20f), 2.6f, 2.2f, 25, 13, "Escalera Este (Emergencia)")
         };
 
         for (size_t i = 0; i < avatars.size(); ++i)
@@ -829,8 +828,8 @@ int main()
                 glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
                 float pipAspect = (pipH > 0) ? (static_cast<float>(pipW) / static_cast<float>(pipH)) : 1.0f;
-                glm::mat4 cenView = glm::lookAt(glm::vec3(0.0f, 35.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, -1.0f));
-                glm::mat4 cenProj = glm::ortho(-18.0f * pipAspect, 18.0f * pipAspect, -18.0f, 18.0f, 0.1f, 100.0f);
+                glm::mat4 cenView = glm::lookAt(glm::vec3(0.0f, 45.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, -1.0f));
+                glm::mat4 cenProj = glm::ortho(-40.0f * pipAspect, 40.0f * pipAspect, -16.0f, 16.0f, 0.1f, 120.0f);
 
                 // Renderizar geometría del edificio y entidades desde arriba
                 modelShader.use();

@@ -78,3 +78,26 @@
   - Creación del documento de defensa `docs/defensa/fase2_pipeline_camaras_gizmos.md`.
   - Actualización de `Mesh.h/.cpp`, `Model.h/.cpp`, `Entity.h/.cpp`, `Material.h`, `Camera.h/.cpp`, `TextureGenerator.h/.cpp`, `shaders/model.vert`, `shaders/model.frag`, `Inspector.h/.cpp`, `main.cpp`, `CMakeLists.txt` y `CHECKLIST.md`.
   - Creación del tag `fase-2`.
+
+### [19/11/2026] - Fase 3: Entorno Real (Tercer Piso de Informática) y Aceleración BVH (Tag `fase-3`)
+- **Tarea:** Implementación de la Fase 3 completa: Kit de medición de campo, generador procedural en Blender / Python, modelo 3D del 3.er piso de Informática UNT con trazabilidad de cotas, grafo definitivo sin colisiones con muros y aceleración espacial BVH $O(\log N)$. Solicitado por Joserh Kent.
+- **Qué se aceptó:**
+  - Protocolo y kit de campo formalizado en Markdown (`docs/campo/guia_medicion.md`) y en PDF imprimible (`docs/campo/guia_medicion.pdf`) con tolerancias de $\pm 1\text{ cm}$ (vanos), $\pm 2\text{ cm}$ (ambientes) y $\pm 10\text{ cm}$ (exteriores). Justificación de `pandoc` en `docs/DEPENDENCIAS.md`.
+  - Cumplimiento riguroso de la regla anti-invención de datos físicos: las 23 cotas actuales están registradas en `assets/data/pabellon_piso3.json` y auditadas en `assets/data/resumen_fuentes_piso3.json`, reportando de forma transparente **0 medidas físicas (0.0%) y 23 estimadas (100.0%)** sujetas a calibración de campo.
+  - Script procedural `tools/blender/build_environment.py` compatible con Blender (`bpy`) y Python standalone, que construye la geometría 3D arquitectónica recortando vanos de puertas reales ($1.00-1.20\text{ m}$ por $2.10\text{ m}$) y pasillo central despejado ($63.0 \times 2.40\text{ m}$), exportando `assets/models/pabellon_informatica_p3.obj`.
+  - Grafo de navegación definitivo del tercer piso con 26 nodos y 25 aristas. Se comprobó con Möller-Trumbore a $y = 1.0\text{ m}$ que **25 de 25 aristas resultan 100% válidas y despejadas** (0 colisiones con muros).
+  - Reubicación de los 5 integrantes del equipo en sus laboratorios y aulas reales del 3.er piso de Informática UNT (Joserh en Lab IA, Jean Pierre en Lab Sistemas, Joaquin en Lab Redes, Alex en Servidores y Arnold en Aula de Grados) evacuando hacia las escaleras este y oeste.
+  - Aceleración espacial mediante Árbol de Volúmenes Envolventes (BVH) en C++ (`src/core/BVH.h` y `src/core/BVH.cpp`), con partición espacial por eje mayor, travesía no recursiva con pila estática de 64 niveles ($O(\log N)$) y transformación contravariante inversa del rayo en $O(1)$.
+  - Test automatizado de rendimiento espacial `tests/test_bvh_performance.cpp`: 182 rayos comparativos contra búsqueda lineal, con concordancia geométrica al 100% (residuo $< 10^{-4}$), reducción de pruebas de triángulos del $93.5\%$ y speedup de $5.59\times$.
+  - Panel interactivo en el Inspector de auditoría de cotas y métricas de BVH en tiempo real con conmutación en vivo.
+  - Capturas reales de la Fase 3: `9_pabellon_informatica_p3_entorno_real.png`, `10_grafo_pabellon_p3_sin_colisiones.png`, `11_evacuacion_5_integrantes_pabellon.png`.
+- **Qué se modificó:**
+  - Creación de `docs/campo/guia_medicion.md` y `docs/campo/guia_medicion.pdf`.
+  - Creación de `assets/data/pabellon_piso3.json` y `assets/data/resumen_fuentes_piso3.json`.
+  - Creación de `tools/blender/build_environment.py`.
+  - Creación de `assets/models/pabellon_informatica_p3.obj` y `pabellon_informatica_p3.mtl`.
+  - Creación de `src/core/Vertex.h`, `src/core/BVH.h` y `src/core/BVH.cpp`.
+  - Creación de `tests/test_bvh_performance.cpp`.
+  - Creación del documento de defensa `docs/defensa/fase3_entorno_real_blender.md`.
+  - Actualización de `Mesh.h/.cpp`, `Model.h`, `NavGraph.h/.cpp`, `Inspector.cpp`, `main.cpp`, `generate_screenshots.cpp`, `CMakeLists.txt`, `CHECKLIST.md` y `DEPENDENCIAS.md`.
+  - Etiquetado del tag `fase-3`.

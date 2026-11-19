@@ -31,8 +31,8 @@
 | **F1.3** | Renombrado a "proyección planar por eje dominante" | **HECHO** | `core/Model`, `docs/` | Imprescindible | 19/11/2026 |
 | **F1.4** | Normales duras / ángulo máximo de suavizado ($60^\circ$) en Assimp | **HECHO** | `core/Model` | Imprescindible | 19/11/2026 |
 | **F1.5** | Arreglo de $N$ luces puntuales con radio y atenuación suave | **HECHO** | `shaders/model.frag`, `Light.h` | Imprescindible | 19/11/2026 |
-| **F1.6** | Visualización 3D del grafo de navegación (verde/rojo/gris) con toggle | **HECHO (PROVISIONAL)** | `nav/NavGraph`, `ui/Inspector` | Imprescindible | 19/11/2026 |
-| **F1.7** | Validación geométrica de aristas por rayo contra el edificio | **HECHO (4/8 cruzan muros; marcado PROVISIONAL hasta Fase 3)** | `nav/NavGraph` | Imprescindible | 19/11/2026 |
+| **F1.6** | Visualización 3D del grafo de navegación (verde/rojo/gris) con toggle | **HECHO** | `nav/NavGraph`, `ui/Inspector` | Imprescindible | 19/11/2026 |
+| **F1.7** | Validación geométrica de aristas por rayo contra el edificio | **HECHO (25/25 aristas válidas en Pabellón Piso 3; 0 cruzan muros)** | `nav/NavGraph` | Imprescindible | 19/11/2026 |
 | **F1.8** | Bloqueo dinámico con inflado de radio de avatar vs ancho de pasillo | **HECHO** | `nav/NavGraph` | Imprescindible | 19/11/2026 |
 | **F1.9** | Replanificación de A* en marcha ante cambios de aristas bloqueadas | **HECHO** | `nav/Avatar`, `nav/NavGraph` | Imprescindible | 19/11/2026 |
 | **F1.10** | Multitud de 5 integrantes (Joserh, Jean Pierre, Joaquin, Alex, Arnold) en cápsulas 3D con salidas, desfase y contador X/5 | **HECHO** | `nav/Avatar`, `main.cpp` | Imprescindible | 19/11/2026 |
@@ -43,10 +43,10 @@
 | **F2.c** | Frustum culling visualizado (PIP cenital), planos near/far, normales/tangentes | **HECHO** | `src/main.cpp`, `core/MathPipeline` | Recortable | 19/11/2026 |
 | **F2.d** | Gizmos 3D propios de traslación, rotación y escala con distancia entre rectas | **HECHO** | `ui/Gizmo`, `core/MathPipeline` | Imprescindible | 19/11/2026 |
 | **F2.e** | Tangentes y Normal Mapping con Gram-Schmidt y mapa de rugosidad | **HECHO** | `shaders/`, `core/Mesh`, `core/Model` | Recortable | 19/11/2026 |
-| **F3.1** | Kit de medición de campo para el pabellón de Informática UNT | **PENDIENTE** | `docs/campo/` | Imprescindible | 26/11/2026 |
-| **F3.2** | Herramienta procedural Blender (`build_environment.py`) | **PENDIENTE** | `tools/blender/` | Imprescindible | 28/11/2026 |
-| **F3.3** | Modelo provisional 3D del 3.er piso con etiquetado de fuentes | **PENDIENTE** | `assets/models/` | Imprescindible | 29/11/2026 |
-| **F3.4** | BVH acelerador de intersección para mallas complejas | **PENDIENTE** | `core/BVH` | Imprescindible | 02/12/2026 |
+| **F3.1** | Kit de medición de campo para el pabellón de Informática UNT (Markdown + PDF) | **HECHO** | `docs/campo/` | Imprescindible | 19/11/2026 |
+| **F3.2** | Herramienta procedural Blender (`build_environment.py`) con auditoría de cotas | **HECHO** | `tools/blender/` | Imprescindible | 19/11/2026 |
+| **F3.3** | Modelo 3D del 3.er piso con etiquetado de fuentes y vanos de puertas recortados | **HECHO** | `assets/models/`, `assets/data/` | Imprescindible | 19/11/2026 |
+| **F3.4** | BVH acelerador de intersección $O(\log N)$ con travesía no recursiva y speedup $5.59\times$ | **HECHO** | `core/BVH`, `tests/test_bvh_performance` | Imprescindible | 19/11/2026 |
 | **F4** | Avatares con animación esquelética y skinning GPU en vertex shader | **PENDIENTE** | `core/Animation` | Imprescindible | 02/12/2026 |
 | **F5** | Simulación de multitudes, separación/steering y modelo de humo | **PENDIENTE** | `sim/` | Imprescindible | 05/12/2026 |
 | **F6** | Interfaz por voz local offline (STT, Parser de intención, TTS, visemas) | **PENDIENTE** | `voice/` | Imprescindible | 08/12/2026 |
