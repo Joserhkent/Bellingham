@@ -197,3 +197,12 @@
   - `src/nav/Avatar.h` y `src/nav/Avatar.cpp`: cargador dinámico de mallas según el integrante del equipo.
   - `src/main.cpp`: integración de `PlayerCollision`, atajo de teclado `V` (Noclip) y `F2` (AABB), `showAABB = false`, `selectedEntityIndex = -1`.
   - Regeneración de suite de capturas en `screenshots/` y ejecución en vivo de `./build/grafiK`.
+
+### [19/11/2026] - Corrección de Flotación en Escaleras, Cerramiento de Cajas y Auditoría de Requisitos Docente
+- **Tarea:** Resolver el reporte de flotación al descender escaleras (`Captura desde 2026-11-19 20-43-53.png`), auditar exhaustivamente los requisitos del profesor Ing. José Luis Peralta Luján (`Proyecto Final (CG2026).docx`), y preparar el pipeline para fotos de integrantes y del entorno.
+- **Qué se detectó y corrigió:**
+  1. En `src/core/BVH.cpp`, `BVH::intersectRay` no asignaba `outLocalHit = localRay.getPoint(closestT)`, haciendo que el rayo vertical devolviera siempre el punto `(0, 0, 0)`, fallando la detección de suelo en Pisos 2 y 3.
+  2. En `tools/blender/build_environment.py`, la cota inicial de peldaños descendentes presentaba asimetría; además faltaban los muros divisorios de aulas en $x = \pm 29.0\text{ m}$ y los muros laterales de cerramiento de caja de escaleras ($z = \pm 2.20\text{ m}$), dejando vanos abiertos hacia el vacío.
+  3. En `src/core/PlayerCollision.h`, se implementó el algoritmo cinemático *Snap Step-Down* ($-0.45\text{ m} \le \text{diff} \le 0.0\text{ m}$) para adherencia inmediata a los peldaños al descender, junto con aceleración gravitacional física ($9.8\text{ m/s}^2$) ante desniveles mayores.
+  4. En `.gitignore`, se aseguraron las rutas `assets/textures/faces/`, `assets/photos/` y `assets/audio/recordings/` para estricto cumplimiento de privacidad biométrica (Regla 10).
+  5. Ejecución exitosa de la aplicación (`task-2230`), cerrada de forma limpia (código de salida 0).
