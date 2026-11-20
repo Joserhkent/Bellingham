@@ -852,6 +852,15 @@ int main()
         }
         g_pAvatars = &avatars;
 
+        // Iniciar directamente en vista de Tercera Persona sobre el avatar líder (Joserh Kent) en Piso 3
+        camera.mode = CameraMode::SEGUIMIENTO;
+        camera.followAvatarIndex = 0;
+        avatars[0].isManualControlled = true;
+        camera.Yaw = -90.0f;
+        camera.Pitch = -15.0f;
+        camera.updateFollow(avatars[0].transform.Position, 4.0f, 2.0f);
+        activeFloorView = 3;
+
         // Inicializar Simulador de Multitudes de Fuerzas Sociales (Fase 5 - Helbing et al.)
         CrowdSimulator crowdSim;
         crowdSim.init(&navGraph, 35);
@@ -943,7 +952,7 @@ int main()
                 int fIdx = camera.followAvatarIndex;
                 if (fIdx >= 0 && fIdx < static_cast<int>(avatars.size()))
                 {
-                    camera.updateFollow(avatars[fIdx].transform.Position, avatars[fIdx].transform.Rotation.y);
+                    camera.updateFollow(avatars[fIdx].transform.Position, 4.0f, 2.0f);
                 }
             }
             else if (camera.mode == CameraMode::ORBITAL && selectedEntityIndex >= 0 && selectedEntityIndex < static_cast<int>(entities.size()))

@@ -1,4 +1,5 @@
 #include "Camera.h"
+#include <algorithm>
 
 Camera::Camera(glm::vec3 position, glm::vec3 up, float yaw, float pitch)
     : Position(position),
@@ -78,17 +79,22 @@ void Camera::processMouseScroll(float yoffset)
         FOV = 90.0f;
 }
 
+void Camera::updateFollow(const glm::vec3& targetPos, float distance, float height)
+{
+    // Limitar pitch vertical para vista orbital de 3ra persona cómoda
+    Pitch = std::clamp(Pitch, -65.0f, 25.0f);
+    updateCameraVectors();
+
+    // Punto focal en el pecho/cabeza del avatar
+    glm::vec3 lookTarget = targetPos + glm::vec3(0.0f, height * 0.60f, 0.0f);
+    Position = lookTarget - Front * distance;
+}
+
 void Camera::updateFollow(const glm::vec3& targetPos, float targetYaw, float distance, float height)
 {
-    float rad = glm::radians(targetYaw);
-    // Posicionarse detrás del objetivo según su orientación Yaw
-    glm::vec3 offset(-std::sin(rad) * distance, height, -std::cos(rad) * distance);
-    Position = targetPos + offset;
-    Front = glm::normalize((targetPos + glm::vec3(0.0f, height * 0.5f, 0.0f)) - Position);
-    Right = glm::normalize(glm::cross(Front, WorldUp));
-    Up = glm::normalize(glm::cross(Right, Front));
-    Yaw = glm::degrees(std::atan2(Front.z, Front.x));
-    Pitch = glm::degrees(std::asin(Front.y));
+    // Versión de compatibilidad
+    (void)targetYaw;
+    updateFollow(targetPos, distance, height);
 }
 
 void Camera::updateOrbital(const glm::vec3& pivot, float distance)

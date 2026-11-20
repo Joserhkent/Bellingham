@@ -69,7 +69,8 @@ public:
     glm::mat4 getViewMatrix() const;
     glm::mat4 getProjectionMatrix(float aspectRatio) const;
 
-    void updateFollow(const glm::vec3& targetPos, float targetYaw, float distance = 4.0f, float height = 2.0f);
+    void updateFollow(const glm::vec3& targetPos, float distance = 4.0f, float height = 2.0f);
+    void updateFollow(const glm::vec3& targetPos, float targetYaw, float distance, float height);
     void updateOrbital(const glm::vec3& pivot, float distance);
     void setCenital(const glm::vec3& center = glm::vec3(0.0f), float height = 25.0f, float orthoSize = 16.0f);
     void setInspection(const glm::vec3& targetPos, float distance = 5.0f);
