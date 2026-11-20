@@ -46,6 +46,7 @@ public:
 
     // Sincronización con los 5 avatares del equipo
     void syncWithTeamAvatars(std::vector<Avatar>& avatars);
+    void replanAgent(size_t agentIndex, const glm::vec3& currentPos);
 
     // Muros y barreras arquitectónicas
     void addWallAABB(const AABB& aabb) { m_WallAABBs.push_back(aabb); }

@@ -197,15 +197,20 @@ void Avatar::resetToStart()
     }
 }
 
-void Avatar::applyManualLocomotion(const glm::vec3& moveDir, float dt, const Entity* buildingEntity)
+void Avatar::applyManualLocomotion(const glm::vec3& resolvedDisplacement, float dt, const glm::vec3& intendedDir)
 {
     isManualControlled = true;
 
-    if (glm::length(moveDir) > 0.001f)
-    {
-        glm::vec3 dir = glm::normalize(moveDir);
+    // 1. Aplicar desplazamiento resuelto físicamente por PlayerCollision
+    transform.Position += resolvedDisplacement;
 
-        // Orientar avatar suavemente hacia la dirección de movimiento
+    // 2. Orientación y animación
+    float horizDisplacement = glm::length(glm::vec2(resolvedDisplacement.x, resolvedDisplacement.z));
+    float horizIntended = glm::length(glm::vec2(intendedDir.x, intendedDir.z));
+
+    if (horizIntended > 0.001f)
+    {
+        glm::vec3 dir = glm::normalize(glm::vec3(intendedDir.x, 0.0f, intendedDir.z));
         float targetAngle = glm::degrees(std::atan2(-dir.x, -dir.z));
         float currentAngle = transform.Rotation.y;
         float diff = targetAngle - currentAngle;
@@ -213,11 +218,10 @@ void Avatar::applyManualLocomotion(const glm::vec3& moveDir, float dt, const Ent
         while (diff < -180.0f) diff += 360.0f;
         transform.Rotation.y += diff * std::min(1.0f, dt * 15.0f);
 
-        // Desplazamiento
-        transform.Position += dir * (speed * dt);
-
         setAnimationState(AvatarAnimState::Walk, 0.15f);
-        animator.setPlaybackSpeed(speed / 2.5f);
+        // Si el desplazamiento físico es no nulo, ajustar velocidad de reproducción
+        float effectiveSpeed = (dt > 1e-5f) ? (horizDisplacement / dt) : speed;
+        animator.setPlaybackSpeed(std::clamp(effectiveSpeed / 2.5f, 0.3f, 1.5f));
     }
     else
     {
@@ -226,28 +230,12 @@ void Avatar::applyManualLocomotion(const glm::vec3& moveDir, float dt, const Ent
     }
 
     animator.updateAnimation(dt);
+}
 
-    // Ground Snapping
-    if (buildingEntity)
-    {
-        Ray downRay(transform.Position + glm::vec3(0.0f, 1.2f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f));
-        float tHit = 0.0f;
-        glm::vec3 hitPoint(0.0f);
-        if (buildingEntity->intersectRay(downRay, tHit, hitPoint, true) && tHit < 2.5f)
-        {
-            float groundY = hitPoint.y;
-            float diff = groundY - transform.Position.y;
-            if (diff < 0.0f && diff >= -0.65f)
-            {
-                // En descenso de escaleras: snap directo para que los pies nunca floten
-                transform.Position.y = groundY;
-            }
-            else
-            {
-                transform.Position.y = glm::mix(transform.Position.y, groundY, std::min(1.0f, dt * 25.0f));
-            }
-        }
-    }
+void Avatar::applyManualLocomotion(const glm::vec3& moveDir, float dt, const Entity* buildingEntity)
+{
+    // Versión de compatibilidad
+    applyManualLocomotion(moveDir, dt, moveDir);
 }
 
 void Avatar::update(float deltaTime, bool emergencyActive, const Entity* buildingEntity)

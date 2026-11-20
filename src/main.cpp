@@ -47,6 +47,7 @@ EmergencyLighting emergency;
 bool showNavGraph = true;
 static std::vector<Avatar>* g_pAvatars = nullptr;
 static CrowdSimulator* g_pCrowdSim = nullptr;
+static NavGraph* g_pNavGraph = nullptr;
 
 // Opciones de visualización y depuración de la Fase 2
 bool showSecondaryViewport = true;
@@ -568,20 +569,53 @@ static void renderGameHUD(GLFWwindow* window, int winW, int winH, float fps, Eme
             ImGui::Text("Modo: ");
             ImGui::SameLine();
             ImGui::TextColored(ImVec4(0.2f, 0.8f, 0.4f, 1.0f), "%s",
-                (camera.mode == CameraMode::SEGUIMIENTO) ? "MANUAL (WASD Tercera Persona)" : "AUTONOMO (A* Evacuacion)");
+                av.isManualControlled ? "MANUAL (WASD / Flechas)" : "AUTONOMO (A* Evacuacion)");
 
             if (ImGui::Button("[C] Control Manual / Autonomo"))
+            {
+                if (av.isManualControlled)
+                {
+                    // Cambiar a AUTONOMO con replanning dinámico desde la posición física actual
+                    av.isManualControlled = false;
+                    if (g_pNavGraph)
+                    {
+                        int nearNode = g_pNavGraph->findClosestNode(av.transform.Position);
+                        if (nearNode >= 0)
+                        {
+                            auto p = g_pNavGraph->findPathAStar(nearNode, av.goalNodeId);
+                            if (!p.empty())
+                            {
+                                av.replanPath(g_pNavGraph->getPathWaypoints(p));
+                                av.startNavigation();
+                            }
+                        }
+                    }
+                    if (g_pCrowdSim)
+                    {
+                        g_pCrowdSim->replanAgent(pIdx, av.transform.Position);
+                    }
+                }
+                else
+                {
+                    // Cambiar a MANUAL y asegurar cámara en 3ra Persona
+                    av.isManualControlled = true;
+                    av.pauseNavigation();
+                    camera.mode = CameraMode::SEGUIMIENTO;
+                    camera.followAvatarIndex = pIdx;
+                }
+            }
+
+            ImGui::SameLine();
+            if (ImGui::Button(camera.mode == CameraMode::SEGUIMIENTO ? "Camara Libre" : "Camara 3ra Persona"))
             {
                 if (camera.mode == CameraMode::SEGUIMIENTO)
                 {
                     camera.mode = CameraMode::LIBRE;
-                    av.isManualControlled = false;
                 }
                 else
                 {
                     camera.mode = CameraMode::SEGUIMIENTO;
                     camera.followAvatarIndex = pIdx;
-                    av.isManualControlled = true;
                 }
             }
 
@@ -790,6 +824,7 @@ int main()
 
         // Inicializar Grafo de Navegación A* del Pabellón (Piso 3 + Escaleras a Planta Baja) y Multitud de Avatares
         NavGraph navGraph(true);
+        g_pNavGraph = &navGraph;
         navGraph.validateEdgesAgainstBuilding(buildingEntity);
 
         std::vector<int> activePath = navGraph.findPathAStar(19, 35);
@@ -862,37 +897,44 @@ int main()
 
             // Replanning dinámico para la multitud de 5 avatares individuales
             bool emergencyActive = (emergency.state == EmergencyState::EVACUACION);
-            for (auto& av : avatars)
+            if (emergencyActive)
             {
-                if (blockChanged && av.isMoving && !av.isEvacuated)
+                if (blockChanged)
                 {
-                    int closestNode = navGraph.findClosestReachableNode(av.transform.Position, obstacleEntity.getWorldAABB(), 0.35f);
-                    if (closestNode >= 0)
+                    for (size_t i = 0; i < avatars.size(); ++i)
                     {
-                        std::vector<int> replannedNodePath = navGraph.findPathAStar(closestNode, av.goalNodeId);
-                        if (!replannedNodePath.empty())
+                        auto& av = avatars[i];
+                        if (av.isMoving && !av.isEvacuated)
                         {
-                            std::vector<glm::vec3> newWps = navGraph.getPathWaypoints(replannedNodePath);
-                            av.replanPath(newWps);
+                            int closestNode = navGraph.findClosestReachableNode(av.transform.Position, obstacleEntity.getWorldAABB(), 0.35f);
+                            if (closestNode >= 0)
+                            {
+                                std::vector<int> replannedNodePath = navGraph.findPathAStar(closestNode, av.goalNodeId);
+                                if (!replannedNodePath.empty())
+                                {
+                                    std::vector<glm::vec3> newWps = navGraph.getPathWaypoints(replannedNodePath);
+                                    av.replanPath(newWps);
+                                    crowdSim.replanAgent(i, av.transform.Position);
+                                }
+                            }
                         }
                     }
                 }
-                else if (!av.isMoving && !av.isEvacuated && emergencyActive)
-                {
-                    if (av.getTotalWaypoints() < 2)
-                    {
-                        std::vector<int> p = navGraph.findPathAStar(av.startNodeId, av.goalNodeId);
-                        av.setPath(navGraph.getPathWaypoints(p));
-                    }
-                }
-                av.update(deltaTime, emergencyActive, &buildingEntity);
-            }
 
-            // Actualizar simulación de fuerzas sociales y sincronizar multitud (Fase 5)
-            if (emergencyActive)
-            {
+                // Actualizar simulación de fuerzas sociales (SFM) y sincronizar agentes autónomos
                 crowdSim.update(deltaTime);
                 crowdSim.syncWithTeamAvatars(avatars);
+            }
+            else
+            {
+                // En modo normal (sin emergencia), actualizar avatares autónomos
+                for (auto& av : avatars)
+                {
+                    if (!av.isManualControlled)
+                    {
+                        av.update(deltaTime, false, &buildingEntity);
+                    }
+                }
             }
 
             // Actualizar cámara según su modo activo
@@ -1252,6 +1294,7 @@ int main()
         g_pBuildingEntity = nullptr;
         g_pAvatars = nullptr;
         g_pCrowdSim = nullptr;
+        g_pNavGraph = nullptr;
         Avatar::cleanupStaticBuffers();
         gizmo.cleanup();
         inspector.shutdown();
@@ -1671,24 +1714,56 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
         std::cout << "[NavGraph] Visualizacion de grafo: " << (showNavGraph ? "VISIBLE" : "OCULTO") << std::endl;
     }
 
-    // C: Alternar modo seguimiento de avatar (Control Manual en 3ra Persona)
+    // C: Alternar control Manual (WASD) vs Autónomo (A*) del avatar en 3ra Persona
     if (key == GLFW_KEY_C)
     {
-        if (camera.mode == CameraMode::SEGUIMIENTO)
+        if (g_pAvatars && !g_pAvatars->empty())
         {
-            camera.mode = CameraMode::LIBRE;
-            if (g_pAvatars) { for (auto& av : *g_pAvatars) av.isManualControlled = false; }
-            std::cout << "[Camara] Modo libre activado (Navegacion autonoma de avatares)\n";
-        }
-        else
-        {
-            camera.mode = CameraMode::SEGUIMIENTO;
-            camera.followAvatarIndex = 0;
-            if (g_pAvatars && !g_pAvatars->empty())
+            int fIdx = camera.followAvatarIndex;
+            if (fIdx < 0 || fIdx >= static_cast<int>(g_pAvatars->size())) fIdx = 0;
+            Avatar& av = (*g_pAvatars)[fIdx];
+
+            if (camera.mode != CameraMode::SEGUIMIENTO)
             {
-                (*g_pAvatars)[0].isManualControlled = true;
+                camera.mode = CameraMode::SEGUIMIENTO;
+                camera.followAvatarIndex = fIdx;
+                av.isManualControlled = true;
+                av.pauseNavigation();
+                std::cout << "[Avatar] Control manual en 3ra Persona activado (" << av.name << ")\n";
             }
-            std::cout << "[Camara] Modo control manual de avatar en tercera persona activado (Joserh Kent)\n";
+            else
+            {
+                if (av.isManualControlled)
+                {
+                    // Cambiar a AUTONOMO con replanning dinámico desde posición física actual
+                    av.isManualControlled = false;
+                    if (g_pNavGraph)
+                    {
+                        int nearNode = g_pNavGraph->findClosestNode(av.transform.Position);
+                        if (nearNode >= 0)
+                        {
+                            auto p = g_pNavGraph->findPathAStar(nearNode, av.goalNodeId);
+                            if (!p.empty())
+                            {
+                                av.replanPath(g_pNavGraph->getPathWaypoints(p));
+                                av.startNavigation();
+                            }
+                        }
+                    }
+                    if (g_pCrowdSim)
+                    {
+                        g_pCrowdSim->replanAgent(fIdx, av.transform.Position);
+                    }
+                    std::cout << "[Avatar] Modo AUTONOMO activado con replanning desde posicion actual (" << av.name << ")\n";
+                }
+                else
+                {
+                    // Cambiar a MANUAL
+                    av.isManualControlled = true;
+                    av.pauseNavigation();
+                    std::cout << "[Avatar] Modo MANUAL activado (WASD / Flechas) (" << av.name << ")\n";
+                }
+            }
         }
     }
 
@@ -1844,38 +1919,41 @@ void processInput(GLFWwindow* window)
             if (fIdx < 0 || fIdx >= static_cast<int>(g_pAvatars->size())) fIdx = 0;
             Avatar& av = (*g_pAvatars)[fIdx];
 
-            glm::vec3 avatarMove(0.0f);
-            if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)
-                avatarMove += hFront;
-            if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)
-                avatarMove -= hFront;
-            if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)
-                avatarMove -= hRight;
-            if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)
-                avatarMove += hRight;
+            if (av.isManualControlled)
+            {
+                glm::vec3 avatarMove(0.0f);
+                if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)
+                    avatarMove += hFront;
+                if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)
+                    avatarMove -= hFront;
+                if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)
+                    avatarMove -= hRight;
+                if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)
+                    avatarMove += hRight;
 
-            if (glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS)
-            {
-                av.setAnimationState(AvatarAnimState::Alert);
-                av.getAnimator().updateAnimation(deltaTime);
-            }
-            else if (glm::length(avatarMove) > 1e-4f)
-            {
-                glm::vec3 moveStep = glm::normalize(avatarMove) * (av.speed * deltaTime);
-                if (!g_PlayerCollision.noclip)
+                if (glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS)
                 {
-                    glm::vec3 resolved = g_PlayerCollision.resolveMovement(av.transform.Position, moveStep, g_pBuildingEntity, deltaTime);
-                    glm::vec3 actualDelta = resolved - av.transform.Position;
-                    av.applyManualLocomotion(actualDelta, deltaTime, g_pBuildingEntity);
+                    av.setAnimationState(AvatarAnimState::Alert);
+                    av.getAnimator().updateAnimation(deltaTime);
+                }
+                else if (glm::length(avatarMove) > 1e-4f)
+                {
+                    glm::vec3 moveStep = glm::normalize(avatarMove) * (av.speed * deltaTime);
+                    if (!g_PlayerCollision.noclip)
+                    {
+                        glm::vec3 newFootPos = g_PlayerCollision.resolveFootMovement(av.transform.Position, moveStep, g_pBuildingEntity, deltaTime);
+                        glm::vec3 actualDelta = newFootPos - av.transform.Position;
+                        av.applyManualLocomotion(actualDelta, deltaTime, avatarMove);
+                    }
+                    else
+                    {
+                        av.applyManualLocomotion(moveStep, deltaTime, avatarMove);
+                    }
                 }
                 else
                 {
-                    av.applyManualLocomotion(moveStep, deltaTime, g_pBuildingEntity);
+                    av.applyManualLocomotion(glm::vec3(0.0f), deltaTime, glm::vec3(0.0f));
                 }
-            }
-            else
-            {
-                av.applyManualLocomotion(glm::vec3(0.0f), deltaTime, g_pBuildingEntity);
             }
         }
         else if (navMode == NavMode::FPS && !g_PlayerCollision.noclip)

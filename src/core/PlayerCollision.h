@@ -100,15 +100,19 @@ public:
 
     float verticalVelocity{0.0f};
 
-    glm::vec3 resolveMovement(const glm::vec3& currentEyePos, const glm::vec3& deltaMove,
-                              const Entity* buildingEntity = nullptr, float deltaTime = 0.016f)
+    /**
+     * @brief Resuelve el movimiento de una entidad a nivel de pies (suelo).
+     * Aplica deslizamiento sobre muros (wall-sliding) y snap continuo a rasante de escaleras y losas.
+     */
+    glm::vec3 resolveFootMovement(const glm::vec3& currentFootPos, const glm::vec3& deltaMove,
+                                  const Entity* buildingEntity = nullptr, float deltaTime = 0.016f)
     {
         if (noclip)
         {
-            return currentEyePos + deltaMove;
+            return currentFootPos + deltaMove;
         }
 
-        glm::vec3 footPos = currentEyePos - glm::vec3(0.0f, eyeHeight, 0.0f);
+        glm::vec3 footPos = currentFootPos;
 
         // 1. Deslizamiento horizontal independiente en X (Wall-Sliding)
         if (std::abs(deltaMove.x) > 1e-5f)
@@ -130,13 +134,12 @@ public:
             }
         }
 
-        // 3. Ascenso y descenso de escaleras y losas de piso mediante Ray Casting vertical
+        // 3. Ascenso y descenso de escaleras y losas de piso mediante Ray Casting vertical continuo
         if (buildingEntity)
         {
             float targetY = 0.0f;
             bool groundFound = false;
 
-            // 3. Ascenso y descenso de escaleras y losas de piso mediante Ray Casting vertical continuo
             // Probe vertical directo bajo los pies
             Ray downRay(footPos + glm::vec3(0.0f, 0.80f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f));
             float tHit = 0.0f;
@@ -190,6 +193,22 @@ public:
             footPos.y = 0.0f;
         }
 
-        return footPos + glm::vec3(0.0f, eyeHeight, 0.0f);
+        return footPos;
+    }
+
+    /**
+     * @brief Resuelve el movimiento de la cámara FPS a nivel de ojos.
+     */
+    glm::vec3 resolveMovement(const glm::vec3& currentEyePos, const glm::vec3& deltaMove,
+                              const Entity* buildingEntity = nullptr, float deltaTime = 0.016f)
+    {
+        if (noclip)
+        {
+            return currentEyePos + deltaMove;
+        }
+
+        glm::vec3 footPos = currentEyePos - glm::vec3(0.0f, eyeHeight, 0.0f);
+        glm::vec3 resolvedFoot = resolveFootMovement(footPos, deltaMove, buildingEntity, deltaTime);
+        return resolvedFoot + glm::vec3(0.0f, eyeHeight, 0.0f);
     }
 };

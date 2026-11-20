@@ -358,6 +358,44 @@ void NavGraph::validateEdgesAgainstBuilding(const Entity& buildingEntity) const
     std::cout << "[NavGraph] ========================================================\n\n";
 }
 
+int NavGraph::findClosestNode(const glm::vec3& currentPos) const
+{
+    int bestNode = -1;
+    float bestDist = 1e9f;
+
+    // Primer pase: buscar en el mismo nivel de piso (tolerancia vertical de 1.6 m)
+    for (const auto& node : nodes)
+    {
+        if (node.isBlocked) continue;
+        float dy = std::abs(currentPos.y - node.position.y);
+        if (dy > 1.6f) continue;
+
+        float d = glm::distance(currentPos, node.position);
+        if (d < bestDist)
+        {
+            bestDist = d;
+            bestNode = node.id;
+        }
+    }
+
+    // Segundo pase (fallback si estuviese en rellanos de escaleras o desnivel)
+    if (bestNode < 0)
+    {
+        for (const auto& node : nodes)
+        {
+            if (node.isBlocked) continue;
+            float d = glm::distance(currentPos, node.position);
+            if (d < bestDist)
+            {
+                bestDist = d;
+                bestNode = node.id;
+            }
+        }
+    }
+
+    return bestNode;
+}
+
 int NavGraph::findClosestReachableNode(const glm::vec3& currentPos, const AABB& obstacleAABB, float avatarRadius) const
 {
     AABB inflatedAABB(obstacleAABB.min - glm::vec3(avatarRadius), obstacleAABB.max + glm::vec3(avatarRadius));

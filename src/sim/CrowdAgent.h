@@ -16,6 +16,7 @@ struct CrowdAgent
     int id{0};
     std::string name{"Agente"};
     bool isTeamMember{false};
+    bool isManual{false};
     MobilityProfile mobility{MobilityProfile::NORMAL};
 
     float mass{75.0f};             // Masa corporal en kg

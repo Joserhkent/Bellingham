@@ -58,6 +58,7 @@ public:
     void drawShadow(const Shader& shadowShader) const;
 
     // Control manual y locomoción directa
+    void applyManualLocomotion(const glm::vec3& resolvedDisplacement, float dt, const glm::vec3& intendedDir);
     void applyManualLocomotion(const glm::vec3& moveDir, float dt, const Entity* buildingEntity = nullptr);
 
     // Control y estado de animación esquelética

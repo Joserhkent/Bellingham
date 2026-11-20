@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <random>
 #include <cmath>
+#include <fstream>
 
 CrowdSimulator::CrowdSimulator()
     : m_BackgroundAgentCount(35)
@@ -30,31 +31,46 @@ void CrowdSimulator::initPabellonObstacles()
 {
     m_WallAABBs.clear();
 
-    // Muros arquitectónicos del Pabellón de Informática (Piso 3 y Escaleras)
-    const float yP3 = 6.0f;
+    // 1. Cargar exhaustivamente los 232 prismas colisionadores reales del edificio
+    std::ifstream file("assets/data/wall_colliders.json");
+    if (!file.is_open()) file.open("../assets/data/wall_colliders.json");
+    if (file.is_open())
+    {
+        std::string line;
+        while (std::getline(file, line))
+        {
+            size_t minPos = line.find("\"min\": [");
+            size_t maxPos = line.find("\"max\": [");
+            if (minPos != std::string::npos && maxPos != std::string::npos)
+            {
+                float x1, y1, z1, x2, y2, z2;
+                if (std::sscanf(line.c_str() + minPos + 8, "%f, %f, %f", &x1, &y1, &z1) == 3 &&
+                    std::sscanf(line.c_str() + maxPos + 8, "%f, %f, %f", &x2, &y2, &z2) == 3)
+                {
+                    m_WallAABBs.emplace_back(
+                        glm::vec3(std::min(x1, x2), std::min(y1, y2), std::min(z1, z2)),
+                        glm::vec3(std::max(x1, x2), std::max(y1, y2), std::max(z1, z2))
+                    );
+                }
+            }
+        }
+    }
 
-    // Paredes del pasillo central (z = -1.3 m y z = +1.3 m)
-    // Pared norte (segmentos entre puertas de laboratorios)
-    m_WallAABBs.emplace_back(glm::vec3(-35.0f, yP3 - 0.2f, -1.6f), glm::vec3(-16.0f, yP3 + 3.0f, -1.2f));
-    m_WallAABBs.emplace_back(glm::vec3(-13.5f, yP3 - 0.2f, -1.6f), glm::vec3(-2.5f, yP3 + 3.0f, -1.2f));
-    m_WallAABBs.emplace_back(glm::vec3(0.5f, yP3 - 0.2f, -1.6f), glm::vec3(14.0f, yP3 + 3.0f, -1.2f));
-    m_WallAABBs.emplace_back(glm::vec3(17.5f, yP3 - 0.2f, -1.6f), glm::vec3(35.0f, yP3 + 3.0f, -1.2f));
-
-    // Pared sur (segmentos entre puertas de oficinas y aulas)
-    m_WallAABBs.emplace_back(glm::vec3(-35.0f, yP3 - 0.2f, 1.2f), glm::vec3(-19.5f, yP3 + 3.0f, 1.6f));
-    m_WallAABBs.emplace_back(glm::vec3(-16.5f, yP3 - 0.2f, 1.2f), glm::vec3(-6.5f, yP3 + 3.0f, 1.6f));
-    m_WallAABBs.emplace_back(glm::vec3(-3.8f, yP3 - 0.2f, 1.2f), glm::vec3(13.2f, yP3 + 3.0f, 1.6f));
-    m_WallAABBs.emplace_back(glm::vec3(16.0f, yP3 - 0.2f, 1.2f), glm::vec3(35.0f, yP3 + 3.0f, 1.6f));
-
-    // Muros perimetrales exteriores del piso 3
-    m_WallAABBs.emplace_back(glm::vec3(-35.5f, yP3 - 0.2f, -12.0f), glm::vec3(-34.5f, yP3 + 3.0f, 12.0f)); // Extremo Oeste
-    m_WallAABBs.emplace_back(glm::vec3(34.5f, yP3 - 0.2f, -12.0f), glm::vec3(35.5f, yP3 + 3.0f, 12.0f));  // Extremo Este
-    m_WallAABBs.emplace_back(glm::vec3(-35.0f, yP3 - 0.2f, -11.8f), glm::vec3(35.0f, yP3 + 3.0f, -11.3f)); // Fachada Norte
-    m_WallAABBs.emplace_back(glm::vec3(-35.0f, yP3 - 0.2f, 11.3f), glm::vec3(35.0f, yP3 + 3.0f, 11.8f));   // Fachada Sur
-
-    // Barandillas centrales de escaleras (separación entre tramo de subida y bajada)
-    m_WallAABBs.emplace_back(glm::vec3(-32.5f, 0.0f, -0.15f), glm::vec3(-31.5f, yP3 + 1.2f, 0.15f)); // Escalera Oeste
-    m_WallAABBs.emplace_back(glm::vec3(31.5f, 0.0f, -0.15f), glm::vec3(32.5f, yP3 + 1.2f, 0.15f));  // Escalera Este
+    if (m_WallAABBs.empty())
+    {
+        // Respaldo paramétrico si no estuviese disponible el archivo json
+        const float yP3 = 6.0f;
+        m_WallAABBs.emplace_back(glm::vec3(-35.0f, yP3 - 0.2f, -1.6f), glm::vec3(-16.0f, yP3 + 3.0f, -1.2f));
+        m_WallAABBs.emplace_back(glm::vec3(-13.5f, yP3 - 0.2f, -1.6f), glm::vec3(-2.5f, yP3 + 3.0f, -1.2f));
+        m_WallAABBs.emplace_back(glm::vec3(0.5f, yP3 - 0.2f, -1.6f), glm::vec3(14.0f, yP3 + 3.0f, -1.2f));
+        m_WallAABBs.emplace_back(glm::vec3(17.5f, yP3 - 0.2f, -1.6f), glm::vec3(35.0f, yP3 + 3.0f, -1.2f));
+        m_WallAABBs.emplace_back(glm::vec3(-35.0f, yP3 - 0.2f, 1.2f), glm::vec3(-19.5f, yP3 + 3.0f, 1.6f));
+        m_WallAABBs.emplace_back(glm::vec3(-16.5f, yP3 - 0.2f, 1.2f), glm::vec3(-6.5f, yP3 + 3.0f, 1.6f));
+        m_WallAABBs.emplace_back(glm::vec3(-3.8f, yP3 - 0.2f, 1.2f), glm::vec3(13.2f, yP3 + 3.0f, 1.6f));
+        m_WallAABBs.emplace_back(glm::vec3(16.0f, yP3 - 0.2f, 1.2f), glm::vec3(35.0f, yP3 + 3.0f, 1.6f));
+        m_WallAABBs.emplace_back(glm::vec3(-35.5f, yP3 - 0.2f, -12.0f), glm::vec3(-34.5f, yP3 + 3.0f, 12.0f));
+        m_WallAABBs.emplace_back(glm::vec3(34.5f, yP3 - 0.2f, -12.0f), glm::vec3(35.5f, yP3 + 3.0f, 12.0f));
+    }
 }
 
 void CrowdSimulator::spawnAgents()
@@ -206,6 +222,7 @@ void CrowdSimulator::update(float deltaTime)
         for (auto& ag : m_Agents)
         {
             if (ag.isEvacuated) continue;
+            if (ag.isTeamMember && ag.isManual) continue; // Gobernado manualmente por el usuario
 
             ag.activeTimer += dt;
             if (ag.activeTimer < ag.reactionDelay)
@@ -270,11 +287,14 @@ void CrowdSimulator::update(float deltaTime)
             auto& agI = m_Agents[i];
             if (agI.isEvacuated || agI.activeTimer < agI.reactionDelay) continue;
 
-            // a) Fuerza de velocidad deseada: f_i^0 = m_i * (v0 * e0 - v) / tau
-            glm::vec3 f0 = SFM::computeDesiredVelocityForce(agI.mass, agI.velocity,
-                                                            agI.desiredDirection, agI.desiredSpeed,
-                                                            m_SFMParams.tau);
-            totalForces[i] += f0;
+            // a) Fuerza de velocidad deseada: f_i^0 = m_i * (v0 * e0 - v) / tau (solo agentes autónomos)
+            if (!(agI.isTeamMember && agI.isManual))
+            {
+                glm::vec3 f0 = SFM::computeDesiredVelocityForce(agI.mass, agI.velocity,
+                                                                agI.desiredDirection, agI.desiredSpeed,
+                                                                m_SFMParams.tau);
+                totalForces[i] += f0;
+            }
 
             // b) Interacciones inter-personales con otros agentes
             int neighborsNearby = 0;
@@ -309,6 +329,7 @@ void CrowdSimulator::update(float deltaTime)
         {
             auto& ag = m_Agents[i];
             if (ag.isEvacuated || ag.activeTimer < ag.reactionDelay) continue;
+            if (ag.isTeamMember && ag.isManual) continue; // Posición integrada por control manual directo
 
             // Aceleración a = F / m
             glm::vec3 acceleration = totalForces[i] / ag.mass;
@@ -366,29 +387,73 @@ void CrowdSimulator::syncWithTeamAvatars(std::vector<Avatar>& avatars)
     {
         if (m_Agents[i].isTeamMember)
         {
-            avatars[i].transform.Position = m_Agents[i].position;
-            avatars[i].isEvacuated = m_Agents[i].isEvacuated;
-
-            float speed = glm::length(glm::vec2(m_Agents[i].velocity.x, m_Agents[i].velocity.z));
-            if (m_Agents[i].isEvacuated)
+            m_Agents[i].isManual = avatars[i].isManualControlled;
+            if (avatars[i].isManualControlled)
             {
-                avatars[i].setAnimationState(AvatarAnimState::Idle);
-            }
-            else if (speed > 0.15f)
-            {
-                avatars[i].setAnimationState(AvatarAnimState::Walk);
-                // Orientación hacia el vector de velocidad
-                float yaw = glm::degrees(std::atan2(m_Agents[i].velocity.x, m_Agents[i].velocity.z));
-                avatars[i].transform.Rotation.y = yaw;
-            }
-            else if (m_Agents[i].isTrapped)
-            {
-                avatars[i].setAnimationState(AvatarAnimState::Alert);
+                // Integrante bajo control manual del usuario (WASD en 3ra Persona)
+                // Sincronizar el agente simulado con la posición real del avatar
+                // para que la multitud lo evite físicamente mediante repulsión social
+                glm::vec3 delta = avatars[i].transform.Position - m_Agents[i].position;
+                m_Agents[i].position = avatars[i].transform.Position;
+                m_Agents[i].velocity = delta / 0.016f;
             }
             else
             {
-                avatars[i].setAnimationState(AvatarAnimState::Idle);
+                // Modo autónomo: la simulación guía la posición y animación del avatar
+                avatars[i].transform.Position = m_Agents[i].position;
+                avatars[i].isEvacuated = m_Agents[i].isEvacuated;
+
+                float speed = glm::length(glm::vec2(m_Agents[i].velocity.x, m_Agents[i].velocity.z));
+                if (m_Agents[i].isEvacuated)
+                {
+                    avatars[i].setAnimationState(AvatarAnimState::Idle);
+                }
+                else if (speed > 0.15f)
+                {
+                    avatars[i].setAnimationState(AvatarAnimState::Walk);
+                    // Orientación suave hacia el vector de velocidad
+                    float targetAngle = glm::degrees(std::atan2(-m_Agents[i].velocity.x, -m_Agents[i].velocity.z));
+                    float currentAngle = avatars[i].transform.Rotation.y;
+                    float diff = targetAngle - currentAngle;
+                    while (diff > 180.0f) diff -= 360.0f;
+                    while (diff < -180.0f) diff += 360.0f;
+                    avatars[i].transform.Rotation.y += diff * std::min(1.0f, 0.016f * 15.0f);
+                    avatars[i].getAnimator().setPlaybackSpeed(std::clamp(speed / 2.5f, 0.3f, 1.5f));
+                }
+                else if (m_Agents[i].isTrapped)
+                {
+                    avatars[i].setAnimationState(AvatarAnimState::Alert);
+                }
+                else
+                {
+                    avatars[i].setAnimationState(AvatarAnimState::Idle);
+                }
+                avatars[i].getAnimator().updateAnimation(0.016f);
             }
+        }
+    }
+}
+
+void CrowdSimulator::replanAgent(size_t agentIndex, const glm::vec3& currentPos)
+{
+    if (agentIndex >= m_Agents.size() || !m_NavGraph) return;
+    auto& ag = m_Agents[agentIndex];
+    ag.position = currentPos;
+
+    int nearNode = m_NavGraph->findClosestNode(currentPos);
+    if (nearNode >= 0)
+    {
+        // Meta de evacuación según el integrante
+        int goalNode = 35; // Zona Segura Oeste (PB) por defecto
+        if (agentIndex == 2 || agentIndex == 4) goalNode = 45; // Joaquin y Arnold -> Zona Segura Este (PB)
+
+        auto nodePath = m_NavGraph->findPathAStar(nearNode, goalNode);
+        if (!nodePath.empty())
+        {
+            ag.path = m_NavGraph->getPathWaypoints(nodePath);
+            ag.currentWaypointIndex = 0;
+            ag.isEvacuated = false;
+            ag.isTrapped = false;
         }
     }
 }

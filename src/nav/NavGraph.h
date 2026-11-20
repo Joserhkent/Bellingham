@@ -44,6 +44,9 @@ public:
     // Valida todas las aristas disparando un rayo a 1.0 m de altura contra la geometría del edificio
     void validateEdgesAgainstBuilding(const Entity& buildingEntity) const;
 
+    // Busca el nodo más cercano en el mismo nivel de piso (o el más cercano global)
+    int findClosestNode(const glm::vec3& currentPos) const;
+
     // Busca el nodo accesible más cercano desde una posición arbitraria sin colisionar con el obstáculo
     int findClosestReachableNode(const glm::vec3& currentPos, const AABB& obstacleAABB, float avatarRadius = 0.35f) const;
 
