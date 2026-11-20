@@ -236,7 +236,16 @@ void Avatar::applyManualLocomotion(const glm::vec3& moveDir, float dt, const Ent
         if (buildingEntity->intersectRay(downRay, tHit, hitPoint, true) && tHit < 2.5f)
         {
             float groundY = hitPoint.y;
-            transform.Position.y = glm::mix(transform.Position.y, groundY, std::min(1.0f, dt * 14.0f));
+            float diff = groundY - transform.Position.y;
+            if (diff < 0.0f && diff >= -0.65f)
+            {
+                // En descenso de escaleras: snap directo para que los pies nunca floten
+                transform.Position.y = groundY;
+            }
+            else
+            {
+                transform.Position.y = glm::mix(transform.Position.y, groundY, std::min(1.0f, dt * 25.0f));
+            }
         }
     }
 }
@@ -271,7 +280,16 @@ void Avatar::update(float deltaTime, bool emergencyActive, const Entity* buildin
             glm::vec3 hitPoint(0.0f);
             if (buildingEntity->intersectRay(downRay, tHit, hitPoint, true) && tHit < 2.5f)
             {
-                transform.Position.y = glm::mix(transform.Position.y, hitPoint.y, std::min(1.0f, deltaTime * 14.0f));
+                float groundY = hitPoint.y;
+                float diff = groundY - transform.Position.y;
+                if (diff < 0.0f && diff >= -0.65f)
+                {
+                    transform.Position.y = groundY;
+                }
+                else
+                {
+                    transform.Position.y = glm::mix(transform.Position.y, groundY, std::min(1.0f, deltaTime * 25.0f));
+                }
             }
         }
         return;
@@ -336,8 +354,17 @@ void Avatar::update(float deltaTime, bool emergencyActive, const Entity* buildin
         if (buildingEntity->intersectRay(downRay, tHit, hitPoint, true) && tHit < 2.5f)
         {
             float groundY = hitPoint.y;
-            // Suavizado exponencial para transiciones suaves en gradas y losas
-            transform.Position.y = glm::mix(transform.Position.y, groundY, std::min(1.0f, deltaTime * 14.0f));
+            float diff = groundY - transform.Position.y;
+            if (diff < 0.0f && diff >= -0.65f)
+            {
+                // En descenso de escaleras: snap continuo directo para que los pies nunca floten
+                transform.Position.y = groundY;
+            }
+            else
+            {
+                // Suavizado exponencial para transiciones suaves en gradas y losas
+                transform.Position.y = glm::mix(transform.Position.y, groundY, std::min(1.0f, deltaTime * 25.0f));
+            }
         }
     }
 }

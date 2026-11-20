@@ -256,7 +256,67 @@ int main()
         assert(!freeFallDetected && "No debe haber caida libre accidental durante el descenso de escaleras.");
         assert(std::abs(currentEyePos.y - playerCollision.eyeHeight - 0.0f) < 0.01f && "Debe llegar a Planta Baja (0.0 m).");
 
-        std::cout << "\n[TEST FASE 4 EXITOSO] Auditoria de escaleras y locomocion continua APROBADAS 100%.\n";
+        std::cout << "\n--- PARTE 3: Simulacion Headless de Ascenso Continuo (PB -> Piso 3) ---\n";
+        std::vector<glm::vec3> ascentWaypoints = {
+            glm::vec3(-29.2f, 0.00f, 0.00f),
+            glm::vec3(-30.5f, 0.00f, 1.00f),  // Inicio Tramo 4 (subida)
+            glm::vec3(-33.5f, 1.50f, 1.00f),  // Llegada Descanso 2
+            glm::vec3(-34.0f, 1.50f, 0.00f),  // Giro Descanso 2
+            glm::vec3(-33.5f, 1.50f, -1.00f), // Inicio Tramo 3 (subida)
+            glm::vec3(-30.5f, 3.00f, -1.00f), // Llegada Descanso Piso 2
+            glm::vec3(-30.0f, 3.00f, 0.00f),  // Giro Descanso Piso 2
+            glm::vec3(-30.5f, 3.00f, 1.00f),  // Inicio Tramo 2 (subida)
+            glm::vec3(-33.5f, 4.50f, 1.00f),  // Llegada Descanso 1
+            glm::vec3(-34.0f, 4.50f, 0.00f),  // Giro Descanso 1
+            glm::vec3(-33.5f, 4.50f, -1.00f), // Inicio Tramo 1 (subida)
+            glm::vec3(-30.5f, 6.00f, -1.00f), // Llegada Piso 3
+            glm::vec3(-30.2f, 6.00f, 0.00f),
+            glm::vec3(-29.2f, 6.00f, 0.00f)   // Entrada pasillo Piso 3
+        };
+
+        currentEyePos = ascentWaypoints[0] + glm::vec3(0.0f, playerCollision.eyeHeight, 0.0f);
+        float maxAscentGap = 0.0f;
+        int ascentSteps = 0;
+
+        for (size_t wp = 1; wp < ascentWaypoints.size(); ++wp)
+        {
+            glm::vec3 target = ascentWaypoints[wp];
+            while (true)
+            {
+                glm::vec3 currentFoot = currentEyePos - glm::vec3(0.0f, playerCollision.eyeHeight, 0.0f);
+                glm::vec2 diffHoriz(target.x - currentFoot.x, target.z - currentFoot.z);
+                float distHoriz = glm::length(diffHoriz);
+
+                if (distHoriz < 0.05f) break;
+
+                glm::vec2 dirHoriz = diffHoriz / distHoriz;
+                float stepDist = std::min(distHoriz, moveSpeed * dt);
+                glm::vec3 deltaMove(dirHoriz.x * stepDist, 0.0f, dirHoriz.y * stepDist);
+
+                currentEyePos = playerCollision.resolveMovement(currentEyePos, deltaMove, &buildingEntity, dt);
+                ascentSteps++;
+
+                glm::vec3 newFoot = currentEyePos - glm::vec3(0.0f, playerCollision.eyeHeight, 0.0f);
+                Ray checkRay(newFoot + glm::vec3(0.0f, 0.40f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f));
+                float tGround = 0.0f;
+                glm::vec3 groundHit(0.0f);
+                if (buildingEntity.intersectRay(checkRay, tGround, groundHit, true))
+                {
+                    float gap = std::abs(newFoot.y - groundHit.y);
+                    if (gap > maxAscentGap) maxAscentGap = gap;
+                }
+            }
+        }
+
+        std::cout << "  -> Pasos de ascenso completados: " << ascentSteps << " frames ("
+                  << ascentSteps * dt << " s)\n";
+        std::cout << "  -> Separacion maxima observada pie-peldaño (ascenso): " << maxAscentGap * 1000.0f << " mm\n";
+        std::cout << "  -> Cota final alcanzada: " << (currentEyePos.y - playerCollision.eyeHeight) << " m (Piso 3: 6.00 m esperado)\n";
+
+        assert(maxAscentGap <= 0.015f && "La separacion de los pies en ascenso debe ser <= 1.5 cm.");
+        assert(std::abs(currentEyePos.y - playerCollision.eyeHeight - 6.0f) < 0.02f && "Debe alcanzar Piso 3 (6.00 m).");
+
+        std::cout << "\n[TEST FASE 4 EXITOSO] Auditoria de escaleras (descenso Y ascenso continuo) APROBADAS 100%.\n";
     }
 
     glfwDestroyWindow(dummyWindow);
