@@ -200,6 +200,8 @@ void CrowdSimulator::startEvacuation()
 
 void CrowdSimulator::resetSimulation()
 {
+    m_IsEvacuating = false;
+    m_SimulationTime = 0.0f;
     spawnAgents();
 }
 
@@ -461,6 +463,8 @@ void CrowdSimulator::replanAgent(size_t agentIndex, const glm::vec3& currentPos)
 void CrowdSimulator::draw(const Shader& shader) const
 {
     if (!m_AgentMesh) return;
+    // La multitud de fondo solo se renderiza si la evacuación está activa o si el usuario la activó explícitamente
+    if (!m_IsEvacuating && !m_ShowBackgroundCrowd) return;
 
     for (const auto& ag : m_Agents)
     {

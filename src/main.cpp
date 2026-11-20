@@ -360,6 +360,42 @@ static void drawEntityNormalsAndTangents(const Entity* entity,
     glBindVertexArray(0);
 }
 
+// Transferencia de control dinámico entre los 5 integrantes del equipo (Estilo GTA V Character Switcher)
+static void switchActiveAvatar(int newIdx, std::vector<Avatar>& avatars, Camera& cam,
+                               CrowdSimulator* pCrowdSim, NavGraph* pNavGraph, const Entity* buildingEntity)
+{
+    if (avatars.empty()) return;
+    if (newIdx < 0 || newIdx >= static_cast<int>(avatars.size())) return;
+
+    int oldIdx = cam.followAvatarIndex;
+    if (oldIdx >= 0 && oldIdx < static_cast<int>(avatars.size()) && oldIdx != newIdx)
+    {
+        // El personaje anterior pasa a modo autónomo / reposo
+        avatars[oldIdx].isManualControlled = false;
+        avatars[oldIdx].setAnimationState(AvatarAnimState::Idle);
+    }
+
+    cam.followAvatarIndex = newIdx;
+    cam.mode = CameraMode::SEGUIMIENTO;
+    avatars[newIdx].isManualControlled = true;
+    avatars[newIdx].pauseNavigation();
+
+    if (pCrowdSim)
+    {
+        pCrowdSim->replanAgent(newIdx, avatars[newIdx].transform.Position);
+    }
+
+    cam.currentFollowDistance = 3.5f;
+    auto obsQuery = [buildingEntity](const Ray& ray, float& tHit, glm::vec3& hitPt) -> bool {
+        if (!buildingEntity) return false;
+        return buildingEntity->intersectRay(ray, tHit, hitPt, true);
+    };
+    cam.updateFollow(avatars[newIdx].transform.Position, 3.5f, 2.0f, obsQuery, 0.016f);
+
+    std::cout << "[Avatar] Control transferido a integrante: " << avatars[newIdx].name
+              << " (" << (newIdx + 1) << "/5) - Meta de evacuacion: " << avatars[newIdx].exitName << std::endl;
+}
+
 static void renderGameHUD(GLFWwindow* window, int winW, int winH, float fps, EmergencyLighting& emergency,
                           bool& hideRoof, bool& showNavGraph, bool& enableBlackout, bool& showInspector,
                           int& activeFloorView, NavMode currentNavMode, std::vector<Avatar>* avatars)
@@ -527,7 +563,7 @@ static void renderGameHUD(GLFWwindow* window, int winW, int winH, float fps, Eme
     if (ImGui::Begin("GameHUD_BottomBar", nullptr, btmFlags))
     {
         ImGui::TextColored(ImVec4(0.85f, 0.85f, 0.88f, 1.0f),
-            "[WASD] Caminar  |  [C] Control Avatar  |  [R] Alerta en Avatar / [Shift+R] Reset Transform  |  [V] Muros ON/OFF  |  [TAB] Liberar Raton  |  [1-3] Pisos  |  [4] Exterior  |  [T] Techo  |  [F] Evacuacion  |  [F1] Inspector");
+            "[WASD] Caminar  |  [C] Manual/Auto  |  [5-9]/[X] Elegir Integrante  |  [V] Muros  |  [TAB] Raton  |  [1-3] Pisos  |  [4] Exterior  |  [T] Techo  |  [F] Evacuacion  |  [F1] Inspector");
     }
     ImGui::End();
     ImGui::PopStyleColor(2);
@@ -627,6 +663,45 @@ static void renderGameHUD(GLFWwindow* window, int winW, int winH, float fps, Eme
             if (ImGui::Button("Giro")) av.setAnimationState(AvatarAnimState::Turn);
             ImGui::SameLine();
             if (ImGui::Button("Alerta")) av.setAnimationState(AvatarAnimState::Alert);
+
+            ImGui::Separator();
+            ImGui::TextColored(ImVec4(0.85f, 0.90f, 0.95f, 1.0f), "Seleccionar Integrante ([5]-[9] o [X]):");
+            for (int i = 0; i < static_cast<int>(avatars->size()); ++i)
+            {
+                ImGui::PushID(i);
+                bool isCurrent = (pIdx == i && camera.mode == CameraMode::SEGUIMIENTO);
+                if (isCurrent)
+                {
+                    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.12f, 0.65f, 0.85f, 1.0f));
+                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f, 1.0f));
+                }
+                else
+                {
+                    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.20f, 0.22f, 0.26f, 0.9f));
+                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.85f, 0.85f, 0.85f, 1.0f));
+                }
+
+                char btnText[64];
+                snprintf(btnText, sizeof(btnText), "[%d] %s", i + 5, (*avatars)[i].name.c_str());
+                if (ImGui::Button(btnText))
+                {
+                    switchActiveAvatar(i, *avatars, camera, g_pCrowdSim, g_pNavGraph, g_pBuildingEntity);
+                }
+                ImGui::PopStyleColor(2);
+                if (i < static_cast<int>(avatars->size()) - 1) ImGui::SameLine();
+                ImGui::PopID();
+            }
+
+            if (g_pCrowdSim)
+            {
+                bool showCrowd = g_pCrowdSim->getShowBackgroundCrowd();
+                if (ImGui::Checkbox("Ver Multitud de Fondo (N=35)", &showCrowd))
+                {
+                    g_pCrowdSim->setShowBackgroundCrowd(showCrowd);
+                }
+                ImGui::SameLine();
+                ImGui::TextDisabled("| SpringArm GTA V: %.2fm (Sin Oclusion)", camera.currentFollowDistance);
+            }
         }
         ImGui::End();
         ImGui::PopStyleVar(2);
@@ -858,7 +933,10 @@ int main()
         avatars[0].isManualControlled = true;
         camera.Yaw = -90.0f;
         camera.Pitch = -15.0f;
-        camera.updateFollow(avatars[0].transform.Position, 4.0f, 2.0f);
+        auto initialObsQuery = [&buildingEntity](const Ray& ray, float& tHit, glm::vec3& hitPt) -> bool {
+            return buildingEntity.intersectRay(ray, tHit, hitPt, true);
+        };
+        camera.updateFollow(avatars[0].transform.Position, 3.8f, 2.0f, initialObsQuery, 0.016f);
         activeFloorView = 3;
 
         // Inicializar Simulador de Multitudes de Fuerzas Sociales (Fase 5 - Helbing et al.)
@@ -952,7 +1030,10 @@ int main()
                 int fIdx = camera.followAvatarIndex;
                 if (fIdx >= 0 && fIdx < static_cast<int>(avatars.size()))
                 {
-                    camera.updateFollow(avatars[fIdx].transform.Position, 4.0f, 2.0f);
+                    auto obsQuery = [&buildingEntity](const Ray& ray, float& tHit, glm::vec3& hitPt) -> bool {
+                        return buildingEntity.intersectRay(ray, tHit, hitPt, true);
+                    };
+                    camera.updateFollow(avatars[fIdx].transform.Position, 3.8f, 2.0f, obsQuery, deltaTime);
                 }
             }
             else if (camera.mode == CameraMode::ORBITAL && selectedEntityIndex >= 0 && selectedEntityIndex < static_cast<int>(entities.size()))
@@ -1679,6 +1760,26 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
         setNavMode(window, NavMode::Idle);
         activeFloorView = 4;
         std::cout << "[Navegacion] Vista Exterior General Aerea\n";
+    }
+
+    // Teclas 5, 6, 7, 8, 9: Seleccionar directamente a cada uno de los 5 integrantes del equipo
+    if (key >= GLFW_KEY_5 && key <= GLFW_KEY_9)
+    {
+        int targetIdx = key - GLFW_KEY_5;
+        if (g_pAvatars && targetIdx < static_cast<int>(g_pAvatars->size()))
+        {
+            switchActiveAvatar(targetIdx, *g_pAvatars, camera, g_pCrowdSim, g_pNavGraph, g_pBuildingEntity);
+        }
+    }
+
+    // Tecla X: Conmutar cíclicamente al siguiente integrante del equipo (estilo GTA V Character Switcher)
+    if (key == GLFW_KEY_X)
+    {
+        if (g_pAvatars && !g_pAvatars->empty())
+        {
+            int nextIdx = (camera.followAvatarIndex + 1) % static_cast<int>(g_pAvatars->size());
+            switchActiveAvatar(nextIdx, *g_pAvatars, camera, g_pCrowdSim, g_pNavGraph, g_pBuildingEntity);
+        }
     }
 
     // F1: Alternar Inspector Tecnico del Docente

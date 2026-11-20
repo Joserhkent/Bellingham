@@ -46,7 +46,13 @@ struct CrowdAgent
     // Obtener la matriz de modelo para renderizado
     glm::mat4 getModelMatrix() const
     {
-        Transform t(position, glm::vec3(0.0f), glm::vec3(radius * 2.0f, height, radius * 2.0f));
+        // La cápsula canónica tiene radio 0.22m y altura 1.65m con base en y = 0
+        // Escalamos para conservar dimensiones antropomórficas reales (altura ~1.75m, hombros ~0.50m)
+        float scaleX = (radius > 0.0f) ? (radius / 0.22f) : 1.0f;
+        float scaleY = (height > 0.0f) ? (height / 1.65f) : 1.0f;
+        float scaleZ = scaleX;
+
+        Transform t(position, glm::vec3(0.0f), glm::vec3(scaleX, scaleY, scaleZ));
         // Orientar hacia la velocidad si está en movimiento
         if (glm::length(glm::vec2(velocity.x, velocity.z)) > 0.05f)
         {

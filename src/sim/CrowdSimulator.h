@@ -23,6 +23,9 @@ public:
     void setBackgroundAgentCount(int count);
     int getBackgroundAgentCount() const { return m_BackgroundAgentCount; }
 
+    void setShowBackgroundCrowd(bool show) { m_ShowBackgroundCrowd = show; }
+    bool getShowBackgroundCrowd() const { return m_ShowBackgroundCrowd; }
+
     void startEvacuation();
     void resetSimulation();
     void update(float deltaTime);
@@ -56,6 +59,7 @@ private:
     NavGraph* m_NavGraph{nullptr};
     int m_BackgroundAgentCount{35};
     bool m_IsEvacuating{false};
+    bool m_ShowBackgroundCrowd{false};
     float m_SimulationTime{0.0f};
 
     SFM::Parameters m_SFMParams;

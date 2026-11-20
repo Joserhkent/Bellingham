@@ -45,3 +45,18 @@
   - La interpolación de rotaciones se realiza con `glm::slerp` sobre cuaterniones unitarios `glm::quat`.
   - La interpolación de escalas se realiza con `glm::mix`.
   - Los huesos se indexan en un arreglo estático `uniform mat4 finalBonesMatrices[100]` con un máximo de 4 influencias ponderadas $\sum_{i=0}^3 w_i = 1.0$.
+
+---
+
+## 4. Arquitectura de Cámara en Tercera Persona y Prevención de Oclusión (GTA V / Unreal Engine SpringArm)
+
+- **Referencias de Estudio:** RAGE Engine (Rockstar Advanced Game Engine - Grand Theft Auto V / VI) y `USpringArmComponent` de Unreal Engine 5.
+- **Problema de Oclusión Resuelto:** En entornos arquitectónicos interiores con habitaciones y pasillos estrechos, una cámara fija a $d=4.0\text{ m}$ atraviesa muros hacia habitaciones contiguas o el exterior si el personaje se acerca a una pared.
+- **Solución Implementada en grafiK:**
+  1. **Haz de Sondas Volumétricas:** Se proyectan 5 rayos colineales/paralelos (sonda central en cabeza/pecho del avatar, sonda superior para vigas/techos, sonda inferior para gradas, y dos laterales para marcos de puertas).
+  2. **Detección BVH de Impactos:** Se evalúa la distancia de impacto más cercana $t_{\text{min}}$ contra la geometría del edificio en tiempo $O(\log N)$.
+  3. **Margen de Seguridad de Recorte:** Se aplica $d_{\text{segura}} = \max(0.40\text{ m}, t_{\text{min}} - 0.22\text{ m})$, superando holgadamente el plano cercano `NearPlane = 0.10 m` para que los planos de recorte nunca visualicen el reverso de los muros.
+  4. **Dinámica Asimétrica de Resorte:**
+     - *Compresión Instantánea:* Ante un muro cercano, la cámara se repliega en 0 fotogramas para eliminar el parpadeo de pared.
+     - *Descompresión Exponencial Amortiguada:* Al regresar a un espacio abierto, la distancia se expande suavemente mediante $d(t) = \text{lerp}(d, d_{\text{nominal}}, 1 - e^{-8.0 \cdot \Delta t})$.
+  5. **Selector Dinámico de Integrantes (Character Switcher):** Inspirado en la rueda de personajes de GTA V, permite transferir el foco de cámara y el control manual WASD inmediatamente a cualquiera de los 5 integrantes del equipo ([5]-[9] o [X]), manteniendo su estado de navegación física y replanning de evacuación.

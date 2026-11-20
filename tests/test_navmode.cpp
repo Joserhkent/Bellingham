@@ -336,6 +336,41 @@ int main()
     assert(sys.camera.Yaw != initialYaw);
     std::cout << "  -> Movimiento subsiguiente procesado con delta suave. OK\n";
 
-    std::cout << "\nTODAS LAS 8 PRUEBAS DE NAVMODE PASARON EXITOSAMENTE (8/8 CASOS).\n";
+    // -------------------------------------------------------------------------
+    // TEST 9: Sistema SpringArm con Anti-Oclusión y Detección de Paredes (GTA 5)
+    // -------------------------------------------------------------------------
+    std::cout << "\n--- PRUEBA 9: SpringArm Anti-Oclusión de Cámara (Estilo GTA 5) ---\n";
+    Camera springCam(glm::vec3(0.0f, 6.0f, 5.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, -15.0f);
+    glm::vec3 avatarPos(0.0f, 6.0f, 0.0f);
+
+    // Caso 9.1: Espacio Despejado (Sin obstáculos intermedios)
+    springCam.updateFollow(avatarPos, 3.8f, 2.0f, nullptr, 0.016f);
+    assert(std::abs(springCam.currentFollowDistance - 3.8f) < 1e-3f);
+    std::cout << "  -> Espacio abierto: Distancia de seguimiento nominal (3.80 m). OK\n";
+
+    // Caso 9.2: Pared detectada a 1.50 m detrás del personaje
+    // Mock de obstáculo arquitectónico (muro a 1.50 m)
+    auto mockWallQuery = [](const Ray& r, float& tHit, glm::vec3& hitPt) -> bool {
+        (void)r;
+        tHit = 1.50f;
+        hitPt = r.getPoint(1.50f);
+        return true;
+    };
+
+    springCam.updateFollow(avatarPos, 3.8f, 2.0f, mockWallQuery, 0.016f);
+    // Margen de seguridad = 0.22 m -> Distancia segura = 1.50 - 0.22 = 1.28 m
+    float expectedSafeDist = 1.50f - 0.22f;
+    assert(std::abs(springCam.currentFollowDistance - expectedSafeDist) < 1e-3f);
+    std::cout << "  -> Muro a 1.50 m: Compresion instantanea a distancia segura ("
+              << springCam.currentFollowDistance << " m, margen=0.22 m). Cero penetracion. OK\n";
+
+    // Caso 9.3: Salida a espacio despejado (descompresion amortiguada tipo resorte)
+    springCam.updateFollow(avatarPos, 3.8f, 2.0f, nullptr, 0.016f);
+    assert(springCam.currentFollowDistance > expectedSafeDist); // Comienza a expandirse suavemente
+    assert(springCam.currentFollowDistance < 3.8f);             // No salta instantaneamente
+    std::cout << "  -> Recuperacion amortiguada hacia espacio abierto (dist="
+              << springCam.currentFollowDistance << " m). OK\n";
+
+    std::cout << "\nTODAS LAS 9 PRUEBAS DE NAVMODE Y SPRINGARM PASARON EXITOSAMENTE (9/9 CASOS).\n";
     return 0;
 }

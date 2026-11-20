@@ -184,7 +184,15 @@ void Inspector::render(std::vector<Entity*>& entities,
                     bool isSelected = (followIdx == i);
                     if (ImGui::Selectable(avatarLabels[i].c_str(), isSelected))
                     {
+                        if (followIdx >= 0 && followIdx < static_cast<int>(avatars->size()))
+                        {
+                            (*avatars)[followIdx].isManualControlled = false;
+                            (*avatars)[followIdx].setAnimationState(AvatarAnimState::Idle);
+                        }
                         camera.followAvatarIndex = i;
+                        (*avatars)[i].isManualControlled = true;
+                        (*avatars)[i].pauseNavigation();
+                        camera.currentFollowDistance = 3.5f;
                     }
                     if (isSelected) ImGui::SetItemDefaultFocus();
                 }
@@ -855,6 +863,14 @@ void Inspector::render(std::vector<Entity*>& entities,
             }
 
             ImGui::Text("Total Agentes: %zu (5 Integrantes + %d Fondo)", crowdSim->getTotalAgents(), crowdCount);
+
+            bool showCrowd = crowdSim->getShowBackgroundCrowd();
+            if (ImGui::Checkbox("Ver Multitud de Fondo en Escena", &showCrowd))
+            {
+                crowdSim->setShowBackgroundCrowd(showCrowd);
+            }
+            ImGui::SameLine();
+            ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1.0f), "(Auto en Evacuacion)");
 
             if (!crowdSim->isEvacuationActive())
             {

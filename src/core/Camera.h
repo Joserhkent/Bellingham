@@ -2,6 +2,11 @@
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
+#include <functional>
+#include "Ray.h"
+
+// Función de consulta de colisión / oclusión para el SpringArm (GTA 5 / Unreal Engine)
+using CameraObstacleQuery = std::function<bool(const Ray& ray, float& tHit, glm::vec3& hitPoint)>;
 
 enum class CameraMovement
 {
@@ -58,6 +63,7 @@ public:
     float OrthoSize;
     CameraMode mode{CameraMode::LIBRE};
     int followAvatarIndex{0};
+    float currentFollowDistance{3.8f};
     glm::vec3 orbitPivot{0.0f, 1.0f, 0.0f};
     float orbitDistance{8.0f};
 
@@ -69,7 +75,8 @@ public:
     glm::mat4 getViewMatrix() const;
     glm::mat4 getProjectionMatrix(float aspectRatio) const;
 
-    void updateFollow(const glm::vec3& targetPos, float distance = 4.0f, float height = 2.0f);
+    void updateFollow(const glm::vec3& targetPos, float distance = 3.8f, float height = 2.0f,
+                      const CameraObstacleQuery& obstacleQuery = nullptr, float deltaTime = 0.016f);
     void updateFollow(const glm::vec3& targetPos, float targetYaw, float distance, float height);
     void updateOrbital(const glm::vec3& pivot, float distance);
     void setCenital(const glm::vec3& center = glm::vec3(0.0f), float height = 25.0f, float orthoSize = 16.0f);
