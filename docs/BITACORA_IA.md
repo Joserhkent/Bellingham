@@ -177,3 +177,23 @@
   - `src/main.cpp`.
   - `docs/CHECKLIST.md`.
   - `docs/BITACORA_IA.md`.
+
+### [19/11/2026] - Sistema Físico de Colisiones de Muros, Escaleras 3D con Peldaños y Barandillas, Humanoides Personalizados del Equipo y Eliminación de Cuadro de Selección
+- **Tarea:** Responder y resolver de forma exhaustiva las observaciones del líder Joserh Kent:
+  1. **Aclaración de Rol:** Definición clara de la función del usuario en el sistema: rol dual de *Jugador en Primera Persona (FPS)* (encarnando al líder Joserh Kent para caminar, subir escaleras e inspeccionar el edificio) y *Evaluador del Gemelo Digital* (monitoreo aéreo/cenital del simulacro de evacuación A* del equipo completo).
+  2. **Colisiones Físicas Reales:** Eliminación del traspaso fantasmal de paredes en modo FPS. Implementación del controlador `PlayerCollision` con 212 prismas de colisión AABB extraídos del modelo arquitectónico oficial, deslizamiento continuo contra muros (wall-sliding) y modo Noclip alternable con tecla `V`.
+  3. **Visibilidad de Escaleras 3D:** Sustitución de las rampas lisas monocromáticas por escaleras geométricas reales con 8 peldaños individuales por tramo, huella de granito oscuro, contrahuella, bordes reflectantes de seguridad en amarillo de alta visibilidad (`Mat_Escaleras_Borde`) y pasamanos tubulares de acero inoxidable (`Mat_Barandilla`).
+  4. **Eliminación del Cuadro Amarillo sobre Personajes:** Se desactivaron por defecto las cajas envolventes wireframe (`showAABB = false`) y la selección de entidades (`selectedEntityIndex = -1`), eliminando cualquier cuadro o tinte obstructivo sobre los avatares. Reubicación del Cubo de Calibración a un pedestal exterior de pruebas.
+  5. **Modelos Humanoides Personalizados para los 5 Integrantes:** Generación de 5 mallas poligonales OBJ anatómicas individualizadas para cada integrante del equipo (Joserh Kent, Jean Pierre, Joaquin Charcape, Alex Velasquez y Arnold Vasquez) con vestimenta, colores distintivos, rostro con ojos, pupilas, cejas, nariz, boca, orejas y peinado modelado.
+  6. **Mobiliario y Accesorios Arquitectónicos:** Incorporación de escritorios de clase, pizarras, estaciones de computo con monitores, servidores de Data Center, extintores y carteles de salida de emergencia.
+  7. **Evidencia de Ejecución de Blender:** Confirmación de la ejecución automática de Blender 5.2.1 LTS (`/usr/local/bin/blender`) en modo headless para regenerar `pabellon_informatica_p3.obj`, `.mtl` y `.blend`.
+- **Qué se modificó:**
+  - `tools/blender/build_environment.py`: escaleras con 8 peldaños 3D, bordes amarillos, barandillas, accesorios de oficina y exportación de 212 colisionadores a `wall_colliders.json`.
+  - `tools/blender/build_humanoid.py`: generador anatómico de avatares individualizados para los 5 integrantes.
+  - `assets/data/wall_colliders.json`: 212 colisionadores AABB de muros y columnas.
+  - `assets/models/humanoid_*.obj` y `.mtl`: 6 modelos 3D para cada integrante.
+  - `assets/models/pabellon_informatica_p3.obj`, `.mtl` y `.blend`: regenerados con escaleras escalonadas y mobiliario.
+  - `src/core/PlayerCollision.h`: nuevo controlador físico con deslizamiento de muros y raycast vertical para escaleras.
+  - `src/nav/Avatar.h` y `src/nav/Avatar.cpp`: cargador dinámico de mallas según el integrante del equipo.
+  - `src/main.cpp`: integración de `PlayerCollision`, atajo de teclado `V` (Noclip) y `F2` (AABB), `showAABB = false`, `selectedEntityIndex = -1`.
+  - Regeneración de suite de capturas en `screenshots/` y ejecución en vivo de `./build/grafiK`.

@@ -88,6 +88,17 @@ class OBJBuilder:
         self.uvs = []
         self.faces = [] # list of (material, list of (v_idx, vt_idx, vn_idx))
         self.current_material = "Mat_Edificio_Concreto"
+        self.wall_colliders = []
+
+    def record_collider(self, min_x, min_y, min_z, max_x, max_y, max_z):
+        self.wall_colliders.append({
+            "min": [round(min(float(min_x), float(max_x)), 3),
+                    round(min(float(min_y), float(max_y)), 3),
+                    round(min(float(min_z), float(max_z)), 3)],
+            "max": [round(max(float(min_x), float(max_x)), 3),
+                    round(max(float(min_y), float(max_y)), 3),
+                    round(max(float(min_z), float(max_z)), 3)]
+        })
 
     def add_vertex(self, x, y, z):
         self.vertices.append((x, y, z))
@@ -111,9 +122,12 @@ class OBJBuilder:
         self.faces.append((self.current_material, f1))
         self.faces.append((self.current_material, f2))
 
-    def add_box(self, center, size, uv_scale=1.0):
+    def add_box(self, center, size, uv_scale=1.0, is_collider=False):
         cx, cy, cz = center
         sx, sy, sz = size[0]*0.5, size[1]*0.5, size[2]*0.5
+
+        if is_collider:
+            self.record_collider(cx - sx, cy - sy, cz - sz, cx + sx, cy + sy, cz + sz)
 
         p0 = self.add_vertex(cx - sx, cy - sy, cz - sz)
         p1 = self.add_vertex(cx + sx, cy - sy, cz - sz)
@@ -137,7 +151,7 @@ class OBJBuilder:
         # Izquierda (-X)
         self.add_quad(p0, p4, p7, p3, (-1.0, 0.0, 0.0), (size[2]*uv_scale, size[1]*uv_scale))
 
-    def add_oriented_box(self, center, len_u, height, thickness, ux, uz, px, pz):
+    def add_oriented_box(self, center, len_u, height, thickness, ux, uz, px, pz, is_collider=False):
         cx, cy, cz = center
         hu = len_u * 0.5
         hp = thickness * 0.5
@@ -148,15 +162,25 @@ class OBJBuilder:
         c2 = (cx + ux*hu + px*hp, cy - hh, cz + uz*hu + pz*hp)
         c3 = (cx - ux*hu + px*hp, cy - hh, cz - uz*hu + pz*hp)
 
+        c4 = (c0[0], c0[1] + height, c0[2])
+        c5 = (c1[0], c1[1] + height, c1[2])
+        c6 = (c2[0], c2[1] + height, c2[2])
+        c7 = (c3[0], c3[1] + height, c3[2])
+
+        if is_collider:
+            all_pts = [c0, c1, c2, c3, c4, c5, c6, c7]
+            self.record_collider(min(p[0] for p in all_pts), min(p[1] for p in all_pts), min(p[2] for p in all_pts),
+                                 max(p[0] for p in all_pts), max(p[1] for p in all_pts), max(p[2] for p in all_pts))
+
         v0 = self.add_vertex(*c0)
         v1 = self.add_vertex(*c1)
         v2 = self.add_vertex(*c2)
         v3 = self.add_vertex(*c3)
 
-        v4 = self.add_vertex(c0[0], c0[1] + height, c0[2])
-        v5 = self.add_vertex(c1[0], c1[1] + height, c1[2])
-        v6 = self.add_vertex(c2[0], c2[1] + height, c2[2])
-        v7 = self.add_vertex(c3[0], c3[1] + height, c3[2])
+        v4 = self.add_vertex(*c4)
+        v5 = self.add_vertex(*c5)
+        v6 = self.add_vertex(*c6)
+        v7 = self.add_vertex(*c7)
 
         self.add_quad(v3, v2, v6, v7, (px, 0.0, pz))
         self.add_quad(v1, v0, v4, v5, (-px, 0.0, -pz))
@@ -165,7 +189,7 @@ class OBJBuilder:
         self.add_quad(v2, v1, v5, v6, (ux, 0.0, uz))
         self.add_quad(v0, v3, v7, v4, (-ux, 0.0, -uz))
 
-    def add_wall_with_door(self, p_start, p_end, base_y, height, thickness, door_center_t, door_width, door_height):
+    def add_wall_with_door(self, p_start, p_end, base_y, height, thickness, door_center_t, door_width, door_height, is_collider=True):
         dx = p_end[0] - p_start[0]
         dz = p_end[1] - p_start[1]
         length = math.hypot(dx, dz)
@@ -182,25 +206,26 @@ class OBJBuilder:
             len1 = t_door_left
             c1_x = p_start[0] + ux * (len1 * 0.5)
             c1_z = p_start[1] + uz * (len1 * 0.5)
-            self.add_oriented_box((c1_x, base_y + height * 0.5, c1_z), len1, height, thickness, ux, uz, px, pz)
+            self.add_oriented_box((c1_x, base_y + height * 0.5, c1_z), len1, height, thickness, ux, uz, px, pz, is_collider=is_collider)
 
-        # Tramo 2: Dintel sobre la puerta
+        # Tramo 2: Dintel sobre la puerta (la puerta misma es espacio libre)
         dintel_height = height - door_height
         if dintel_height > 0.05:
             c_lintel_x = p_start[0] + ux * (door_center_t * length)
             c_lintel_z = p_start[1] + uz * (door_center_t * length)
             c_lintel_y = base_y + door_height + dintel_height * 0.5
-            self.add_oriented_box((c_lintel_x, c_lintel_y, c_lintel_z), door_width, dintel_height, thickness, ux, uz, px, pz)
+            self.add_oriented_box((c_lintel_x, c_lintel_y, c_lintel_z), door_width, dintel_height, thickness, ux, uz, px, pz, is_collider=False)
 
         # Tramo 3: Muro a la derecha de la puerta
         if (length - t_door_right) > 0.05:
             len3 = length - t_door_right
             c3_x = p_start[0] + ux * (t_door_right + len3 * 0.5)
             c3_z = p_start[1] + uz * (t_door_right + len3 * 0.5)
-            self.add_oriented_box((c3_x, base_y + height * 0.5, c3_z), len3, height, thickness, ux, uz, px, pz)
+            self.add_oriented_box((c3_x, base_y + height * 0.5, c3_z), len3, height, thickness, ux, uz, px, pz, is_collider=is_collider)
 
-    def add_stair_flight(self, start_pos, end_pos, width, thickness=0.25):
-        """Construye un tramo de escalera inclinada y continua."""
+    def add_stair_flight(self, start_pos, end_pos, width, num_steps=8):
+        """Construye un tramo de escalera con 8 peldaños 3D reales, huella, contrahuella,
+        franja amarilla de seguridad y barandilla metálica."""
         sx, sy, sz = start_pos
         ex, ey, ez = end_pos
         dx, dy, dz = ex - sx, ey - sy, ez - sz
@@ -210,22 +235,52 @@ class OBJBuilder:
         px, pz = -uz, ux
         hw = width * 0.5
 
-        # 4 esquinas de la rampa
-        p0 = self.add_vertex(sx - px*hw, sy, sz - pz*hw)
-        p1 = self.add_vertex(sx + px*hw, sy, sz + pz*hw)
-        p2 = self.add_vertex(ex + px*hw, ey, ez + pz*hw)
-        p3 = self.add_vertex(ex - px*hw, ey, ez - pz*hw)
+        step_run = horiz_len / num_steps
+        step_rise = dy / num_steps
 
-        # Normal hacia arriba
-        normal = (0.0, 1.0, 0.0)
-        self.add_quad(p0, p1, p2, p3, normal, (width, horiz_len))
+        # 1. Peldaños 3D individuales
+        for i in range(num_steps):
+            frac_start = i / num_steps
+            frac_end = (i + 1) / num_steps
+            frac_mid = (i + 0.5) / num_steps
 
-        # Base inferior de la rampa
-        b0 = self.add_vertex(sx - px*hw, sy - thickness, sz - pz*hw)
-        b1 = self.add_vertex(sx + px*hw, sy - thickness, sz + pz*hw)
-        b2 = self.add_vertex(ex + px*hw, ey - thickness, ez + pz*hw)
-        b3 = self.add_vertex(ex - px*hw, ey - thickness, ez - pz*hw)
-        self.add_quad(b3, b2, b1, b0, (0.0, -1.0, 0.0), (width, horiz_len))
+            bx = sx + ux * (frac_mid * horiz_len)
+            bz = sz + uz * (frac_mid * horiz_len)
+            step_y_top = sy + (i + 1) * step_rise if dy > 0 else sy + i * step_rise
+            step_height = max(0.18, abs(step_rise))
+
+            # Peldaño de piedra oscura
+            self.current_material = "Mat_Escaleras_Peldanos"
+            self.add_oriented_box((bx, step_y_top - step_height * 0.5, bz), step_run, step_height, width, ux, uz, px, pz)
+
+            # Franja amarilla de seguridad en la arista de cada peldaño
+            self.current_material = "Mat_Escaleras_Borde"
+            edge_x = sx + ux * (frac_end * horiz_len if dy < 0 else frac_start * horiz_len)
+            edge_z = sz + uz * (frac_end * horiz_len if dy < 0 else frac_start * horiz_len)
+            self.add_oriented_box((edge_x, step_y_top, edge_z), 0.05, 0.025, width, ux, uz, px, pz)
+
+        # 2. Rampa portante inferior debajo de los peldaños
+        self.current_material = "Mat_Escaleras"
+        p0 = self.add_vertex(sx - px*hw, sy - 0.20, sz - pz*hw)
+        p1 = self.add_vertex(sx + px*hw, sy - 0.20, sz + pz*hw)
+        p2 = self.add_vertex(ex + px*hw, ey - 0.20, ez + pz*hw)
+        p3 = self.add_vertex(ex - px*hw, ey - 0.20, ez - pz*hw)
+        self.add_quad(p3, p2, p1, p0, (0.0, -1.0, 0.0), (width, horiz_len))
+
+        # 3. Barandilla metálica de acero inoxidable
+        self.current_material = "Mat_Barandilla"
+        rail_offset = hw - 0.06
+        for frac in [0.0, 0.5, 1.0]:
+            post_x = sx + ux * (frac * horiz_len) + px * rail_offset
+            post_z = sz + uz * (frac * horiz_len) + pz * rail_offset
+            post_y = sy + frac * dy
+            self.add_box((post_x, post_y + 0.45, post_z), (0.05, 0.90, 0.05))
+
+        # Pasamanos superior continuo
+        c_rx = sx + ux * (horiz_len * 0.5) + px * rail_offset
+        c_ry = sy + dy * 0.5 + 0.90
+        c_rz = sz + uz * (horiz_len * 0.5) + pz * rail_offset
+        self.add_oriented_box((c_rx, c_ry, c_rz), horiz_len, 0.06, 0.06, ux, uz, px, pz)
 
     def export_obj(self, filename, mtl_filename):
         os.makedirs(os.path.dirname(filename), exist_ok=True)
@@ -256,6 +311,16 @@ class OBJBuilder:
                     f.write(f" {v_idx}/{vt_idx}/{vn_idx}")
                 f.write("\n")
 
+        json_colliders_path = "assets/data/wall_colliders.json"
+        os.makedirs(os.path.dirname(json_colliders_path), exist_ok=True)
+        with open(json_colliders_path, 'w', encoding='utf-8') as jf:
+            jf.write('{\n  "colliders": [\n')
+            for i, c in enumerate(self.wall_colliders):
+                comma = "," if i + 1 < len(self.wall_colliders) else ""
+                jf.write(f'    {{"min": {c["min"]}, "max": {c["max"]}}}{comma}\n')
+            jf.write('  ]\n}\n')
+        print(f"[Generador] Colisionadores exportados ({len(self.wall_colliders)} cajas AABB): {json_colliders_path}")
+
 def generate_mtl(mtl_path):
     with open(mtl_path, 'w', encoding='utf-8') as f:
         f.write("# Materiales para Pabellon de Informatica UNT (Fase 3b)\n\n")
@@ -269,7 +334,16 @@ def generate_mtl(mtl_path):
             ("Mat_Techo_Cubierta", (0.65, 0.68, 0.72), (0.78, 0.80, 0.84), (0.20, 0.20, 0.20)),
             ("Mat_Parapeto", (0.65, 0.68, 0.72), (0.75, 0.78, 0.82), (0.20, 0.20, 0.20)),
             ("Mat_Columnas_Estructurales", (0.45, 0.48, 0.52), (0.65, 0.68, 0.72), (0.20, 0.20, 0.20)),
-            ("Mat_Escaleras", (0.55, 0.58, 0.62), (0.70, 0.73, 0.77), (0.20, 0.20, 0.20)),
+            ("Mat_Escaleras", (0.20, 0.22, 0.25), (0.25, 0.28, 0.32), (0.35, 0.35, 0.35)),
+            ("Mat_Escaleras_Peldanos", (0.15, 0.16, 0.18), (0.22, 0.24, 0.28), (0.45, 0.45, 0.45)),
+            ("Mat_Escaleras_Borde", (0.40, 0.35, 0.05), (0.95, 0.82, 0.10), (0.30, 0.30, 0.30)),
+            ("Mat_Barandilla", (0.30, 0.30, 0.32), (0.85, 0.88, 0.92), (0.90, 0.90, 0.95)),
+            ("Mat_Cartel_Salida", (0.15, 0.60, 0.20), (0.15, 0.95, 0.35), (0.50, 0.50, 0.50)),
+            ("Mat_Pizarra", (0.20, 0.20, 0.20), (0.95, 0.95, 0.95), (0.60, 0.60, 0.60)),
+            ("Mat_Mueble_Escritorio", (0.25, 0.20, 0.15), (0.65, 0.52, 0.40), (0.20, 0.20, 0.20)),
+            ("Mat_Monitor_Pantalla", (0.05, 0.05, 0.08), (0.12, 0.12, 0.18), (0.80, 0.80, 0.80)),
+            ("Mat_Extintor_Rojo", (0.35, 0.05, 0.05), (0.88, 0.12, 0.12), (0.60, 0.60, 0.60)),
+            ("Mat_Rack_Servidor", (0.10, 0.10, 0.12), (0.20, 0.22, 0.25), (0.50, 0.50, 0.50)),
             ("Mat_Zona_Segura", (0.10, 0.65, 0.20), (0.20, 0.85, 0.35), (0.40, 0.40, 0.40))
         ]
 
@@ -288,8 +362,8 @@ def build_floor_walls(builder, y_base, clear_h, floor_num, e_perim, e_tab, largo
     # Fachadas Perimetrales con ventanas continuas
     # Fachada Norte (-Z)
     builder.current_material = "Mat_Edificio_Concreto"
-    builder.add_box((0.0, y_base + 0.50, -half_w + e_perim*0.5), (largo, 1.00, e_perim))
-    builder.add_box((0.0, y_base + clear_h - 0.20, -half_w + e_perim*0.5), (largo, 0.40, e_perim)) # Dintel
+    builder.add_box((0.0, y_base + 0.50, -half_w + e_perim*0.5), (largo, 1.00, e_perim), is_collider=True)
+    builder.add_box((0.0, y_base + clear_h - 0.20, -half_w + e_perim*0.5), (largo, 0.40, e_perim), is_collider=False) # Dintel
 
     # Fachada Sur (+Z)
     if floor_num == 1:
@@ -297,48 +371,94 @@ def build_floor_walls(builder, y_base, clear_h, floor_num, e_perim, e_tab, largo
         w_side_s = (largo - 6.0) * 0.5
         x_side_so = -3.0 - w_side_s * 0.5
         x_side_se =  3.0 + w_side_s * 0.5
-        builder.add_box((x_side_so, y_base + 0.50, half_w - e_perim*0.5), (w_side_s, 1.00, e_perim))
-        builder.add_box((x_side_so, y_base + clear_h - 0.20, half_w - e_perim*0.5), (w_side_s, 0.40, e_perim))
-        builder.add_box((x_side_se, y_base + 0.50, half_w - e_perim*0.5), (w_side_s, 1.00, e_perim))
-        builder.add_box((x_side_se, y_base + clear_h - 0.20, half_w - e_perim*0.5), (w_side_s, 0.40, e_perim))
+        builder.add_box((x_side_so, y_base + 0.50, half_w - e_perim*0.5), (w_side_s, 1.00, e_perim), is_collider=True)
+        builder.add_box((x_side_so, y_base + clear_h - 0.20, half_w - e_perim*0.5), (w_side_s, 0.40, e_perim), is_collider=False)
+        builder.add_box((x_side_se, y_base + 0.50, half_w - e_perim*0.5), (w_side_s, 1.00, e_perim), is_collider=True)
+        builder.add_box((x_side_se, y_base + clear_h - 0.20, half_w - e_perim*0.5), (w_side_s, 0.40, e_perim), is_collider=False)
         # Dintel sobre portal de ingreso
-        builder.add_box((0.0, y_base + clear_h - 0.20, half_w - e_perim*0.5), (6.0, 0.40, e_perim))
+        builder.add_box((0.0, y_base + clear_h - 0.20, half_w - e_perim*0.5), (6.0, 0.40, e_perim), is_collider=False)
     else:
-        builder.add_box((0.0, y_base + 0.50,  half_w - e_perim*0.5), (largo, 1.00, e_perim))
-        builder.add_box((0.0, y_base + clear_h - 0.20,  half_w - e_perim*0.5), (largo, 0.40, e_perim))
+        builder.add_box((0.0, y_base + 0.50,  half_w - e_perim*0.5), (largo, 1.00, e_perim), is_collider=True)
+        builder.add_box((0.0, y_base + clear_h - 0.20,  half_w - e_perim*0.5), (largo, 0.40, e_perim), is_collider=False)
 
     # Muros Longitudinales del Pasillo Central
     # Aulas Norte (3 ambientes)
-    builder.add_wall_with_door((-29.0, z_pas_norte), (-11.0, z_pas_norte), y_base, clear_h, e_tab, 0.79, 1.10, 2.20)
-    builder.add_wall_with_door((-11.0, z_pas_norte), ( 11.0, z_pas_norte), y_base, clear_h, e_tab, 0.50, 1.20, 2.20)
-    builder.add_wall_with_door(( 11.0, z_pas_norte), ( 29.0, z_pas_norte), y_base, clear_h, e_tab, 0.26, 1.10, 2.20)
+    builder.add_wall_with_door((-29.0, z_pas_norte), (-11.0, z_pas_norte), y_base, clear_h, e_tab, 0.79, 1.10, 2.20, is_collider=True)
+    builder.add_wall_with_door((-11.0, z_pas_norte), ( 11.0, z_pas_norte), y_base, clear_h, e_tab, 0.50, 1.20, 2.20, is_collider=True)
+    builder.add_wall_with_door(( 11.0, z_pas_norte), ( 29.0, z_pas_norte), y_base, clear_h, e_tab, 0.26, 1.10, 2.20, is_collider=True)
 
     # Aulas Sur (3 ambientes)
     if floor_num == 1:
-        builder.add_wall_with_door((-29.0, z_pas_sur), (-14.0, z_pas_sur), y_base, clear_h, e_tab, 0.73, 1.00, 2.20)
+        builder.add_wall_with_door((-29.0, z_pas_sur), (-14.0, z_pas_sur), y_base, clear_h, e_tab, 0.73, 1.00, 2.20, is_collider=True)
         # Gran vano abierto al Hall de Ingreso
-        builder.add_wall_with_door((-14.0, z_pas_sur), (  8.0, z_pas_sur), y_base, clear_h, e_tab, 0.50, 4.00, 2.50)
-        builder.add_wall_with_door((  8.0, z_pas_sur), ( 29.0, z_pas_sur), y_base, clear_h, e_tab, 0.31, 1.20, 2.20)
+        builder.add_wall_with_door((-14.0, z_pas_sur), (  8.0, z_pas_sur), y_base, clear_h, e_tab, 0.50, 4.00, 2.50, is_collider=True)
+        builder.add_wall_with_door((  8.0, z_pas_sur), ( 29.0, z_pas_sur), y_base, clear_h, e_tab, 0.31, 1.20, 2.20, is_collider=True)
     else:
-        builder.add_wall_with_door((-29.0, z_pas_sur), (-14.0, z_pas_sur), y_base, clear_h, e_tab, 0.73, 1.00, 2.20)
-        builder.add_wall_with_door((-14.0, z_pas_sur), (  8.0, z_pas_sur), y_base, clear_h, e_tab, 0.40, 1.10, 2.20)
-        builder.add_wall_with_door((  8.0, z_pas_sur), ( 29.0, z_pas_sur), y_base, clear_h, e_tab, 0.31, 1.20, 2.20)
+        builder.add_wall_with_door((-29.0, z_pas_sur), (-14.0, z_pas_sur), y_base, clear_h, e_tab, 0.73, 1.00, 2.20, is_collider=True)
+        builder.add_wall_with_door((-14.0, z_pas_sur), (  8.0, z_pas_sur), y_base, clear_h, e_tab, 0.40, 1.10, 2.20, is_collider=True)
+        builder.add_wall_with_door((  8.0, z_pas_sur), ( 29.0, z_pas_sur), y_base, clear_h, e_tab, 0.31, 1.20, 2.20, is_collider=True)
 
     # Tabiques divisorios transversales entre aulas
-    builder.add_box((-11.0, y_base + clear_h*0.5, -(half_w + 1.2)*0.5), (e_tab, clear_h, half_w - 1.2))
-    builder.add_box(( 11.0, y_base + clear_h*0.5, -(half_w + 1.2)*0.5), (e_tab, clear_h, half_w - 1.2))
-    builder.add_box((-14.0, y_base + clear_h*0.5,  (half_w + 1.2)*0.5), (e_tab, clear_h, half_w - 1.2))
-    builder.add_box((  8.0, y_base + clear_h*0.5,  (half_w + 1.2)*0.5), (e_tab, clear_h, half_w - 1.2))
+    builder.add_box((-11.0, y_base + clear_h*0.5, -(half_w + 1.2)*0.5), (e_tab, clear_h, half_w - 1.2), is_collider=True)
+    builder.add_box(( 11.0, y_base + clear_h*0.5, -(half_w + 1.2)*0.5), (e_tab, clear_h, half_w - 1.2), is_collider=True)
+    builder.add_box((-14.0, y_base + clear_h*0.5,  (half_w + 1.2)*0.5), (e_tab, clear_h, half_w - 1.2), is_collider=True)
+    builder.add_box((  8.0, y_base + clear_h*0.5,  (half_w + 1.2)*0.5), (e_tab, clear_h, half_w - 1.2), is_collider=True)
 
     # Puertas de acceso a cajas de escaleras en los extremos del pasillo
-    builder.add_wall_with_door((-29.0, -3.0), (-29.0, 3.0), y_base, clear_h, e_tab, 0.50, 1.80, 2.20)
-    builder.add_wall_with_door(( 29.0, -3.0), ( 29.0, 3.0), y_base, clear_h, e_tab, 0.50, 1.80, 2.20)
+    builder.add_wall_with_door((-29.0, -3.0), (-29.0, 3.0), y_base, clear_h, e_tab, 0.50, 1.80, 2.20, is_collider=True)
+    builder.add_wall_with_door(( 29.0, -3.0), ( 29.0, 3.0), y_base, clear_h, e_tab, 0.50, 1.80, 2.20, is_collider=True)
 
     # Columnas estructurales del pasillo (16 columnas)
     builder.current_material = "Mat_Columnas_Estructurales"
     for col_x in [-28.0, -20.0, -12.0, -4.0, 4.0, 12.0, 20.0, 28.0]:
-        builder.add_box((col_x, y_base + clear_h*0.5, -1.3), (0.4, clear_h, 0.6))
-        builder.add_box((col_x, y_base + clear_h*0.5,  1.3), (0.4, clear_h, 0.6))
+        builder.add_box((col_x, y_base + clear_h*0.5, -1.3), (0.4, clear_h, 0.6), is_collider=True)
+        builder.add_box((col_x, y_base + clear_h*0.5,  1.3), (0.4, clear_h, 0.6), is_collider=True)
+
+    # MOBILIARIO Y PROPS REALES
+    # 1. Pizarras blancas en las aulas
+    builder.current_material = "Mat_Pizarra"
+    for px in [-20.0, 0.0, 20.0]:
+        builder.add_box((px, y_base + 1.60, -half_w + 0.30), (3.60, 1.20, 0.04))
+    for px in [-21.5, -3.0, 18.5]:
+        builder.add_box((px, y_base + 1.60, half_w - 0.30), (3.60, 1.20, 0.04))
+
+    # 2. Pupitres / Mesas y Computadoras
+    if floor_num == 2:
+        for room_x in [-20.0, 0.0, 20.0]:
+            for row_z in [-3.8, -6.0, -8.2]:
+                for desk_dx in [-2.5, 0.0, 2.5]:
+                    builder.current_material = "Mat_Mueble_Escritorio"
+                    builder.add_box((room_x + desk_dx, y_base + 0.38, row_z), (1.20, 0.74, 0.55), is_collider=True)
+        for room_x in [-21.5, 18.5]:
+            for row_z in [3.8, 6.0, 8.2]:
+                for desk_dx in [-2.5, 0.0, 2.5]:
+                    builder.current_material = "Mat_Mueble_Escritorio"
+                    builder.add_box((room_x + desk_dx, y_base + 0.38, row_z), (1.20, 0.74, 0.55), is_collider=True)
+    elif floor_num in [1, 3]:
+        for room_x in [-20.0, 0.0, 20.0]:
+            for row_z in [-4.2, -7.2]:
+                for desk_dx in [-2.4, 0.0, 2.4]:
+                    builder.current_material = "Mat_Mueble_Escritorio"
+                    builder.add_box((room_x + desk_dx, y_base + 0.38, row_z), (1.40, 0.74, 0.65), is_collider=True)
+                    builder.current_material = "Mat_Monitor_Pantalla"
+                    builder.add_box((room_x + desk_dx, y_base + 0.95, row_z - 0.15), (0.50, 0.35, 0.06))
+
+    # 3. Racks de Servidores en el Data Center (Piso 3 sur)
+    if floor_num == 3:
+        builder.current_material = "Mat_Rack_Servidor"
+        for rack_x in [-3.0, -1.2, 0.6, 2.4]:
+            builder.add_box((rack_x, y_base + 1.10, 5.5), (0.80, 2.20, 0.90), is_collider=True)
+
+    # 4. Extintores de Incendios en los pasillos
+    builder.current_material = "Mat_Extintor_Rojo"
+    builder.add_box((-28.5, y_base + 1.30, z_pas_norte - 0.10), (0.22, 0.55, 0.18))
+    builder.add_box(( 28.5, y_base + 1.30, z_pas_norte - 0.10), (0.22, 0.55, 0.18))
+    builder.add_box((  0.0, y_base + 1.30, z_pas_sur + 0.10),   (0.22, 0.55, 0.18))
+
+    # 5. Carteles luminosos de salida de emergencia verdes
+    builder.current_material = "Mat_Cartel_Salida"
+    builder.add_box((-29.0, y_base + 2.40, 0.0), (0.06, 0.28, 0.90))
+    builder.add_box(( 29.0, y_base + 2.40, 0.0), (0.06, 0.28, 0.90))
 
 
 def build_full_pavilion(data, obj_path):
@@ -386,16 +506,16 @@ def build_full_pavilion(data, obj_path):
 
     builder.current_material = "Mat_Edificio_Concreto"
     # Muros laterales Norte de las cajas de escaleras
-    builder.add_box((x_caja_o, h_caja*0.5, -half_w + e_perim*0.5), (w_caja_x, h_caja, e_perim))
-    builder.add_box((x_caja_e, h_caja*0.5, -half_w + e_perim*0.5), (w_caja_x, h_caja, e_perim))
+    builder.add_box((x_caja_o, h_caja*0.5, -half_w + e_perim*0.5), (w_caja_x, h_caja, e_perim), is_collider=True)
+    builder.add_box((x_caja_e, h_caja*0.5, -half_w + e_perim*0.5), (w_caja_x, h_caja, e_perim), is_collider=True)
 
     # Muros laterales Sur con puertas de salida exterior en Planta Baja hacia explanada
-    builder.add_wall_with_door((-half_l, half_w - e_perim*0.5), (-29.0, half_w - e_perim*0.5), 0.0, h_caja, e_perim, 0.80, 1.80, 2.40)
-    builder.add_wall_with_door(( 29.0, half_w - e_perim*0.5), ( half_l, half_w - e_perim*0.5), 0.0, h_caja, e_perim, 0.20, 1.80, 2.40)
+    builder.add_wall_with_door((-half_l, half_w - e_perim*0.5), (-29.0, half_w - e_perim*0.5), 0.0, h_caja, e_perim, 0.80, 1.80, 2.40, is_collider=True)
+    builder.add_wall_with_door(( 29.0, half_w - e_perim*0.5), ( half_l, half_w - e_perim*0.5), 0.0, h_caja, e_perim, 0.20, 1.80, 2.40, is_collider=True)
 
     # Muros extremos Oeste y Este (cerramientos perimetrales)
-    builder.add_box((-half_l + e_perim*0.5, h_caja*0.5, 0.0), (e_perim, h_caja, ancho))
-    builder.add_box(( half_l - e_perim*0.5, h_caja*0.5, 0.0), (e_perim, h_caja, ancho))
+    builder.add_box((-half_l + e_perim*0.5, h_caja*0.5, 0.0), (e_perim, h_caja, ancho), is_collider=True)
+    builder.add_box(( half_l - e_perim*0.5, h_caja*0.5, 0.0), (e_perim, h_caja, ancho), is_collider=True)
 
     # 6. LOSA DE TECHO / CUBIERTA Y PARAPETO DE AZOTEA (y in [8.80, 10.00] m)
     builder.current_material = "Mat_Techo_Cubierta"
@@ -403,10 +523,10 @@ def build_full_pavilion(data, obj_path):
 
     # Parapeto perimetral de seguridad en azotea (altura 1.0 m)
     builder.current_material = "Mat_Parapeto"
-    builder.add_box((0.0, 9.50, -half_w + e_perim*0.5), (largo, 1.00, e_perim))
-    builder.add_box((0.0, 9.50,  half_w - e_perim*0.5), (largo, 1.00, e_perim))
-    builder.add_box((-half_l + e_perim*0.5, 9.50, 0.0), (e_perim, 1.00, ancho))
-    builder.add_box(( half_l - e_perim*0.5, 9.50, 0.0), (e_perim, 1.00, ancho))
+    builder.add_box((0.0, 9.50, -half_w + e_perim*0.5), (largo, 1.00, e_perim), is_collider=True)
+    builder.add_box((0.0, 9.50,  half_w - e_perim*0.5), (largo, 1.00, e_perim), is_collider=True)
+    builder.add_box((-half_l + e_perim*0.5, 9.50, 0.0), (e_perim, 1.00, ancho), is_collider=True)
+    builder.add_box(( half_l - e_perim*0.5, 9.50, 0.0), (e_perim, 1.00, ancho), is_collider=True)
 
     # 7. ESCALERAS CONTINUAS DE 3 PISOS (Piso 3 a Planta Baja: y = 6.00 m a 0.00 m)
     builder.current_material = "Mat_Escaleras"

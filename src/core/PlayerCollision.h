@@ -1,0 +1,157 @@
+#pragma once
+
+#include <vector>
+#include <string>
+#include <fstream>
+#include <cmath>
+#include <algorithm>
+#include <iostream>
+#include <glm/glm.hpp>
+#include "Entity.h"
+#include "Ray.h"
+
+/**
+ * @brief Estructura AABB para colisionador físico de muros, tabiques y columnas.
+ */
+struct ColliderAABB
+{
+    glm::vec3 minPoint;
+    glm::vec3 maxPoint;
+
+    bool intersects(const glm::vec3& boxMin, const glm::vec3& boxMax) const
+    {
+        return (minPoint.x <= boxMax.x && maxPoint.x >= boxMin.x) &&
+               (minPoint.y <= boxMax.y && maxPoint.y >= boxMin.y) &&
+               (minPoint.z <= boxMax.z && maxPoint.z >= boxMin.z);
+    }
+};
+
+/**
+ * @brief Controlador físico de colisiones y locomoción del jugador en Primera Persona (FPS).
+ *
+ * Implementa:
+ * 1. Carga de los 212 prismas AABB de muros extraídos del modelo arquitectónico oficial.
+ * 2. Deslizamiento continuo contra muros (wall-sliding) desacoplando ejes horizontales X y Z.
+ * 3. Detección y ascenso/descenso automático de escaleras 3D mediante raycast vertical al suelo.
+ * 4. Modo Noclip alternable para vuelo libre de inspección técnica.
+ */
+class PlayerCollision
+{
+public:
+    std::vector<ColliderAABB> wallColliders;
+    bool noclip{false};
+    float playerRadius{0.28f}; // Radio cilíndrico del jugador (ancho de hombros ~56 cm)
+    float playerHeight{1.75f}; // Altura anatómica completa
+    float eyeHeight{1.65f};    // Nivel visual de ojos para cámara FPS
+
+    bool loadColliders(const std::string& path)
+    {
+        std::ifstream file(path);
+        if (!file.is_open())
+        {
+            std::string fallback = "../" + path;
+            file.open(fallback);
+            if (!file.is_open())
+            {
+                std::cerr << "[PlayerCollision] No se pudo abrir: " << path << std::endl;
+                return false;
+            }
+        }
+
+        wallColliders.clear();
+        std::string line;
+        while (std::getline(file, line))
+        {
+            size_t minPos = line.find("\"min\": [");
+            size_t maxPos = line.find("\"max\": [");
+            if (minPos != std::string::npos && maxPos != std::string::npos)
+            {
+                float x1, y1, z1, x2, y2, z2;
+                if (std::sscanf(line.c_str() + minPos + 8, "%f, %f, %f", &x1, &y1, &z1) == 3 &&
+                    std::sscanf(line.c_str() + maxPos + 8, "%f, %f, %f", &x2, &y2, &z2) == 3)
+                {
+                    wallColliders.push_back({
+                        glm::vec3(std::min(x1, x2), std::min(y1, y2), std::min(z1, z2)),
+                        glm::vec3(std::max(x1, x2), std::max(y1, y2), std::max(z1, z2))
+                    });
+                }
+            }
+        }
+        std::cout << "[PlayerCollision] Cargados exitosamente " << wallColliders.size()
+                  << " colisionadores fisicos de muros y obstaculos." << std::endl;
+        return !wallColliders.empty();
+    }
+
+    bool checkCollision(const glm::vec3& footPos) const
+    {
+        // Se evalúa desde y+0.20m hasta la cabeza para no bloquearse con zócalos o peldaños
+        glm::vec3 boxMin = footPos + glm::vec3(-playerRadius, 0.20f, -playerRadius);
+        glm::vec3 boxMax = footPos + glm::vec3(playerRadius, playerHeight - 0.10f, playerRadius);
+
+        for (const auto& col : wallColliders)
+        {
+            if (col.intersects(boxMin, boxMax))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    glm::vec3 resolveMovement(const glm::vec3& currentEyePos, const glm::vec3& deltaMove,
+                              const Entity* buildingEntity = nullptr, float deltaTime = 0.016f)
+    {
+        if (noclip)
+        {
+            return currentEyePos + deltaMove;
+        }
+
+        glm::vec3 footPos = currentEyePos - glm::vec3(0.0f, eyeHeight, 0.0f);
+
+        // 1. Deslizamiento horizontal independiente en X (Wall-Sliding)
+        if (std::abs(deltaMove.x) > 1e-5f)
+        {
+            glm::vec3 testX = footPos + glm::vec3(deltaMove.x, 0.0f, 0.0f);
+            if (!checkCollision(testX))
+            {
+                footPos.x = testX.x;
+            }
+        }
+
+        // 2. Deslizamiento horizontal independiente en Z (Wall-Sliding)
+        if (std::abs(deltaMove.z) > 1e-5f)
+        {
+            glm::vec3 testZ = footPos + glm::vec3(0.0f, 0.0f, deltaMove.z);
+            if (!checkCollision(testZ))
+            {
+                footPos.z = testZ.z;
+            }
+        }
+
+        // 3. Ascenso y descenso de escaleras y losas de piso mediante Ray Casting vertical
+        if (buildingEntity)
+        {
+            Ray downRay(footPos + glm::vec3(0.0f, 0.80f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f));
+            float tHit = 0.0f;
+            glm::vec3 hitPoint(0.0f);
+            if (buildingEntity->intersectRay(downRay, tHit, hitPoint, true) && tHit < 3.0f)
+            {
+                float floorY = hitPoint.y;
+                float diff = floorY - footPos.y;
+                // Si la diferencia está dentro de la altura de peldaño o descanso (~0.50m)
+                if (diff > -1.2f && diff < 0.50f)
+                {
+                    footPos.y = glm::mix(footPos.y, floorY, std::min(1.0f, deltaTime * 20.0f));
+                }
+            }
+        }
+
+        // Límite inferior absoluto en Planta Baja (y = 0.0 m)
+        if (footPos.y < 0.0f)
+        {
+            footPos.y = 0.0f;
+        }
+
+        return footPos + glm::vec3(0.0f, eyeHeight, 0.0f);
+    }
+};

@@ -25,6 +25,7 @@
 #include "ui/Inspector.h"
 #include "ui/Gizmo.h"
 #include "core/Frustum.h"
+#include "core/PlayerCollision.h"
 
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include <stb/stb_image_write.h>
@@ -98,12 +99,16 @@ bool firstMouse = true;
 bool cursorCaptured = false;
 
 // Estado de selección y Ray Casting
-int selectedEntityIndex = 0;
+int selectedEntityIndex = -1; // -1: Sin seleccion por defecto (elimina resaltados amarillos indeseados)
 Ray lastRay;
 bool lastRayHit = false;
 float lastHitDistance = 0.0f;
 glm::vec3 lastHitPoint(0.0f);
-bool showAABB = true;
+bool showAABB = false;        // F2: Cajas AABB ocultas por defecto para estetica limpia
+
+// Controlador de colisiones físicas de jugador y locomoción arquitectónica
+static PlayerCollision g_PlayerCollision;
+static Entity* g_pBuildingEntity = nullptr;
 
 // Control de animación
 bool autoRotate = false;
@@ -477,6 +482,20 @@ static void renderGameHUD(GLFWwindow* window, int winW, int winH, float fps, Eme
         }
 
         ImGui::SameLine();
+        ImGui::PushStyleColor(ImGuiCol_Button, !g_PlayerCollision.noclip ? ImVec4(0.18f, 0.55f, 0.28f, 0.9f) : ImVec4(0.65f, 0.25f, 0.20f, 0.9f));
+        if (ImGui::Button(!g_PlayerCollision.noclip ? "[V] Muros: COLISION ON" : "[V] Muros: NOCLIP"))
+        {
+            g_PlayerCollision.noclip = !g_PlayerCollision.noclip;
+        }
+        ImGui::PopStyleColor();
+
+        ImGui::SameLine();
+        if (ImGui::Button(showAABB ? "[F2] Cajas AABB: ON" : "[F2] Cajas AABB: OFF"))
+        {
+            showAABB = !showAABB;
+        }
+
+        ImGui::SameLine();
         ImGui::PushStyleColor(ImGuiCol_Button, showInspector ? ImVec4(0.2f, 0.5f, 0.8f, 0.9f) : ImVec4(0.2f, 0.2f, 0.25f, 0.9f));
         if (ImGui::Button("[F1] Inspector Docente"))
         {
@@ -505,7 +524,7 @@ static void renderGameHUD(GLFWwindow* window, int winW, int winH, float fps, Eme
     if (ImGui::Begin("GameHUD_BottomBar", nullptr, btmFlags))
     {
         ImGui::TextColored(ImVec4(0.85f, 0.85f, 0.88f, 1.0f),
-            "[WASD] Caminar  |  [SHIFT] Correr  |  [TAB] Activar/Liberar Raton  |  [1/2/3] Pisos 1-3  |  [4] Exterior  |  [T] Quitar Techo  |  [F] Evacuar  |  [B] Apagon  |  [F1] Inspector");
+            "[WASD] Caminar  |  [V] Colisiones ON/OFF  |  [TAB] Liberar Raton  |  [1/2/3] Entrar Pisos 1-3  |  [4] Exterior  |  [T] Quitar Techo  |  [F] Evacuacion A*  |  [F2] Cajas AABB  |  [F1] Inspector");
     }
     ImGui::End();
     ImGui::PopStyleColor(2);
@@ -640,8 +659,9 @@ int main()
         obstacleEntity.material.hasNormalMap = true;
         entities.push_back(&obstacleEntity);
 
+        // Cubo de Calibración ubicado en pedestal de pruebas exterior (fuera de pasillos interiores)
         Entity calibrationCube(2, "Cubo de Calibración 3D", &cubeMesh, cubeAABB);
-        Transform cubeTransformObj(glm::vec3(21.0f, 6.80f, -6.0f), glm::vec3(15.0f, 25.0f, 0.0f), glm::vec3(1.4f));
+        Transform cubeTransformObj(glm::vec3(35.0f, 0.5f, 15.0f), glm::vec3(15.0f, 25.0f, 0.0f), glm::vec3(0.8f));
         calibrationCube.setInitialTransform(cubeTransformObj);
         calibrationCube.tintColor = glm::vec3(1.0f);
         calibrationCube.material.ambient = glm::vec3(0.30f);
@@ -662,10 +682,14 @@ int main()
         buildingEntity.addChild(&calibrationCube);
 
         g_Entities = entities;
-        if (!entities.empty())
+        g_pBuildingEntity = &buildingEntity;
+        if (selectedEntityIndex >= 0 && selectedEntityIndex < static_cast<int>(entities.size()))
         {
             entities[selectedEntityIndex]->isSelected = true;
         }
+
+        // Cargar colisionadores físicos de muros y tabiques para locomoción del jugador
+        g_PlayerCollision.loadColliders("assets/data/wall_colliders.json");
 
         // Calibrar dirección solar según acimut de orientación del pabellón (130 grados respecto al Norte)
         dirLight.direction = glm::normalize(glm::vec3(std::cos(glm::radians(130.0f)), -1.2f, std::sin(glm::radians(130.0f))));
@@ -1483,6 +1507,20 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
         std::cout << "[UI] Inspector Tecnico: " << (showInspector ? "ACTIVADO" : "OCULTO") << std::endl;
     }
 
+    // F2: Alternar visualizacion de cajas delimitadoras AABB
+    if (key == GLFW_KEY_F2)
+    {
+        showAABB = !showAABB;
+        std::cout << "[Visualizacion] Cajas AABB: " << (showAABB ? "VISIBLES" : "OCULTAS") << std::endl;
+    }
+
+    // V: Alternar colision con muros vs Noclip (espectador)
+    if (key == GLFW_KEY_V)
+    {
+        g_PlayerCollision.noclip = !g_PlayerCollision.noclip;
+        std::cout << "[Fisica] Colision con muros: " << (g_PlayerCollision.noclip ? "DESACTIVADA (Noclip / Espectador)" : "ACTIVADA (Paredes impenetrables, escaleras 3D)") << std::endl;
+    }
+
     // T: Alternar Corte de Techo / Cubierta (permite ver interiores desde arriba en 3D)
     if (key == GLFW_KEY_T)
     {
@@ -1612,21 +1650,75 @@ void processInput(GLFWwindow* window)
 
     if (!io.WantTextInput)
     {
-        float speedFactor = flySpeedScale * (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS ? 2.5f : 1.0f);
+        float speedFactor = flySpeedScale * (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS ? 2.2f : 1.0f);
+        float moveSpeed = camera.MovementSpeed * speedFactor;
 
-        // Vuelo de cámara
+        // Vector horizontal de vista (Plano XZ según LearnOpenGL para cámara FPS)
+        glm::vec3 hFront(camera.Front.x, 0.0f, camera.Front.z);
+        if (glm::length(hFront) > 1e-4f)
+        {
+            hFront = glm::normalize(hFront);
+        }
+        else
+        {
+            hFront = glm::vec3(0.0f, 0.0f, -1.0f);
+        }
+
+        glm::vec3 hRight(camera.Right.x, 0.0f, camera.Right.z);
+        if (glm::length(hRight) > 1e-4f)
+        {
+            hRight = glm::normalize(hRight);
+        }
+        else
+        {
+            hRight = glm::vec3(1.0f, 0.0f, 0.0f);
+        }
+
+        glm::vec3 moveDelta(0.0f);
         if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)
-            camera.processKeyboard(CameraMovement::FORWARD, deltaTime * speedFactor);
+            moveDelta += hFront;
         if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)
-            camera.processKeyboard(CameraMovement::BACKWARD, deltaTime * speedFactor);
+            moveDelta -= hFront;
         if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)
-            camera.processKeyboard(CameraMovement::LEFT, deltaTime * speedFactor);
+            moveDelta -= hRight;
         if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)
-            camera.processKeyboard(CameraMovement::RIGHT, deltaTime * speedFactor);
-        if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
-            camera.processKeyboard(CameraMovement::UP, deltaTime * speedFactor);
-        if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS)
-            camera.processKeyboard(CameraMovement::DOWN, deltaTime * speedFactor);
+            moveDelta += hRight;
+
+        if (glm::length(moveDelta) > 1e-4f)
+        {
+            moveDelta = glm::normalize(moveDelta) * (moveSpeed * deltaTime);
+        }
+
+        if (navMode == NavMode::FPS && !g_PlayerCollision.noclip)
+        {
+            // Locomoción física en primera persona: resolución de colisiones contra muros y escaleras
+            camera.Position = g_PlayerCollision.resolveMovement(camera.Position, moveDelta, g_pBuildingEntity, deltaTime);
+        }
+        else
+        {
+            // Modo vuelo libre (Noclip o vista exterior)
+            if (navMode == NavMode::FPS)
+            {
+                camera.Position += moveDelta;
+            }
+            else
+            {
+                // En modo exterior / órbita, W/S usan el vector Front completo en 3D
+                if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)
+                    camera.processKeyboard(CameraMovement::FORWARD, deltaTime * speedFactor);
+                if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)
+                    camera.processKeyboard(CameraMovement::BACKWARD, deltaTime * speedFactor);
+                if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)
+                    camera.processKeyboard(CameraMovement::LEFT, deltaTime * speedFactor);
+                if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)
+                    camera.processKeyboard(CameraMovement::RIGHT, deltaTime * speedFactor);
+            }
+
+            if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
+                camera.processKeyboard(CameraMovement::UP, deltaTime * speedFactor);
+            if (glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
+                camera.processKeyboard(CameraMovement::DOWN, deltaTime * speedFactor);
+        }
 
         // Control por teclado del objeto seleccionado: J/L (Yaw), I/K (Pitch), U/O (Escala)
         if (selectedEntityIndex >= 0 && selectedEntityIndex < static_cast<int>(g_Entities.size()))

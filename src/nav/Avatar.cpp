@@ -4,7 +4,7 @@
 #include <cmath>
 #include <algorithm>
 
-std::shared_ptr<Model> Avatar::s_humanoidModel = nullptr;
+std::map<std::string, std::shared_ptr<Model>> Avatar::s_memberModels;
 
 Avatar::Avatar()
     : name("Joserh Kent"),
@@ -165,15 +165,34 @@ void Avatar::update(float deltaTime, bool emergencyActive, const Entity* buildin
     }
 }
 
-void Avatar::draw(const Shader& shader) const
+std::shared_ptr<Model> Avatar::getModelForAvatar(const std::string& name)
 {
-    if (!s_humanoidModel)
+    std::string key = "humanoid";
+    if (name.find("Joserh") != std::string::npos) key = "humanoid_joserh";
+    else if (name.find("Jean") != std::string::npos) key = "humanoid_jean";
+    else if (name.find("Joaquin") != std::string::npos) key = "humanoid_joaquin";
+    else if (name.find("Alex") != std::string::npos) key = "humanoid_alex";
+    else if (name.find("Arnold") != std::string::npos) key = "humanoid_arnold";
+
+    auto it = s_memberModels.find(key);
+    if (it != s_memberModels.end())
     {
-        s_humanoidModel = std::make_shared<Model>("assets/models/humanoid.obj");
+        return it->second;
     }
 
-    glm::mat4 model = transform.getModelMatrix();
-    shader.setMat4("model", model);
+    std::string path = "assets/models/" + key + ".obj";
+    auto newModel = std::make_shared<Model>(path);
+    s_memberModels[key] = newModel;
+    return newModel;
+}
+
+void Avatar::draw(const Shader& shader) const
+{
+    auto model = getModelForAvatar(name);
+    if (!model) return;
+
+    glm::mat4 modelMat = transform.getModelMatrix();
+    shader.setMat4("model", modelMat);
     shader.setBool("isSelected", false);
     shader.setVec3("tintColor", glm::vec3(1.0f));
 
@@ -186,12 +205,12 @@ void Avatar::draw(const Shader& shader) const
     shader.setBool("hasNormalMap", false);
     shader.setBool("hasRoughnessMap", false);
 
-    s_humanoidModel->draw(shader);
+    model->draw(shader);
 }
 
 void Avatar::cleanupStaticBuffers()
 {
-    s_humanoidModel.reset();
+    s_memberModels.clear();
 }
 
 float Avatar::getProgressPercentage() const

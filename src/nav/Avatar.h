@@ -3,6 +3,7 @@
 #include <vector>
 #include <string>
 #include <memory>
+#include <map>
 #include <glm/glm.hpp>
 #include "../core/Transform.h"
 #include "../core/Model.h"
@@ -51,5 +52,6 @@ public:
 private:
     std::vector<glm::vec3> currentPath;
     int targetWaypointIndex{0};
-    static std::shared_ptr<Model> s_humanoidModel;
+    static std::map<std::string, std::shared_ptr<Model>> s_memberModels;
+    static std::shared_ptr<Model> getModelForAvatar(const std::string& name);
 };

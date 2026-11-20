@@ -22,4 +22,5 @@ cmake_install.cmake
 *.swo
 *~
 .DS_Store
+*.blend1
 imgui.ini

@@ -58,6 +58,10 @@
 | **F3b.6** | Evacuación vertical completa de los 5 integrantes con Ground Snapping por rayo descendente | **HECHO** | `nav/Avatar`, `src/main.cpp` | Imprescindible | 19/11/2026 |
 | **F3b.7** | Shadow Mapping $4096^2$ ($[-45,45]\times[-25,25]$ m), acimut solar $130^\circ$, Modo Blackout y Gamma 2.2 | **HECHO** | `core/ShadowMap`, `shaders/`, `ui/` | Imprescindible | 19/11/2026 |
 | **F3b.8** | Exportación nativa a `pabellon_informatica_p3.blend` mediante Blender 5.2.1 LTS headless | **HECHO** | `tools/blender/`, `assets/models/` | Imprescindible | 19/11/2026 |
+| **F3c.1** | Controlador físico `PlayerCollision` (212 colisionadores AABB, deslizamiento de muros, noclip con tecla `V`) | **HECHO** | `core/PlayerCollision.h`, `main.cpp` | Imprescindible | 19/11/2026 |
+| **F3c.2** | Escaleras 3D escalonadas (8 peldaños por tramo, huella de granito, bordes amarillos reflectantes y barandillas) | **HECHO** | `tools/blender/build_environment.py`, `assets/` | Imprescindible | 19/11/2026 |
+| **F3c.3** | Modelos humanoides 3D anatómicos individualizados para los 5 integrantes del equipo con vestimenta y rasgos faciales | **HECHO** | `tools/blender/build_humanoid.py`, `nav/Avatar` | Imprescindible | 19/11/2026 |
+| **F3c.4** | Desactivación por defecto de cuadros AABB y selección (vista limpia sin obstáculos amarillos, cubo en exterior) | **HECHO** | `src/main.cpp` | Imprescindible | 19/11/2026 |
 | **F4** | Avatares con animación esquelética y skinning GPU en vertex shader | **PENDIENTE** | `core/Animation` | Imprescindible | 02/12/2026 |
 | **F5** | Simulación de multitudes, separación/steering y modelo de humo | **PENDIENTE** | `sim/` | Imprescindible | 05/12/2026 |
 | **F6** | Interfaz por voz local offline (STT, Parser de intención, TTS, visemas) | **PENDIENTE** | `voice/` | Imprescindible | 08/12/2026 |
