@@ -108,6 +108,14 @@ void Mesh::setupMesh()
     glEnableVertexAttribArray(5);
     glVertexAttribPointer(5, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, Bitangent));
 
+    // Atributo 6: IDs de Huesos ivec4 (para GPU Skeletal Skinning)
+    glEnableVertexAttribArray(6);
+    glVertexAttribIPointer(6, 4, GL_INT, sizeof(Vertex), (void*)offsetof(Vertex, BoneIDs));
+
+    // Atributo 7: Pesos de Huesos vec4 (para GPU Skeletal Skinning)
+    glEnableVertexAttribArray(7);
+    glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, Weights));
+
     glBindVertexArray(0);
 }
 

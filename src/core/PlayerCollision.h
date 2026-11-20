@@ -160,8 +160,11 @@ public:
                     {
                         if (groundFound)
                         {
-                            if (fDiff < 0.0f && fDiff >= -0.45f) targetY = hitProbe.y; // Bajando escalón
-                            else if (fDiff > 0.0f && fDiff <= 0.35f) targetY = std::max(targetY, hitProbe.y); // Subiendo escalón
+                            // Solo para subir escalones se anticipa con el probe frontal
+                            if (fDiff > 0.0f && fDiff <= 0.35f)
+                            {
+                                targetY = std::max(targetY, hitProbe.y);
+                            }
                         }
                         else
                         {

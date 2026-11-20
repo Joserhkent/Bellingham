@@ -3,6 +3,7 @@
 #include <iostream>
 #include <fstream>
 #include <stb/stb_image.h>
+#include "../anim/HumanoidRig.h"
 
 Model::Model(const std::string& path)
     : totalVertices(0), totalIndices(0)
@@ -342,6 +343,12 @@ Mesh Model::processMesh(aiMesh* mesh, const aiScene* scene)
 
     totalVertices += vertices.size();
     totalIndices += indices.size();
+
+    // Asignar influencias de articulaciones esqueléticas para mallas de avatares humanoides
+    if (filePath.find("humanoid") != std::string::npos)
+    {
+        HumanoidRig::skinHumanoidVertices(vertices);
+    }
 
     Mesh resultMesh(vertices, indices, textures);
     localAABB.expand(resultMesh.localAABB);

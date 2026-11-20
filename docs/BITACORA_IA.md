@@ -206,3 +206,40 @@
   3. En `src/core/PlayerCollision.h`, se implementó el algoritmo cinemático *Snap Step-Down* ($-0.45\text{ m} \le \text{diff} \le 0.0\text{ m}$) para adherencia inmediata a los peldaños al descender, junto con aceleración gravitacional física ($9.8\text{ m/s}^2$) ante desniveles mayores.
   4. En `.gitignore`, se aseguraron las rutas `assets/textures/faces/`, `assets/photos/` y `assets/audio/recordings/` para estricto cumplimiento de privacidad biométrica (Regla 10).
   5. Ejecución exitosa de la aplicación (`task-2230`), cerrada de forma limpia (código de salida 0).
+
+### [20/11/2026] - Cierre de Puntos 1 a 6 y Culminación de FASE 4: Avatares Placeholder y Animación Esquelética con GPU Skinning
+- **Tarea:** Ejecutar los puntos 1 a 6 solicitados por el líder Joserh Kent y culminar al 100% la Fase 4 del silabo y prompt maestro:
+  1. **Punto 1 (Pruebas Automatizadas en CMake):**
+     - *(a)* `tests/test_bvh_performance.cpp`: Compara exhaustivamente la travesía BVH contra la búsqueda lineal triángulo a triángulo, auditando la distancia $t$, el punto de impacto exacto $\mathbf{p}_{\text{hit}}$, y los vértices/normales del triángulo impactado con tolerancia estricta $< 10^{-4}$. Se verificaron 243 impactos sin discrepancia alguna ($0.0\text{ m}$ de error) y una aceleración de $12.18\times$.
+     - *(b)* `tests/test_stair_locomotion.cpp`: Batería headless de suelo en escaleras que audita 74 puntos de apoyo en peldaños y descansos de ambas escaleras (Oeste y Este) con error $< 0.01\text{ mm}$, y una simulación continua a 60 FPS de descenso completo desde el Piso 3 ($y=6.0\text{ m}$) a la Planta Baja ($y=0.0\text{ m}$) a lo largo de 864 frames (13.82 s), manteniendo una holgura pie-peldaño $\le 8.00\text{ mm}$ ($\le 10\text{ mm}$ exigido) y $0$ caídas libres accidentales.
+     - *(c)* Ambos tests integrados formalmente en `CMakeLists.txt` y verificados exitosamente.
+  2. **Punto 2 (Corrección de CHECKLIST.md e Informe):**
+     - Se aclaró formalmente que la Sección 4 del silabo NO está al 100%. El modelo arquitectónico es paramétrico procedural generado en Blender, pero cuenta con sus 26 cotas estimadas sin calibración física de campo. Se etiquetó rigurosamente como `PARCIAL / PROVISIONAL (100% cotas estimadas sin calibrar en campo)`.
+  3. **Punto 3 (Cronograma Conciliado):**
+     - Se actualizó el calendario del proyecto: Fase 4 hasta 22/11, Fase 5 hasta 29/11, Fase 6 (Voz Multimodal en rama paralela `feat/voice-multimodal`) hasta 06/12, Congelamiento de funciones el 08/12 y Sustentación hacia el 14/12.
+  4. **Punto 4 (Privacidad y Protocolo de Fotos de Integrantes):**
+     - Especificación de las 4 tomas por integrante (`_frente.jpg`, `_izq.jpg`, `_der.jpg` en `assets/textures/faces/` y `_cuerpo.jpg` en `assets/photos/avatares/`).
+     - Verificación de exclusión en `.gitignore` (`assets/textures/faces/`, `assets/photos/`, `data/avatares/`, `docs/avatares/raw/`).
+     - Regla de oro: No se procesa ninguna foto hasta recibir la confirmación expresa del consentimiento informado firmado.
+     - Documentación completa del pipeline en `docs/avatares/GUIA_DIGITALIZACION_AVATARES.md`.
+  5. **Punto 5 (Fotos del Edificio):**
+     - Declaración explícita de que las fotos en `assets/photos/` se emplean exclusivamente para referencia de texturas y disposición relativa, nunca para inferir cotas dimensionales métricas.
+  6. **Punto 6 (Repositorios de Referencia Clonados en `~/refs/`):**
+     - Clonación en modo de solo lectura (fuera del repositorio del proyecto) de 8 herramientas de vanguardia: `LearnOpenGL`, `assimp`, `whisper.cpp`, `vosk-api`, `piper`, `RVO2`, `jupedsim`, `rhubarb-lip-sync`.
+     - Análisis de licencias y resumen técnico documentado en `docs/REFERENCIAS_EXTERNAS.md`.
+  7. **Fase 4: Animación Esquelética y GPU Skinning Completa:**
+     - Implementación del árbol esquelético humanoide de 22 articulaciones funcionales en `src/anim/AnimData.h` y `src/anim/HumanoidRig.h/.cpp`.
+     - Matriz inversa de pose de enlace (Inverse Bind Pose $B_j^{-1}$) y matrices de transformación global calculadas jerárquicamente.
+     - Interpolación SLERP de cuaterniones y LERP de traslación/escala en `src/anim/Bone.h/.cpp`.
+     - 4 clips procedurales de animación en `src/anim/Animation.h/.cpp`:
+       * Reposo (`Idle`): Respiración torácica y balanceo sutil.
+       * Marcha (`Walk`): Zancada bípeda rítmica en antifase, flexión de rodillas a 45°, contrafase de brazos y rebote pélvico.
+       * Giro (`Turn`): Torsión pélvica en yaw y pasos de pivoteo.
+       * Reacción de Emergencia (`Alert`): Descenso a postura defensiva semicrouch, guardia de brazos elevados y escaneo visual rápido de peligro.
+     - Mezclador de animaciones con *cross-fading* suave (0.20s) en `src/anim/Animator.h/.cpp`.
+     - GPU Skeletal Skinning en GLSL 330 core (`shaders/model.vert` y `shaders/shadow_depth.vert`): deformación en paralelo de posiciones, normales y tangentes para sombreado e iluminación Blinn-Phong precisos, además de sombras proyectadas deformadas dinámicamente.
+     - Integración de control manual y autónomo:
+       * Modo Autónomo: Evacuación guiada por A* con marcha rítmica y reacción de alerta.
+       * Modo Manual: Tecla `C` para tomar el control en tercera persona con WASD, colisiones físicas continuas con `PlayerCollision` y tecla `R` para postura de alarma.
+     - Batería de pruebas unitarias `tests/test_skeletal_animation.cpp` integrada en CMake (5/5 pruebas aprobadas).
+     - Documentación técnica en `docs/defensa/fase4_animacion_esqueletica.md`.

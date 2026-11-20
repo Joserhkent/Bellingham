@@ -8,8 +8,18 @@
 #include "../core/Transform.h"
 #include "../core/Model.h"
 #include "../core/Shader.h"
+#include "../anim/Animator.h"
+#include "../anim/Animation.h"
 
 class Entity;
+
+enum class AvatarAnimState
+{
+    Idle,
+    Walk,
+    Turn,
+    Alert
+};
 
 class Avatar
 {
@@ -27,6 +37,7 @@ public:
     bool isLooping{false};
     bool reachedDestination{false};
     bool isEvacuated{false};
+    bool isManualControlled{false};
 
     Avatar();
     Avatar(const std::string& name, const glm::vec3& color, float speed, float reactionDelay,
@@ -41,7 +52,18 @@ public:
 
     void update(float deltaTime, bool emergencyActive = true, const Entity* buildingEntity = nullptr);
     void draw(const Shader& shader) const;
+    void drawShadow(const Shader& shadowShader) const;
 
+    // Control manual y locomoción directa
+    void applyManualLocomotion(const glm::vec3& moveDir, float dt, const Entity* buildingEntity = nullptr);
+
+    // Control y estado de animación esquelética
+    void setAnimationState(AvatarAnimState newState, float blendDuration = 0.20f);
+    AvatarAnimState getAnimationState() const { return animState; }
+    const Animator& getAnimator() const { return animator; }
+    Animator& getAnimator() { return animator; }
+
+    static void initAnimations();
     static void cleanupStaticBuffers();
 
     float getProgressPercentage() const;
@@ -54,4 +76,13 @@ private:
     int targetWaypointIndex{0};
     static std::map<std::string, std::shared_ptr<Model>> s_memberModels;
     static std::shared_ptr<Model> getModelForAvatar(const std::string& name);
+
+    Animator animator;
+    AvatarAnimState animState{ AvatarAnimState::Idle };
+
+    static std::shared_ptr<Animation> s_idleAnim;
+    static std::shared_ptr<Animation> s_walkAnim;
+    static std::shared_ptr<Animation> s_turnAnim;
+    static std::shared_ptr<Animation> s_alertAnim;
+    static bool s_animationsInitialized;
 };

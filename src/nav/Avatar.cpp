@@ -3,8 +3,27 @@
 #include "../core/Ray.h"
 #include <cmath>
 #include <algorithm>
+#include <glm/gtc/constants.hpp>
 
 std::map<std::string, std::shared_ptr<Model>> Avatar::s_memberModels;
+
+std::shared_ptr<Animation> Avatar::s_idleAnim = nullptr;
+std::shared_ptr<Animation> Avatar::s_walkAnim = nullptr;
+std::shared_ptr<Animation> Avatar::s_turnAnim = nullptr;
+std::shared_ptr<Animation> Avatar::s_alertAnim = nullptr;
+bool Avatar::s_animationsInitialized = false;
+
+void Avatar::initAnimations()
+{
+    if (!s_animationsInitialized)
+    {
+        s_idleAnim = Animation::createIdleAnimation();
+        s_walkAnim = Animation::createWalkAnimation();
+        s_turnAnim = Animation::createTurnAnimation();
+        s_alertAnim = Animation::createAlertAnimation();
+        s_animationsInitialized = true;
+    }
+}
 
 Avatar::Avatar()
     : name("Joserh Kent"),
@@ -16,6 +35,9 @@ Avatar::Avatar()
       speed(3.2f),
       reactionDelay(0.4f)
 {
+    initAnimations();
+    animator.playAnimation(s_idleAnim, 0.0f);
+    animState = AvatarAnimState::Idle;
 }
 
 Avatar::Avatar(const std::string& name, const glm::vec3& color, float speed, float reactionDelay,
@@ -29,10 +51,35 @@ Avatar::Avatar(const std::string& name, const glm::vec3& color, float speed, flo
       speed(speed),
       reactionDelay(reactionDelay)
 {
+    initAnimations();
+    animator.playAnimation(s_idleAnim, 0.0f);
+    animState = AvatarAnimState::Idle;
 }
 
 Avatar::~Avatar()
 {
+}
+
+void Avatar::setAnimationState(AvatarAnimState newState, float blendDuration)
+{
+    if (newState == animState) return;
+
+    animState = newState;
+    switch (newState)
+    {
+        case AvatarAnimState::Idle:
+            animator.playAnimation(s_idleAnim, blendDuration);
+            break;
+        case AvatarAnimState::Walk:
+            animator.playAnimation(s_walkAnim, blendDuration);
+            break;
+        case AvatarAnimState::Turn:
+            animator.playAnimation(s_turnAnim, blendDuration);
+            break;
+        case AvatarAnimState::Alert:
+            animator.playAnimation(s_alertAnim, blendDuration);
+            break;
+    }
 }
 
 void Avatar::setPath(const std::vector<glm::vec3>& waypoints)
@@ -57,6 +104,7 @@ void Avatar::replanPath(const std::vector<glm::vec3>& newWaypoints)
     isMoving = true;
     reachedDestination = false;
     isEvacuated = false;
+    setAnimationState(AvatarAnimState::Walk, 0.15f);
 }
 
 void Avatar::startNavigation()
@@ -66,87 +114,169 @@ void Avatar::startNavigation()
         isMoving = true;
         reachedDestination = false;
         isEvacuated = false;
+        setAnimationState(AvatarAnimState::Walk, 0.20f);
     }
 }
 
 void Avatar::pauseNavigation()
 {
     isMoving = false;
+    setAnimationState(AvatarAnimState::Idle, 0.20f);
 }
 
 void Avatar::resetToStart()
 {
-    delayTimer = 0.0f;
-    isMoving = false;
-    reachedDestination = false;
-    isEvacuated = false;
     if (!currentPath.empty())
     {
         transform.Position = currentPath[0];
         targetWaypointIndex = 1;
+        isMoving = false;
+        reachedDestination = false;
+        isEvacuated = false;
+        delayTimer = 0.0f;
+        setAnimationState(AvatarAnimState::Idle, 0.0f);
+
+        if (currentPath.size() >= 2)
+        {
+            glm::vec3 dir = currentPath[1] - currentPath[0];
+            dir.y = 0.0f;
+            if (glm::length(dir) > 0.001f)
+            {
+                dir = glm::normalize(dir);
+                float angle = std::atan2(-dir.x, -dir.z);
+                transform.Rotation.y = glm::degrees(angle);
+            }
+        }
+    }
+}
+
+void Avatar::applyManualLocomotion(const glm::vec3& moveDir, float dt, const Entity* buildingEntity)
+{
+    isManualControlled = true;
+
+    if (glm::length(moveDir) > 0.001f)
+    {
+        glm::vec3 dir = glm::normalize(moveDir);
+
+        // Orientar avatar suavemente hacia la dirección de movimiento
+        float targetAngle = glm::degrees(std::atan2(-dir.x, -dir.z));
+        float currentAngle = transform.Rotation.y;
+        float diff = targetAngle - currentAngle;
+        while (diff > 180.0f) diff -= 360.0f;
+        while (diff < -180.0f) diff += 360.0f;
+        transform.Rotation.y += diff * std::min(1.0f, dt * 15.0f);
+
+        // Desplazamiento
+        transform.Position += dir * (speed * dt);
+
+        setAnimationState(AvatarAnimState::Walk, 0.15f);
+        animator.setPlaybackSpeed(speed / 2.5f);
+    }
+    else
+    {
+        setAnimationState(AvatarAnimState::Idle, 0.20f);
+        animator.setPlaybackSpeed(1.0f);
+    }
+
+    animator.updateAnimation(dt);
+
+    // Ground Snapping
+    if (buildingEntity)
+    {
+        Ray downRay(transform.Position + glm::vec3(0.0f, 1.2f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f));
+        float tHit = 0.0f;
+        glm::vec3 hitPoint(0.0f);
+        if (buildingEntity->intersectRay(downRay, tHit, hitPoint, true) && tHit < 2.5f)
+        {
+            float groundY = hitPoint.y;
+            transform.Position.y = glm::mix(transform.Position.y, groundY, std::min(1.0f, dt * 14.0f));
+        }
     }
 }
 
 void Avatar::update(float deltaTime, bool emergencyActive, const Entity* buildingEntity)
 {
-    if (!emergencyActive)
+    if (isManualControlled)
     {
-        isMoving = false;
+        // El movimiento se gestiona directamente mediante applyManualLocomotion()
         return;
     }
 
-    if (delayTimer < reactionDelay)
+    // Máquina de estados de reacción ante emergencia
+    if (emergencyActive && delayTimer < reactionDelay)
     {
         delayTimer += deltaTime;
+        setAnimationState(AvatarAnimState::Alert, 0.15f);
+        animator.updateAnimation(deltaTime);
         return;
     }
 
-    if (!isMoving && !reachedDestination && currentPath.size() >= 2)
+    if (!isMoving || currentPath.empty())
     {
-        isMoving = true;
-    }
+        setAnimationState(AvatarAnimState::Idle, 0.20f);
+        animator.updateAnimation(deltaTime);
 
-    if (!isMoving || currentPath.size() < 2 || targetWaypointIndex >= static_cast<int>(currentPath.size()))
-    {
+        // Ground Snapping en reposo
+        if (buildingEntity)
+        {
+            Ray downRay(transform.Position + glm::vec3(0.0f, 1.2f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f));
+            float tHit = 0.0f;
+            glm::vec3 hitPoint(0.0f);
+            if (buildingEntity->intersectRay(downRay, tHit, hitPoint, true) && tHit < 2.5f)
+            {
+                transform.Position.y = glm::mix(transform.Position.y, hitPoint.y, std::min(1.0f, deltaTime * 14.0f));
+            }
+        }
         return;
     }
+
+    if (targetWaypointIndex >= static_cast<int>(currentPath.size()))
+    {
+        if (isLooping)
+        {
+            targetWaypointIndex = 0;
+        }
+        else
+        {
+            isMoving = false;
+            reachedDestination = true;
+            isEvacuated = true;
+            setAnimationState(AvatarAnimState::Idle, 0.20f);
+            animator.updateAnimation(deltaTime);
+            return;
+        }
+    }
+
+    setAnimationState(AvatarAnimState::Walk, 0.15f);
+    animator.setPlaybackSpeed(speed / 2.5f);
+    animator.updateAnimation(deltaTime);
 
     glm::vec3 target = currentPath[targetWaypointIndex];
-
     glm::vec3 toTarget = target - transform.Position;
     float dist = glm::length(toTarget);
 
     float step = speed * deltaTime;
 
-    if (dist <= step || dist < 1e-4f)
+    if (dist <= step || dist < 0.25f)
     {
         transform.Position = target;
         targetWaypointIndex++;
-
-        if (targetWaypointIndex >= static_cast<int>(currentPath.size()))
-        {
-            if (isLooping)
-            {
-                targetWaypointIndex = 0;
-            }
-            else
-            {
-                isMoving = false;
-                reachedDestination = true;
-                isEvacuated = true;
-            }
-        }
     }
     else
     {
-        glm::vec3 dir = toTarget / dist;
-        transform.Position += dir * step;
+        glm::vec3 moveDir = glm::normalize(toTarget);
+        transform.Position += moveDir * step;
 
-        // Orientar avatar en la dirección de traslación horizontal
-        if (std::abs(dir.x) > 1e-3f || std::abs(dir.z) > 1e-3f)
+        glm::vec3 horizDir = glm::vec3(moveDir.x, 0.0f, moveDir.z);
+        if (glm::length(horizDir) > 0.001f)
         {
-            float targetAngle = glm::degrees(std::atan2(dir.x, dir.z));
-            transform.Rotation.y = targetAngle;
+            horizDir = glm::normalize(horizDir);
+            float targetAngle = glm::degrees(std::atan2(-horizDir.x, -horizDir.z));
+            float currentAngle = transform.Rotation.y;
+            float diff = targetAngle - currentAngle;
+            while (diff > 180.0f) diff -= 360.0f;
+            while (diff < -180.0f) diff += 360.0f;
+            transform.Rotation.y += diff * std::min(1.0f, deltaTime * 12.0f);
         }
     }
 
@@ -205,12 +335,47 @@ void Avatar::draw(const Shader& shader) const
     shader.setBool("hasNormalMap", false);
     shader.setBool("hasRoughnessMap", false);
 
+    // GPU Skeletal Skinning: subir las 22 matrices de transformación de huesos
+    shader.setBool("u_HasAnimation", true);
+    const auto& boneTransforms = animator.getFinalBoneMatrices();
+    for (size_t i = 0; i < boneTransforms.size(); ++i)
+    {
+        shader.setMat4("finalBonesMatrices[" + std::to_string(i) + "]", boneTransforms[i]);
+    }
+
     model->draw(shader);
+
+    shader.setBool("u_HasAnimation", false);
+}
+
+void Avatar::drawShadow(const Shader& shadowShader) const
+{
+    auto model = getModelForAvatar(name);
+    if (!model) return;
+
+    glm::mat4 modelMat = transform.getModelMatrix();
+    shadowShader.setMat4("model", modelMat);
+
+    shadowShader.setBool("u_HasAnimation", true);
+    const auto& boneTransforms = animator.getFinalBoneMatrices();
+    for (size_t i = 0; i < boneTransforms.size(); ++i)
+    {
+        shadowShader.setMat4("finalBonesMatrices[" + std::to_string(i) + "]", boneTransforms[i]);
+    }
+
+    model->draw(shadowShader);
+
+    shadowShader.setBool("u_HasAnimation", false);
 }
 
 void Avatar::cleanupStaticBuffers()
 {
     s_memberModels.clear();
+    s_idleAnim = nullptr;
+    s_walkAnim = nullptr;
+    s_turnAnim = nullptr;
+    s_alertAnim = nullptr;
+    s_animationsInitialized = false;
 }
 
 float Avatar::getProgressPercentage() const

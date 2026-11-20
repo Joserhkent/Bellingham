@@ -524,11 +524,78 @@ static void renderGameHUD(GLFWwindow* window, int winW, int winH, float fps, Eme
     if (ImGui::Begin("GameHUD_BottomBar", nullptr, btmFlags))
     {
         ImGui::TextColored(ImVec4(0.85f, 0.85f, 0.88f, 1.0f),
-            "[WASD] Caminar  |  [V] Colisiones ON/OFF  |  [TAB] Liberar Raton  |  [1/2/3] Entrar Pisos 1-3  |  [4] Exterior  |  [T] Quitar Techo  |  [F] Evacuacion A*  |  [F2] Cajas AABB  |  [F1] Inspector");
+            "[WASD] Caminar  |  [C] Control Manual Avatar  |  [R] Alerta  |  [V] Muros ON/OFF  |  [TAB] Liberar Raton  |  [1/2/3] Entrar Pisos 1-3  |  [4] Exterior  |  [T] Quitar Techo  |  [F] Evacuacion A*  |  [F2] Cajas AABB  |  [F1] Inspector");
     }
     ImGui::End();
     ImGui::PopStyleColor(2);
     ImGui::PopStyleVar(2);
+
+    // 3. Panel de Animación Esquelética y Control de Avatares (Fase 4 / Requisitos 4.3 y 4.4)
+    if (avatars && !avatars->empty())
+    {
+        ImGuiWindowFlags animFlags = ImGuiWindowFlags_NoDecoration |
+                                     ImGuiWindowFlags_AlwaysAutoResize |
+                                     ImGuiWindowFlags_NoSavedSettings |
+                                     ImGuiWindowFlags_NoFocusOnAppearing |
+                                     ImGuiWindowFlags_NoMove;
+        ImGui::SetNextWindowPos(ImVec2(16.0f, 100.0f), ImGuiCond_Always);
+        ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.04f, 0.05f, 0.08f, 0.88f));
+        ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.18f, 0.70f, 0.85f, 0.70f));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 6.0f);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(10.0f, 8.0f));
+
+        if (ImGui::Begin("Fase4_AnimHUD", nullptr, animFlags))
+        {
+            ImGui::TextColored(ImVec4(0.10f, 0.85f, 0.95f, 1.0f), "Fase 4: GPU Skinning (22 Huesos / Articulaciones)");
+            ImGui::Separator();
+            int pIdx = (camera.mode == CameraMode::SEGUIMIENTO) ? camera.followAvatarIndex : 0;
+            if (pIdx < 0 || pIdx >= static_cast<int>(avatars->size())) pIdx = 0;
+            Avatar& av = (*avatars)[pIdx];
+
+            ImGui::Text("Avatar: ");
+            ImGui::SameLine();
+            ImGui::TextColored(ImVec4(0.3f, 0.9f, 0.9f, 1.0f), "%s", av.name.c_str());
+
+            ImGui::Text("Clip Activo: ");
+            ImGui::SameLine();
+            const char* clipName = (av.getAnimationState() == AvatarAnimState::Idle) ? "Idle (Reposo)" :
+                                   (av.getAnimationState() == AvatarAnimState::Walk) ? "Walk (Marcha)" :
+                                   (av.getAnimationState() == AvatarAnimState::Turn) ? "Turn (Giro)" : "Alert (Reaccion)";
+            ImGui::TextColored(ImVec4(0.95f, 0.85f, 0.20f, 1.0f), "%s", clipName);
+
+            ImGui::Text("Modo: ");
+            ImGui::SameLine();
+            ImGui::TextColored(ImVec4(0.2f, 0.8f, 0.4f, 1.0f), "%s",
+                (camera.mode == CameraMode::SEGUIMIENTO) ? "MANUAL (WASD Tercera Persona)" : "AUTONOMO (A* Evacuacion)");
+
+            if (ImGui::Button("[C] Control Manual / Autonomo"))
+            {
+                if (camera.mode == CameraMode::SEGUIMIENTO)
+                {
+                    camera.mode = CameraMode::LIBRE;
+                    av.isManualControlled = false;
+                }
+                else
+                {
+                    camera.mode = CameraMode::SEGUIMIENTO;
+                    camera.followAvatarIndex = pIdx;
+                    av.isManualControlled = true;
+                }
+            }
+
+            ImGui::SameLine();
+            if (ImGui::Button("Reposo")) av.setAnimationState(AvatarAnimState::Idle);
+            ImGui::SameLine();
+            if (ImGui::Button("Marcha")) av.setAnimationState(AvatarAnimState::Walk);
+            ImGui::SameLine();
+            if (ImGui::Button("Giro")) av.setAnimationState(AvatarAnimState::Turn);
+            ImGui::SameLine();
+            if (ImGui::Button("Alerta")) av.setAnimationState(AvatarAnimState::Alert);
+        }
+        ImGui::End();
+        ImGui::PopStyleVar(2);
+        ImGui::PopStyleColor(2);
+    }
 }
 
 int main()
@@ -872,6 +939,7 @@ int main()
                 shadowMap.bindForWriting();
                 shadowDepthShader.use();
                 shadowDepthShader.setMat4("lightSpaceMatrix", lightSpaceMatrix);
+                shadowDepthShader.setBool("u_HasAnimation", false);
 
                 for (auto* entity : entities)
                 {
@@ -891,7 +959,7 @@ int main()
 
                 for (const auto& av : avatars)
                 {
-                    av.draw(shadowDepthShader);
+                    av.drawShadow(shadowDepthShader);
                 }
 
                 shadowMap.unbindWriting(display_w, display_h);
@@ -969,6 +1037,7 @@ int main()
             modelShader.setInt("shadowMap", 2);
 
             // Renderizar entidades aplicando Frustum Culling (Gribb-Hartmann)
+            modelShader.setBool("u_HasAnimation", false);
             Frustum camFrustum = Frustum::createFrustumFromMatrix(projection * view);
             cullStats = CullStatistics();
 
@@ -1554,19 +1623,24 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
         std::cout << "[NavGraph] Visualizacion de grafo: " << (showNavGraph ? "VISIBLE" : "OCULTO") << std::endl;
     }
 
-    // C: Alternar modo seguimiento de avatar lider (Joserh Kent)
+    // C: Alternar modo seguimiento de avatar (Control Manual en 3ra Persona)
     if (key == GLFW_KEY_C)
     {
         if (camera.mode == CameraMode::SEGUIMIENTO)
         {
             camera.mode = CameraMode::LIBRE;
-            std::cout << "[Camara] Modo libre activado\n";
+            if (g_pAvatars) { for (auto& av : *g_pAvatars) av.isManualControlled = false; }
+            std::cout << "[Camara] Modo libre activado (Navegacion autonoma de avatares)\n";
         }
         else
         {
             camera.mode = CameraMode::SEGUIMIENTO;
             camera.followAvatarIndex = 0;
-            std::cout << "[Camara] Siguiendo al avatar lider (Joserh Kent)\n";
+            if (g_pAvatars && !g_pAvatars->empty())
+            {
+                (*g_pAvatars)[0].isManualControlled = true;
+            }
+            std::cout << "[Camara] Modo control manual de avatar en tercera persona activado (Joserh Kent)\n";
         }
     }
 
@@ -1701,7 +1775,48 @@ void processInput(GLFWwindow* window)
             moveDelta = glm::normalize(moveDelta) * (moveSpeed * deltaTime);
         }
 
-        if (navMode == NavMode::FPS && !g_PlayerCollision.noclip)
+        if (camera.mode == CameraMode::SEGUIMIENTO && g_pAvatars && !g_pAvatars->empty())
+        {
+            // Control manual en tercera persona del avatar activo
+            int fIdx = camera.followAvatarIndex;
+            if (fIdx < 0 || fIdx >= static_cast<int>(g_pAvatars->size())) fIdx = 0;
+            Avatar& av = (*g_pAvatars)[fIdx];
+
+            glm::vec3 avatarMove(0.0f);
+            if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)
+                avatarMove += hFront;
+            if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)
+                avatarMove -= hFront;
+            if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)
+                avatarMove -= hRight;
+            if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)
+                avatarMove += hRight;
+
+            if (glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS)
+            {
+                av.setAnimationState(AvatarAnimState::Alert);
+                av.getAnimator().updateAnimation(deltaTime);
+            }
+            else if (glm::length(avatarMove) > 1e-4f)
+            {
+                glm::vec3 moveStep = glm::normalize(avatarMove) * (av.speed * deltaTime);
+                if (!g_PlayerCollision.noclip)
+                {
+                    glm::vec3 resolved = g_PlayerCollision.resolveMovement(av.transform.Position, moveStep, g_pBuildingEntity, deltaTime);
+                    glm::vec3 actualDelta = resolved - av.transform.Position;
+                    av.applyManualLocomotion(actualDelta, deltaTime, g_pBuildingEntity);
+                }
+                else
+                {
+                    av.applyManualLocomotion(moveStep, deltaTime, g_pBuildingEntity);
+                }
+            }
+            else
+            {
+                av.applyManualLocomotion(glm::vec3(0.0f), deltaTime, g_pBuildingEntity);
+            }
+        }
+        else if (navMode == NavMode::FPS && !g_PlayerCollision.noclip)
         {
             // Locomoción física en primera persona: resolución de colisiones contra muros y escaleras
             camera.Position = g_PlayerCollision.resolveMovement(camera.Position, moveDelta, g_pBuildingEntity, deltaTime);

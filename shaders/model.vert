@@ -5,6 +5,8 @@ layout (location = 2) in vec2 aTexCoords;
 layout (location = 3) in vec3 aColor;
 layout (location = 4) in vec3 aTangent;
 layout (location = 5) in vec3 aBitangent;
+layout (location = 6) in ivec4 aBoneIds;
+layout (location = 7) in vec4 aWeights;
 
 out vec3 FragPos;
 out vec3 Normal;
@@ -18,19 +20,61 @@ uniform mat4 view;
 uniform mat4 projection;
 uniform mat4 lightSpaceMatrix;
 
+const int MAX_BONES = 100;
+uniform mat4 finalBonesMatrices[MAX_BONES];
+uniform bool u_HasAnimation;
+
 void main()
 {
-    vec4 worldPos = model * vec4(aPos, 1.0);
+    vec4 totalPosition = vec4(0.0);
+    vec3 totalNormal = vec3(0.0);
+    vec3 totalTangent = vec3(0.0);
+
+    if (u_HasAnimation)
+    {
+        float totalWeight = 0.0;
+        for (int i = 0; i < 4; ++i)
+        {
+            if (aBoneIds[i] < 0 || aBoneIds[i] >= MAX_BONES)
+                continue;
+            float weight = aWeights[i];
+            if (weight <= 0.0)
+                continue;
+
+            vec4 localPos = finalBonesMatrices[aBoneIds[i]] * vec4(aPos, 1.0);
+            totalPosition += localPos * weight;
+
+            mat3 boneMat3 = mat3(finalBonesMatrices[aBoneIds[i]]);
+            totalNormal += (boneMat3 * aNormal) * weight;
+            totalTangent += (boneMat3 * aTangent) * weight;
+            totalWeight += weight;
+        }
+
+        if (totalWeight < 0.001)
+        {
+            totalPosition = vec4(aPos, 1.0);
+            totalNormal = aNormal;
+            totalTangent = aTangent;
+        }
+    }
+    else
+    {
+        totalPosition = vec4(aPos, 1.0);
+        totalNormal = aNormal;
+        totalTangent = aTangent;
+    }
+
+    vec4 worldPos = model * totalPosition;
     FragPos = vec3(worldPos);
 
     // Transformar normales y tangentes con la matriz normal
     mat3 normalMatrix = mat3(transpose(inverse(model)));
-    Normal = normalize(normalMatrix * aNormal);
+    Normal = normalize(normalMatrix * totalNormal);
     TexCoords = aTexCoords;
     VertexColor = aColor;
 
     // Cálculo y re-ortogonalización de la base TBN (Gram-Schmidt)
-    vec3 T = normalize(normalMatrix * aTangent);
+    vec3 T = normalize(normalMatrix * totalTangent);
     vec3 N = Normal;
     T = normalize(T - dot(T, N) * N);
     vec3 B = cross(N, T);

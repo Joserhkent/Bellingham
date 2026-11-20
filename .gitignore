@@ -1,5 +1,6 @@
 # Build directories
 build/
+build_asan/
 bin/
 out/
 
@@ -28,6 +29,8 @@ imgui.ini
 # Privacidad de datos biométricos y fotos de campo (Regla 10 y Enunciado Docente)
 assets/textures/faces/
 assets/photos/
+data/avatares/
+docs/avatares/raw/
 assets/audio/recordings/
 *.wav
 *.mp3

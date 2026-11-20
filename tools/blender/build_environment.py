@@ -562,36 +562,36 @@ def build_full_pavilion(data, obj_path):
 
     # Escalera Oeste (4 tramos con descansos continuos)
     # Descanso Piso 3 (y=6.00 m)
-    builder.add_box((-30.00, 5.90, 0.0), (2.00, 0.20, w_landing_z))
+    builder.add_box((-29.75, 5.90, 0.0), (1.50, 0.20, w_landing_z))
     # Tramo 1: Piso 3 (y=6.00 m) -> Descanso 1 (y=4.50 m)
     builder.add_stair_flight((-30.5, 6.00, z_desc), (-33.5, 4.50, z_desc), w_flight)
-    builder.add_box((-34.00, 4.40, 0.0), (1.20, 0.20, w_landing_z)) # Descanso intermedio 1 (Piso 2.5)
+    builder.add_box((-34.05, 4.40, 0.0), (1.10, 0.20, w_landing_z)) # Descanso intermedio 1 (Piso 2.5)
 
     # Tramo 2: Descanso 1 (y=4.50 m) -> Piso 2 (y=3.00 m)
     builder.add_stair_flight((-33.5, 4.50, z_asce), (-30.5, 3.00, z_asce), w_flight)
-    builder.add_box((-30.00, 2.90, 0.0), (2.00, 0.20, w_landing_z)) # Descanso Nivel Piso 2
+    builder.add_box((-29.75, 2.90, 0.0), (1.50, 0.20, w_landing_z)) # Descanso Nivel Piso 2
 
     # Tramo 3: Piso 2 (y=3.00 m) -> Descanso 2 (y=1.50 m)
     builder.add_stair_flight((-30.5, 3.00, z_desc), (-33.5, 1.50, z_desc), w_flight)
-    builder.add_box((-34.00, 1.40, 0.0), (1.20, 0.20, w_landing_z)) # Descanso intermedio 2 (Piso 1.5)
+    builder.add_box((-34.05, 1.40, 0.0), (1.10, 0.20, w_landing_z)) # Descanso intermedio 2 (Piso 1.5)
 
     # Tramo 4: Descanso 2 (y=1.50 m) -> Planta Baja (y=0.00 m)
     builder.add_stair_flight((-33.5, 1.50, z_asce), (-30.5, 0.00, z_asce), w_flight)
 
     # Escalera Este (4 tramos con descansos continuos)
     # Descanso Piso 3 (y=6.00 m)
-    builder.add_box((30.00, 5.90, 0.0), (2.00, 0.20, w_landing_z))
+    builder.add_box((29.75, 5.90, 0.0), (1.50, 0.20, w_landing_z))
     # Tramo 1: Piso 3 (y=6.00 m) -> Descanso 1 (y=4.50 m)
     builder.add_stair_flight((30.5, 6.00, z_desc), (33.5, 4.50, z_desc), w_flight)
-    builder.add_box((34.00, 4.40, 0.0), (1.20, 0.20, w_landing_z))
+    builder.add_box((34.05, 4.40, 0.0), (1.10, 0.20, w_landing_z))
 
     # Tramo 2: Descanso 1 (y=4.50 m) -> Piso 2 (y=3.00 m)
     builder.add_stair_flight((33.5, 4.50, z_asce), (30.5, 3.00, z_asce), w_flight)
-    builder.add_box((30.00, 2.90, 0.0), (2.00, 0.20, w_landing_z))
+    builder.add_box((29.75, 2.90, 0.0), (1.50, 0.20, w_landing_z))
 
     # Tramo 3: Piso 2 (y=3.00 m) -> Descanso 2 (y=1.50 m)
     builder.add_stair_flight((30.5, 3.00, z_desc), (33.5, 1.50, z_desc), w_flight)
-    builder.add_box((34.00, 1.40, 0.0), (1.20, 0.20, w_landing_z))
+    builder.add_box((34.05, 1.40, 0.0), (1.10, 0.20, w_landing_z))
 
     # Tramo 4: Descanso 2 (y=1.50 m) -> Planta Baja (y=0.00 m)
     builder.add_stair_flight((33.5, 1.50, z_asce), (30.5, 0.00, z_asce), w_flight)

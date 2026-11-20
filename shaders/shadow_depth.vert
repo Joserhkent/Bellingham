@@ -1,10 +1,40 @@
 #version 330 core
 layout (location = 0) in vec3 aPos;
+layout (location = 6) in ivec4 aBoneIds;
+layout (location = 7) in vec4 aWeights;
 
 uniform mat4 lightSpaceMatrix;
 uniform mat4 model;
 
+const int MAX_BONES = 100;
+uniform mat4 finalBonesMatrices[MAX_BONES];
+uniform bool u_HasAnimation;
+
 void main()
 {
-    gl_Position = lightSpaceMatrix * model * vec4(aPos, 1.0);
+    vec4 totalPosition = vec4(0.0);
+    if (u_HasAnimation)
+    {
+        float totalWeight = 0.0;
+        for (int i = 0; i < 4; ++i)
+        {
+            if (aBoneIds[i] < 0 || aBoneIds[i] >= MAX_BONES)
+                continue;
+            float weight = aWeights[i];
+            if (weight <= 0.0)
+                continue;
+            totalPosition += (finalBonesMatrices[aBoneIds[i]] * vec4(aPos, 1.0)) * weight;
+            totalWeight += weight;
+        }
+        if (totalWeight < 0.001)
+        {
+            totalPosition = vec4(aPos, 1.0);
+        }
+    }
+    else
+    {
+        totalPosition = vec4(aPos, 1.0);
+    }
+
+    gl_Position = lightSpaceMatrix * model * totalPosition;
 }

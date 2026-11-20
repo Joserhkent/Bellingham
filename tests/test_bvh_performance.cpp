@@ -77,12 +77,22 @@ int main()
         // 3. Generar conjunto de rayos de prueba (rayos verticales, oblicuos y de miss)
         std::vector<Ray> testRays;
 
-        // Rejilla de rayos verticales cubriendo el pabellón (-30 a +30 en X, -10 a +10 en Z)
+        // Rejilla de rayos verticales cubriendo el pabellón (-28 a +28 en X, -9 a +9 en Z)
         for (float x = -28.0f; x <= 28.0f; x += 3.5f)
         {
             for (float z = -9.0f; z <= 9.0f; z += 2.0f)
             {
                 testRays.emplace_back(glm::vec3(x, 5.0f, z), glm::vec3(0.0f, -1.0f, 0.0f));
+            }
+        }
+
+        // Rayos dedicados sobre los peldaños de ambas cajas de escaleras
+        for (float x = -33.5f; x <= -30.5f; x += 0.35f)
+        {
+            for (float z : {-1.0f, 0.0f, 1.0f})
+            {
+                testRays.emplace_back(glm::vec3(x, 7.5f, z), glm::vec3(0.0f, -1.0f, 0.0f));
+                testRays.emplace_back(glm::vec3(-x, 7.5f, z), glm::vec3(0.0f, -1.0f, 0.0f));
             }
         }
 
@@ -93,11 +103,18 @@ int main()
             testRays.emplace_back(glm::vec3(35.0f, 1.0f, z), glm::vec3(-1.0f, 0.0f, 0.0f));
         }
 
+        // Rayos oblicuos apuntando a esquinas y columnas
+        for (float ang = 0.0f; ang < 6.28f; ang += 0.785f)
+        {
+            glm::vec3 dir = glm::normalize(glm::vec3(std::cos(ang), -0.7f, std::sin(ang)));
+            testRays.emplace_back(glm::vec3(0.0f, 4.0f, 0.0f), dir);
+        }
+
         // Rayos de fallo asegurado (fuera del edificio)
         testRays.emplace_back(glm::vec3(0.0f, 50.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
         testRays.emplace_back(glm::vec3(-80.0f, 10.0f, -80.0f), glm::vec3(-1.0f, 0.0f, 0.0f));
 
-        std::cout << "\nEjecutando " << testRays.size() << " pruebas comparativas (Lineal vs BVH)...\n";
+        std::cout << "\nEjecutando " << testRays.size() << " pruebas comparativas exhaustivas (Lineal vs BVH)...\n";
 
         glm::mat4 modelMat = glm::mat4(1.0f);
         size_t hitsCount = 0;
@@ -106,6 +123,11 @@ int main()
         size_t totalLinearTriTests = 0;
         size_t totalBvhAABBTests = 0;
         size_t totalBvhTriTests = 0;
+
+        float maxTDiff = 0.0f;
+        float maxHitPtDiff = 0.0f;
+        float maxVertPosDiff = 0.0f;
+        float maxVertNormalDiff = 0.0f;
 
         auto startLinear = std::chrono::high_resolution_clock::now();
         for (const auto& ray : testRays)
@@ -133,9 +155,20 @@ int main()
             if (hitLin)
             {
                 hitsCount++;
-                assert(std::abs(tLin - tBvh) < 1e-4f && "La distancia t debe ser idéntica entre BVH y Lineal.");
-                assert(glm::distance(hitPtLin, hitPtBvh) < 1e-4f && "El punto de impacto debe ser idéntico.");
-                assert(glm::distance(vertLin.Position, vertBvh.Position) < 1e-4f && "El vértice más cercano debe coincidir.");
+                float dt = std::abs(tLin - tBvh);
+                float dHit = glm::distance(hitPtLin, hitPtBvh);
+                float dPos = glm::distance(vertLin.Position, vertBvh.Position);
+                float dNorm = glm::distance(vertLin.Normal, vertBvh.Normal);
+
+                if (dt > maxTDiff) maxTDiff = dt;
+                if (dHit > maxHitPtDiff) maxHitPtDiff = dHit;
+                if (dPos > maxVertPosDiff) maxVertPosDiff = dPos;
+                if (dNorm > maxVertNormalDiff) maxVertNormalDiff = dNorm;
+
+                assert(dt < 1e-4f && "La distancia t debe ser idéntica entre BVH y Lineal.");
+                assert(dHit < 1e-4f && "El punto de impacto debe ser idéntico.");
+                assert(dPos < 1e-4f && "El vértice más cercano debe coincidir.");
+                assert(dNorm < 1e-4f && "La normal de superficie del impacto debe coincidir.");
             }
             else
             {
@@ -147,6 +180,10 @@ int main()
 
         std::cout << "\n--- RESULTADOS OBSERVADOS DE LA AUDITORÍA ESPACIAL ---\n";
         std::cout << "  Impactos verificados: " << hitsCount << " | Rayos sin impacto: " << missesCount << "\n";
+        std::cout << "  Divergencia maxima en distancia t:         " << maxTDiff << " m (esperado < 1e-4)\n";
+        std::cout << "  Divergencia maxima en punto de impacto:    " << maxHitPtDiff << " m (esperado < 1e-4)\n";
+        std::cout << "  Divergencia maxima en posicion de vertice: " << maxVertPosDiff << " m (esperado < 1e-4)\n";
+        std::cout << "  Divergencia maxima en normal de vertice:   " << maxVertNormalDiff << " (esperado < 1e-4)\n";
         std::cout << "  Total Pruebas de Triángulos en Búsqueda Lineal O(N): " << totalLinearTriTests << "\n";
         std::cout << "  Total Pruebas en BVH O(log N): " << (totalBvhAABBTests + totalBvhTriTests)
                   << " (AABB: " << totalBvhAABBTests << " + Triángulos: " << totalBvhTriTests << ")\n";

@@ -32,6 +32,10 @@ set(SOURCES
     src/core/stb_image.cpp
     src/nav/NavGraph.cpp
     src/nav/Avatar.cpp
+    src/anim/Bone.cpp
+    src/anim/Animation.cpp
+    src/anim/Animator.cpp
+    src/anim/HumanoidRig.cpp
     src/ui/Inspector.cpp
     src/ui/Gizmo.cpp
     external/glad/src/gl.c
@@ -74,6 +78,7 @@ add_executable(test_raycast
     src/core/BVH.cpp
     src/core/Model.cpp
     src/core/Entity.cpp
+    src/anim/HumanoidRig.cpp
     src/core/stb_image.cpp
     src/nav/NavGraph.cpp
     external/glad/src/gl.c
@@ -122,6 +127,7 @@ add_executable(test_bvh_performance
     src/core/BVH.cpp
     src/core/Mesh.cpp
     src/core/Model.cpp
+    src/anim/HumanoidRig.cpp
     src/core/Shader.cpp
     src/core/stb_image.cpp
     external/glad/src/gl.c
@@ -132,6 +138,34 @@ target_include_directories(test_bvh_performance PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/external/glad/include
 )
 target_link_libraries(test_bvh_performance PRIVATE
+    glfw
+    glm::glm
+    assimp
+    GL
+    ${CMAKE_DL_LIBS}
+)
+
+# Test unitario headless de suelo y locomoción continua en escaleras (Fase 4 / Requisito 1.b)
+add_executable(test_stair_locomotion
+    tests/test_stair_locomotion.cpp
+    src/core/BVH.cpp
+    src/core/Mesh.cpp
+    src/core/Model.cpp
+    src/core/Entity.cpp
+    src/core/Transform.cpp
+    src/core/CubeMesh.cpp
+    src/core/CapsuleMesh.cpp
+    src/core/Shader.cpp
+    src/anim/HumanoidRig.cpp
+    src/core/stb_image.cpp
+    external/glad/src/gl.c
+)
+target_include_directories(test_stair_locomotion PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/external/glad/include
+)
+target_link_libraries(test_stair_locomotion PRIVATE
     glfw
     glm::glm
     assimp
@@ -156,6 +190,10 @@ add_executable(generate_screenshots
     src/core/stb_image.cpp
     src/nav/NavGraph.cpp
     src/nav/Avatar.cpp
+    src/anim/Bone.cpp
+    src/anim/Animation.cpp
+    src/anim/Animator.cpp
+    src/anim/HumanoidRig.cpp
     src/ui/Gizmo.cpp
     external/glad/src/gl.c
 )
@@ -170,6 +208,23 @@ target_link_libraries(generate_screenshots PRIVATE
     assimp
     GL
     ${CMAKE_DL_LIBS}
+)
+
+# Test unitario de animación esquelética y GPU Skinning (Fase 4 / Requisitos 4.3 y 4.4)
+add_executable(test_skeletal_animation
+    tests/test_skeletal_animation.cpp
+    src/anim/Bone.cpp
+    src/anim/Animation.cpp
+    src/anim/Animator.cpp
+    src/anim/HumanoidRig.cpp
+)
+target_include_directories(test_skeletal_animation PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+target_link_libraries(test_skeletal_animation PRIVATE
+    glm::glm
+    assimp
 )
 
 # Copiar recursos (shaders y assets) al directorio de compilación
