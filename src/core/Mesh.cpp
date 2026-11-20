@@ -4,6 +4,7 @@ Mesh::Mesh(const std::vector<Vertex>& vertices,
            const std::vector<unsigned int>& indices,
            const std::vector<Texture>& textures)
     : vertices(vertices),
+      baseVertices(vertices),
       indices(indices),
       textures(textures),
       VAO(0), VBO(0), EBO(0)
@@ -22,8 +23,12 @@ Mesh::~Mesh()
 
 Mesh::Mesh(Mesh&& other) noexcept
     : vertices(std::move(other.vertices)),
+      baseVertices(std::move(other.baseVertices)),
       indices(std::move(other.indices)),
       textures(std::move(other.textures)),
+      morphTargets(std::move(other.morphTargets)),
+      hasMorphTargets(other.hasMorphTargets),
+      morphDirty(other.morphDirty),
       localAABB(other.localAABB),
       bvh(std::move(other.bvh)),
       useBVH(other.useBVH),
@@ -45,8 +50,12 @@ Mesh& Mesh::operator=(Mesh&& other) noexcept
         if (VAO != 0) glDeleteVertexArrays(1, &VAO);
 
         vertices = std::move(other.vertices);
+        baseVertices = std::move(other.baseVertices);
         indices = std::move(other.indices);
         textures = std::move(other.textures);
+        morphTargets = std::move(other.morphTargets);
+        hasMorphTargets = other.hasMorphTargets;
+        morphDirty = other.morphDirty;
         localAABB = other.localAABB;
         bvh = std::move(other.bvh);
         useBVH = other.useBVH;
@@ -59,6 +68,64 @@ Mesh& Mesh::operator=(Mesh&& other) noexcept
         other.EBO = 0;
     }
     return *this;
+}
+
+void Mesh::addMorphTarget(const MorphTarget& target)
+{
+    morphTargets.push_back(target);
+    hasMorphTargets = true;
+}
+
+void Mesh::setMorphWeight(size_t index, float weight)
+{
+    if (index < morphTargets.size())
+    {
+        morphTargets[index].weight = std::clamp(weight, 0.0f, 1.0f);
+        morphDirty = true;
+    }
+}
+
+void Mesh::setMorphWeight(const std::string& name, float weight)
+{
+    for (auto& mt : morphTargets)
+    {
+        if (mt.name == name)
+        {
+            mt.weight = std::clamp(weight, 0.0f, 1.0f);
+            morphDirty = true;
+            return;
+        }
+    }
+}
+
+void Mesh::updateMorphBuffers()
+{
+    if (!hasMorphTargets || !morphDirty || VBO == 0) return;
+
+    for (size_t i = 0; i < vertices.size() && i < baseVertices.size(); ++i)
+    {
+        glm::vec3 pos = baseVertices[i].Position;
+        glm::vec3 norm = baseVertices[i].Normal;
+
+        for (const auto& mt : morphTargets)
+        {
+            if (mt.weight > 1e-4f)
+            {
+                if (i < mt.positionDeltas.size()) pos += mt.positionDeltas[i] * mt.weight;
+                if (i < mt.normalDeltas.size()) norm += mt.normalDeltas[i] * mt.weight;
+            }
+        }
+
+        vertices[i].Position = pos;
+        float len = glm::length(norm);
+        if (len > 1e-4f) vertices[i].Normal = norm / len;
+    }
+
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, vertices.size() * sizeof(Vertex), vertices.data());
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+
+    morphDirty = false;
 }
 
 void Mesh::computeAABB()
@@ -121,6 +188,11 @@ void Mesh::setupMesh()
 
 void Mesh::draw(const Shader& shader) const
 {
+    if (hasMorphTargets && morphDirty)
+    {
+        const_cast<Mesh*>(this)->updateMorphBuffers();
+    }
+
     unsigned int diffuseNr = 1;
     unsigned int specularNr = 1;
 

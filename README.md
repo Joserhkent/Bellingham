@@ -117,13 +117,18 @@ Para mallas sin mapa UV predefinido, se determinan las coordenadas $(u, v)$ proy
 ```bash
 ./run.sh
 ```
-*(O alternativamente: `make run`)*
+*(O alternativamente: `make run` o `cmake -B build -S . && cmake --build build -j$(nproc) && ./build/grafiK`)*
 
-Para ejecutar los tests unitarios automatizados:
+Para ejecutar la suite completa de tests unitarios automatizados:
 ```bash
-./build/test_pipeline_math
-./build/test_raycast
-./build/test_navmode
+./build/test_social_forces       # Test Fase 5: Fuerzas sociales, repulsión, fricción, círculo-AABB, multitud 40 agentes
+./build/test_placeholder_loading # Test Fase 4b: Carga genérica Assimp de 5 GLBs, 22 huesos + Jaw, clips y visemas
+./build/test_skeletal_animation  # Test Fase 4: Skinning GPU, SLERP/LERP, matriz de enlace y 4 clips
+./build/test_stair_locomotion    # Test Fase 4: Locomoción en peldaños (pies a <= 1 cm del suelo, sin caídas)
+./build/test_bvh_performance     # Test Fase 3: BVH vs búsqueda lineal con hitPoint idéntico
+./build/test_pipeline_math       # Test Fase 2: Matemáticas de pipeline (residuo < 1e-4 con double), frustum, TBN
+./build/test_navmode             # Test Fase 1: 8 escenarios de control de ratón
+./build/test_raycast             # Test Fase 1: Ray casting analítico Möller-Trumbore
 ```
 
 Para generar la batería completa de capturas de pantalla reales:
@@ -133,20 +138,52 @@ Para generar la batería completa de capturas de pantalla reales:
 
 ---
 
-## 5. Controles de Usuario y Máquina de Estados (NavMode)
+## 5. Controles de Usuario y Mapa de Teclas Completo
 
-| Entrada / Tecla | Acción |
-|---|---|
-| **Clic Izquierdo (< 4 px)** | **Seleccionar objeto 3D** con Ray Casting analítico (halo dorado y datos en Inspector). |
-| **Arrastre Izquierdo (> 4 px)** | **Orbitar** alrededor del centro de la escena o del objeto seleccionado sin disparar selección al soltar. |
-| **Clic Derecho (Mantener)** | Modo **Look**: orientación de vista con ratón sin alterar la posición de la cámara. |
-| **Clic Central (Mantener)** | Modo **Pan**: traslación transversal en el plano de vista de la cámara. |
-| **TAB** | Conmutar entre modo normal y modo **FPS** (cursor capturado, mira al centro, clic izquierdo selecciona al centro). |
-| **ESC** | Liberar cursor y volver al modo `Idle` sin cerrar la ventana. |
-| **F** | Ciclar máquina de estados de emergencia: `Normal` $\to$ `Alerta` (estrobo $\le 2\text{ Hz}$) $\to$ `Evacuacion` $\to$ `Normal`. |
-| **W, A, S, D** / **Flechas** | Desplazar la cámara (adelante, izquierda, atrás, derecha). |
-| **Espacio** / **Shift** | Elevar / Descender cámara verticalmente. |
-| **Ctrl (Mantener)** | Vuelo rápido (aumenta velocidad 2.5x). |
-| **M** | Conmutar entre modelo Phong clásico y Blinn-Phong. |
-| **P** | Iniciar o pausar el giro automático de la entidad seleccionada. |
-| **R** | Restablecer transformaciones y vista de cámara inicial. |
+| Entrada / Tecla | Modo / Contexto | Acción |
+|---|---|---|
+| **Clic Izquierdo (< 4 px)** | Cualquier modo | **Seleccionar objeto 3D** con Ray Casting analítico (halo dorado y datos en Inspector). |
+| **Arrastre Izquierdo (> 4 px)**| Cámara Libre / Inspección | **Orbitar** alrededor del centro de la escena o del objeto seleccionado. |
+| **Clic Derecho (Mantener)** | Modo Look | Orientación de vista con ratón sin alterar la posición de la cámara. |
+| **Clic Central (Mantener)** | Modo Pan | Traslación transversal en el plano de vista de la cámara. |
+| **TAB** | Cualquier modo | Conmutar entre modo normal y modo **FPS** (cursor capturado, mira al centro). |
+| **ESC** | Modo FPS / Orbit | Liberar cursor y volver al modo `Idle` sin cerrar la ventana. |
+| **W, A, S, D** / **Flechas** | Libre / FPS / Avatar | Desplazar cámara o mover manualmente al avatar activo en tercera persona. |
+| **C** | Cualquier modo | Conmutar entre cámara de vuelo libre y **Control Manual de Avatar en Tercera Persona**. |
+| **R** | **Modo Avatar (Tercera Persona)** | **Postura de Alerta / Reacción** del avatar (`AvatarAnimState::Alert`). |
+| **Shift + R** | **Modo Libre / Global** | **Restablecer transformaciones** de todas las entidades y vista de cámara a valores iniciales. |
+| **V** | Global | Alternar **Colisión con Muros** ON/OFF (paredes impenetrables vs modo noclip/espectador). |
+| **T** | Global | Alternar **Corte de Techo Arquitectónico** (permite ver interiores de aulas desde arriba). |
+| **B** | Global | Alternar **Corte de Energía (Blackout)** con iluminación estroboscópica de emergencia. |
+| **F** / **E** | Global | Ciclar estados de emergencia: `Normal` $\to$ `Alerta` $\to$ `Evacuacion` (activa multitud SFM). |
+| **1, 2, 3** | Global | Teletransportar cámara al pasillo central de **Piso 1**, **Piso 2** o **Piso 3**. |
+| **4** | Global | Teletransportar cámara a la explanada exterior del pabellón. |
+| **F1** | Global | Mostrar / Ocultar **Inspector Gráfico Técnico** (Dear ImGui). |
+| **F2** | Global | Mostrar / Ocultar cajas delimitadoras alámbricas **AABB**. |
+| **M** | Global | Conmutar entre modelo Phong clásico y Blinn-Phong. |
+| **P** | Global | Iniciar o pausar el giro automático de la entidad seleccionada. |
+| **F12** | Global | Guardar captura de pantalla manual en PNG. |
+
+---
+
+## 6. Módulos Avanzados Implementados
+
+### A. Fase 4b: Avatares Placeholder 3D y Visemas Faciales
+* Generación procedural en Blender headless (`tools/blender/make_placeholder_avatars.py`) de 5 avatares diferenciados para los integrantes (altura, complexión, ropa, piel neutra).
+* Esqueleto anatómico estándar de 22 huesos con inclusión obligatoria del hueso mandibular `Jaw`.
+* 4 clips de animación esquelética canónicos: `idle`, `walk`, `turn`, `react`.
+* 8 Morph Targets (Shape Keys) faciales exportados en GLB: `viseme_rest`, `viseme_A`, `viseme_E`, `viseme_I`, `viseme_O`, `viseme_U`, `viseme_MBP`, `viseme_FV`.
+* Carga genérica en C++ con Assimp (`assets/avatars/placeholder/<nombre>_PLACEHOLDER.glb`), priorizando `<nombre>_real.glb` si existe.
+* Etiqueta tridimensional en viewport sobre la cabeza: `[PLACEHOLDER] <nombre>`.
+* Compatibilidad con rigs externos hasta 100 huesos (como Mixamo) sin alteración de código.
+
+### B. Fase 5: Simulación de Evacuación con Fuerzas Sociales
+* Implementación en C++17 del Modelo de Fuerzas Sociales (Helbing & Molnár 1995; Helbing et al. 2000):
+  * Fuerza hacia la velocidad deseada ($\tau = 0.5\text{ s}$).
+  * Fuerza repulsiva socio-psicológica con anisotropía visual frontal ($w(\varphi)$, $\lambda = 0.5$).
+  * Contacto elástico ($k = 1.2 \times 10^5\text{ kg/s}^2$) y fricción de deslizamiento ($\kappa = 2.4 \times 10^5\text{ kg/(m}\cdot\text{s)}$).
+  * Repulsión de muros y barreras arquitectónicas.
+* **Resolución Rígida Círculo-AABB (LearnOpenGL):** Garantiza matemáticamente 0 penetración o solapamiento de avatares contra muros del pabellón.
+* **Población Configurable:** 5 integrantes del equipo + $N \in [15, 60]$ agentes de fondo (slider en Inspector).
+* **Perfiles de Movilidad:** `NORMAL` ($v^0 \sim 1.3\text{ m/s}$) vs `REDUCED` ($v^0 \sim 0.65\text{ m/s}$, mayor radio corporal y retardo).
+* **Puntaje Dinámico de Riesgo ($R_i \in [0, 100]$):** Calcula distancia restante a salida segura, densidad/congestión local, perfil de movilidad y estancamiento para identificar en tiempo real al Top 5 de agentes en mayor peligro y detectar cuellos de botella.

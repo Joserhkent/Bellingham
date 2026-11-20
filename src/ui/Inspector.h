@@ -15,6 +15,7 @@
 
 struct GLFWwindow;
 class Gizmo;
+class CrowdSimulator;
 
 class Inspector
 {
@@ -63,7 +64,8 @@ public:
                 const struct CullStatistics* cullStats = nullptr,
                 bool* enableBlackout = nullptr,
                 bool* enableGamma = nullptr,
-                float* sceneVisibilityMetric = nullptr);
+                float* sceneVisibilityMetric = nullptr,
+                CrowdSimulator* crowdSim = nullptr);
     void endFrame();
     void shutdown();
 

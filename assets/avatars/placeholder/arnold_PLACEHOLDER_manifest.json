@@ -1,0 +1,61 @@
+{
+  "avatar_name": "arnold",
+  "asset_name": "arnold_PLACEHOLDER",
+  "bones_count": 22,
+  "bones": [
+    "Pelvis",
+    "Spine",
+    "Chest",
+    "Neck",
+    "Head",
+    "Jaw",
+    "Clavicle_L",
+    "UpperArm_L",
+    "Forearm_L",
+    "Hand_L",
+    "Clavicle_R",
+    "UpperArm_R",
+    "Forearm_R",
+    "Hand_R",
+    "Thigh_L",
+    "Shin_L",
+    "Foot_L",
+    "Toe_L",
+    "Thigh_R",
+    "Shin_R",
+    "Foot_R",
+    "Toe_R"
+  ],
+  "has_jaw_bone": true,
+  "shape_keys_count": 8,
+  "shape_keys": [
+    "viseme_rest",
+    "viseme_A",
+    "viseme_E",
+    "viseme_I",
+    "viseme_O",
+    "viseme_U",
+    "viseme_MBP",
+    "viseme_FV"
+  ],
+  "clips_count": 4,
+  "clips": [
+    "idle",
+    "walk",
+    "turn",
+    "react"
+  ],
+  "geometry": {
+    "vertices": 366,
+    "polygons": 302,
+    "triangles": 664,
+    "has_uvs": true,
+    "materials_count": 4
+  },
+  "files": {
+    "glb": "arnold_PLACEHOLDER.glb",
+    "fbx": "arnold_PLACEHOLDER.fbx",
+    "obj": "arnold_PLACEHOLDER.obj",
+    "mtl": "arnold_PLACEHOLDER.mtl"
+  }
+}

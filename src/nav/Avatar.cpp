@@ -3,6 +3,7 @@
 #include "../core/Ray.h"
 #include <cmath>
 #include <algorithm>
+#include <fstream>
 #include <glm/gtc/constants.hpp>
 
 std::map<std::string, std::shared_ptr<Model>> Avatar::s_memberModels;
@@ -33,10 +34,19 @@ Avatar::Avatar()
       transform(glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f), glm::vec3(1.0f)),
       color(0.10f, 0.85f, 0.70f),
       speed(3.2f),
-      reactionDelay(0.4f)
+      reactionDelay(0.4f),
+      isPlaceholder(true)
 {
     initAnimations();
-    animator.playAnimation(s_idleAnim, 0.0f);
+    auto model = getModelForAvatar(name);
+    if (model && model->hasAnimation("idle"))
+    {
+        animator.playAnimation(model->getAnimation("idle"), 0.0f);
+    }
+    else
+    {
+        animator.playAnimation(s_idleAnim, 0.0f);
+    }
     animState = AvatarAnimState::Idle;
 }
 
@@ -49,10 +59,28 @@ Avatar::Avatar(const std::string& name, const glm::vec3& color, float speed, flo
       transform(glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f), glm::vec3(1.0f)),
       color(color),
       speed(speed),
-      reactionDelay(reactionDelay)
+      reactionDelay(reactionDelay),
+      isPlaceholder(true)
 {
     initAnimations();
-    animator.playAnimation(s_idleAnim, 0.0f);
+    std::string key = "joserh";
+    if (name.find("Jean") != std::string::npos) key = "jean";
+    else if (name.find("Joaquin") != std::string::npos) key = "joaquin";
+    else if (name.find("Alex") != std::string::npos) key = "alex";
+    else if (name.find("Arnold") != std::string::npos) key = "arnold";
+
+    std::ifstream realFile("assets/avatars/" + key + "_real.glb");
+    isPlaceholder = !realFile.good();
+
+    auto model = getModelForAvatar(name);
+    if (model && model->hasAnimation("idle"))
+    {
+        animator.playAnimation(model->getAnimation("idle"), 0.0f);
+    }
+    else
+    {
+        animator.playAnimation(s_idleAnim, 0.0f);
+    }
     animState = AvatarAnimState::Idle;
 }
 
@@ -65,19 +93,38 @@ void Avatar::setAnimationState(AvatarAnimState newState, float blendDuration)
     if (newState == animState) return;
 
     animState = newState;
+    auto model = getModelForAvatar(name);
+
     switch (newState)
     {
         case AvatarAnimState::Idle:
-            animator.playAnimation(s_idleAnim, blendDuration);
+            if (model && model->hasAnimation("idle"))
+                animator.playAnimation(model->getAnimation("idle"), blendDuration);
+            else
+                animator.playAnimation(s_idleAnim, blendDuration);
             break;
         case AvatarAnimState::Walk:
-            animator.playAnimation(s_walkAnim, blendDuration);
+            if (model && model->hasAnimation("walk"))
+                animator.playAnimation(model->getAnimation("walk"), blendDuration);
+            else
+                animator.playAnimation(s_walkAnim, blendDuration);
             break;
         case AvatarAnimState::Turn:
-            animator.playAnimation(s_turnAnim, blendDuration);
+            if (model && model->hasAnimation("turn"))
+                animator.playAnimation(model->getAnimation("turn"), blendDuration);
+            else
+                animator.playAnimation(s_turnAnim, blendDuration);
             break;
         case AvatarAnimState::Alert:
-            animator.playAnimation(s_alertAnim, blendDuration);
+            if (model && (model->hasAnimation("react") || model->hasAnimation("alert")))
+            {
+                auto anim = model->hasAnimation("react") ? model->getAnimation("react") : model->getAnimation("alert");
+                animator.playAnimation(anim, blendDuration);
+            }
+            else
+            {
+                animator.playAnimation(s_alertAnim, blendDuration);
+            }
             break;
     }
 }
@@ -297,23 +344,74 @@ void Avatar::update(float deltaTime, bool emergencyActive, const Entity* buildin
 
 std::shared_ptr<Model> Avatar::getModelForAvatar(const std::string& name)
 {
-    std::string key = "humanoid";
-    if (name.find("Joserh") != std::string::npos) key = "humanoid_joserh";
-    else if (name.find("Jean") != std::string::npos) key = "humanoid_jean";
-    else if (name.find("Joaquin") != std::string::npos) key = "humanoid_joaquin";
-    else if (name.find("Alex") != std::string::npos) key = "humanoid_alex";
-    else if (name.find("Arnold") != std::string::npos) key = "humanoid_arnold";
+    std::string memberKey = "joserh";
+    if (name.find("Jean") != std::string::npos) memberKey = "jean";
+    else if (name.find("Joaquin") != std::string::npos) memberKey = "joaquin";
+    else if (name.find("Alex") != std::string::npos) memberKey = "alex";
+    else if (name.find("Arnold") != std::string::npos) memberKey = "arnold";
 
-    auto it = s_memberModels.find(key);
+    auto it = s_memberModels.find(memberKey);
     if (it != s_memberModels.end())
     {
         return it->second;
     }
 
-    std::string path = "assets/models/" + key + ".obj";
-    auto newModel = std::make_shared<Model>(path);
-    s_memberModels[key] = newModel;
+    // Prioridad 1: Modelo real GLB personalizado (<nombre>_real.glb)
+    std::string realPath = "assets/avatars/" + memberKey + "_real.glb";
+    std::ifstream testReal(realPath);
+    if (testReal.good())
+    {
+        testReal.close();
+        auto newModel = std::make_shared<Model>(realPath);
+        s_memberModels[memberKey] = newModel;
+        return newModel;
+    }
+    testReal.close();
+
+    // Prioridad 2: Modelo placeholder GLB generado en Blender con 22 huesos, visemas y 4 clips
+    std::string placeholderPath = "assets/avatars/placeholder/" + memberKey + "_PLACEHOLDER.glb";
+    std::ifstream testPlaceholder(placeholderPath);
+    if (testPlaceholder.good())
+    {
+        testPlaceholder.close();
+        auto newModel = std::make_shared<Model>(placeholderPath);
+        s_memberModels[memberKey] = newModel;
+        return newModel;
+    }
+    testPlaceholder.close();
+
+    // Prioridad 3: Respaldo procedimental en formato OBJ
+    std::string fallbackPath = "assets/models/humanoid_" + memberKey + ".obj";
+    auto newModel = std::make_shared<Model>(fallbackPath);
+    s_memberModels[memberKey] = newModel;
     return newModel;
+}
+
+void Avatar::setViseme(int id, float weight)
+{
+    auto model = getModelForAvatar(name);
+    if (model)
+    {
+        model->setViseme(id, weight);
+    }
+}
+
+void Avatar::setViseme(const std::string& vName, float weight)
+{
+    auto model = getModelForAvatar(name);
+    if (model)
+    {
+        model->setViseme(vName, weight);
+    }
+}
+
+void Avatar::resetVisemes()
+{
+    auto model = getModelForAvatar(name);
+    if (model)
+    {
+        model->resetVisemes();
+    }
 }
 
 void Avatar::draw(const Shader& shader) const

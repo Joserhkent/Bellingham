@@ -1,5 +1,6 @@
 #include "Animation.h"
 #include "HumanoidRig.h"
+#include <assimp/scene.h>
 #include <glm/gtc/quaternion.hpp>
 #include <algorithm>
 
@@ -21,6 +22,33 @@ Animation::Animation(const std::string& name, float duration, float ticksPerSeco
     : m_Name(name), m_Duration(duration), m_TicksPerSecond(ticksPerSecond),
       m_Bones(bones), m_RootNode(rootNode), m_BoneInfoMap(boneInfoMap)
 {
+}
+
+Animation::Animation(const aiAnimation* animation,
+                     const std::unordered_map<std::string, BoneInfo>& boneInfoMap,
+                     const AssimpNodeData& rootNode)
+    : m_Name(animation ? animation->mName.C_Str() : "Unnamed"),
+      m_Duration(animation ? static_cast<float>(animation->mDuration) : 0.0f),
+      m_TicksPerSecond(animation && animation->mTicksPerSecond > 0 ? static_cast<float>(animation->mTicksPerSecond) : 25.0f),
+      m_RootNode(rootNode),
+      m_BoneInfoMap(boneInfoMap)
+{
+    if (animation)
+    {
+        m_Bones.reserve(animation->mNumChannels);
+        for (unsigned int i = 0; i < animation->mNumChannels; ++i)
+        {
+            const aiNodeAnim* channel = animation->mChannels[i];
+            std::string boneName = channel->mNodeName.C_Str();
+            int boneId = -1;
+            auto it = boneInfoMap.find(boneName);
+            if (it != boneInfoMap.end())
+            {
+                boneId = it->second.id;
+            }
+            m_Bones.emplace_back(boneName, boneId, channel);
+        }
+    }
 }
 
 const Bone* Animation::findBone(const std::string& name) const

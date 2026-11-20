@@ -2,6 +2,7 @@
 #include "Gizmo.h"
 #include "../core/CubeMesh.h"
 #include "../core/MathPipeline.h"
+#include "../sim/CrowdSimulator.h"
 
 #include <imgui.h>
 #include <backends/imgui_impl_glfw.h>
@@ -124,7 +125,8 @@ void Inspector::render(std::vector<Entity*>& entities,
                        const struct CullStatistics* cullStats,
                        bool* enableBlackout,
                        bool* enableGamma,
-                       float* sceneVisibilityMetric)
+                       float* sceneVisibilityMetric,
+                       CrowdSimulator* crowdSim)
 {
     (void)cursorCaptured;
     ImGui::SetNextWindowPos(ImVec2(10, 10), ImGuiCond_FirstUseEver);
@@ -774,7 +776,7 @@ void Inspector::render(std::vector<Entity*>& entities,
                 ImGui::PushID(static_cast<int>(i));
                 ImGui::ColorButton("##c", ImVec4(av.color.r, av.color.g, av.color.b, 1.0f), ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoInputs, ImVec2(12, 12));
                 ImGui::SameLine();
-                ImGui::Text("%s [%s]", av.name.c_str(), av.isEvacuated ? "A SALVO" : (av.isMoving ? "En marcha" : "Espera"));
+                ImGui::Text("%s [%s]", av.getDisplayName().c_str(), av.isEvacuated ? "A SALVO" : (av.isMoving ? "En marcha" : "Espera"));
                 float prog = av.getProgressPercentage() / 100.0f;
                 ImGui::ProgressBar(prog, ImVec2(-1, 0));
                 ImGui::PopID();
@@ -784,6 +786,147 @@ void Inspector::render(std::vector<Entity*>& entities,
             {
                 emergency.state = EmergencyState::COMPLETADA;
             }
+
+            // Subpanel de Visemas Faciales y Clips (Fase 4b)
+            if (ImGui::TreeNodeEx("Visemas y Morph Targets (Fase 4b)", ImGuiTreeNodeFlags_None))
+            {
+                ImGui::TextColored(ImVec4(0.2f, 0.9f, 0.5f, 1.0f), "5 Avatares Placeholder GLB cargados (22 huesos + Jaw + 8 Visemas)");
+                static int selectedVisemeAvatar = 0;
+                if (ImGui::Combo("Avatar", &selectedVisemeAvatar, "0: Joserh Kent\0001: Jean Pierre\0002: Joaquin Charcape\0003: Alex Velasquez\0004: Arnold Vasquez\000"))
+                {
+                    if (selectedVisemeAvatar < 0) selectedVisemeAvatar = 0;
+                    if (selectedVisemeAvatar >= static_cast<int>(avatars->size())) selectedVisemeAvatar = static_cast<int>(avatars->size()) - 1;
+                }
+
+                auto& targetAv = (*avatars)[selectedVisemeAvatar];
+                ImGui::Text("Clips disponibles:");
+                if (ImGui::Button("Idle")) targetAv.setAnimationState(AvatarAnimState::Idle);
+                ImGui::SameLine();
+                if (ImGui::Button("Walk")) targetAv.setAnimationState(AvatarAnimState::Walk);
+                ImGui::SameLine();
+                if (ImGui::Button("Turn")) targetAv.setAnimationState(AvatarAnimState::Turn);
+                ImGui::SameLine();
+                if (ImGui::Button("React / Alerta")) targetAv.setAnimationState(AvatarAnimState::Alert);
+
+                ImGui::Spacing();
+                ImGui::Text("Sliders de Visemas Fonéticos:");
+                static float visemeWeights[8] = {0.0f};
+                const char* visemeLabels[8] = {
+                    "viseme_rest", "viseme_A (abierta)", "viseme_E (sonrisa)",
+                    "viseme_I (tensa)", "viseme_O (redondeada)", "viseme_U (labial estrecha)",
+                    "viseme_MBP (bilabial oclusiva)", "viseme_FV (labiodental)"
+                };
+                const char* visemeNames[8] = {
+                    "viseme_rest", "viseme_A", "viseme_E", "viseme_I", "viseme_O", "viseme_U", "viseme_MBP", "viseme_FV"
+                };
+
+                for (int v = 0; v < 8; ++v)
+                {
+                    if (ImGui::SliderFloat(visemeLabels[v], &visemeWeights[v], 0.0f, 1.0f))
+                    {
+                        targetAv.setViseme(visemeNames[v], visemeWeights[v]);
+                    }
+                }
+                if (ImGui::Button("Restablecer Visemas a 0"))
+                {
+                    for (int v = 0; v < 8; ++v) visemeWeights[v] = 0.0f;
+                    targetAv.resetVisemes();
+                }
+
+                ImGui::Spacing();
+                ImGui::TextColored(ImVec4(0.8f, 0.8f, 0.85f, 1.0f), "Mapa de Teclas: [R] Postura Alerta en modo Seguimiento | [Shift+R] Reset Transform");
+                ImGui::TreePop();
+            }
+        }
+
+        // =========================================================================
+        // 10. MODELO DE FUERZAS SOCIALES Y SIMULACIÓN DE MULTITUDES (FASE 5)
+        // =========================================================================
+        if (crowdSim)
+        {
+            ImGui::Spacing();
+            ImGui::SeparatorText("10. Simulación de Multitudes - Fuerzas Sociales (Fase 5)");
+            ImGui::TextColored(ImVec4(0.3f, 0.85f, 1.0f, 1.0f), "Helbing-Molnár (1995) & Helbing-Farkas-Vicsek (2000)");
+
+            static int crowdCount = crowdSim->getBackgroundAgentCount();
+            if (ImGui::SliderInt("Agentes de Fondo (N)", &crowdCount, 15, 60))
+            {
+                crowdSim->setBackgroundAgentCount(crowdCount);
+            }
+
+            ImGui::Text("Total Agentes: %zu (5 Integrantes + %d Fondo)", crowdSim->getTotalAgents(), crowdCount);
+
+            if (!crowdSim->isEvacuationActive())
+            {
+                if (ImGui::Button("Iniciar Evacuación de Multitud", ImVec2(-1, 28)))
+                {
+                    crowdSim->startEvacuation();
+                    emergency.state = EmergencyState::EVACUACION;
+                    emergency.active = true;
+                }
+            }
+            else
+            {
+                if (ImGui::Button("Restablecer Simulación de Multitud", ImVec2(-1, 28)))
+                {
+                    crowdSim->resetSimulation();
+                    emergency.state = EmergencyState::NORMAL;
+                    emergency.active = false;
+                }
+            }
+
+            float prog = crowdSim->getEvacuationProgress() / 100.0f;
+            ImGui::ProgressBar(prog, ImVec2(-1, 0), (std::to_string(static_cast<int>(crowdSim->getEvacuationProgress())) + "%% Evacuado").c_str());
+
+            ImGui::Text("Evacuados a Salvo: %zu | En Tránsito: %zu", crowdSim->getEvacuatedCount(), crowdSim->getInTransitCount());
+            ImGui::TextColored(crowdSim->getTrappedCount() > 0 ? ImVec4(1.0f, 0.3f, 0.3f, 1.0f) : ImVec4(0.4f, 1.0f, 0.4f, 1.0f),
+                               "Atrapados / Cuello de Botella: %zu", crowdSim->getTrappedCount());
+            ImGui::Text("Riesgo Promedio Multitud: %.1f / 100 | Tiempo: %.1f s", crowdSim->getAverageRiskScore(), crowdSim->getSimulationTime());
+
+            // Tabla de los 5 agentes con mayor puntaje de riesgo
+            auto topRisk = crowdSim->getTopRiskAgents(5);
+            if (!topRisk.empty())
+            {
+                if (ImGui::TreeNodeEx("Top 5 Agentes en Mayor Riesgo", ImGuiTreeNodeFlags_DefaultOpen))
+                {
+                    if (ImGui::BeginTable("TopRiskTable", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg))
+                    {
+                        ImGui::TableSetupColumn("Nombre", ImGuiTableColumnFlags_WidthStretch);
+                        ImGui::TableSetupColumn("Perfil", ImGuiTableColumnFlags_WidthFixed, 85.0f);
+                        ImGui::TableSetupColumn("Dist Salida", ImGuiTableColumnFlags_WidthFixed, 75.0f);
+                        ImGui::TableSetupColumn("Riesgo", ImGuiTableColumnFlags_WidthFixed, 65.0f);
+                        ImGui::TableHeadersRow();
+
+                        for (const auto* ag : topRisk)
+                        {
+                            ImGui::TableNextRow();
+                            ImGui::TableSetColumnIndex(0);
+                            ImGui::Text("%s", ag->name.c_str());
+
+                            ImGui::TableSetColumnIndex(1);
+                            if (ag->mobility == MobilityProfile::REDUCED)
+                                ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "REDUCIDA");
+                            else
+                                ImGui::Text("NORMAL");
+
+                            ImGui::TableSetColumnIndex(2);
+                            ImGui::Text("%.1f m", ag->distanceToExit);
+
+                            ImGui::TableSetColumnIndex(3);
+                            if (ag->riskScore > 70.0f)
+                                ImGui::TextColored(ImVec4(1.0f, 0.2f, 0.2f, 1.0f), "%.1f", ag->riskScore);
+                            else if (ag->riskScore > 40.0f)
+                                ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.2f, 1.0f), "%.1f", ag->riskScore);
+                            else
+                                ImGui::TextColored(ImVec4(0.4f, 1.0f, 0.4f, 1.0f), "%.1f", ag->riskScore);
+                        }
+                        ImGui::EndTable();
+                    }
+                    ImGui::TreePop();
+                }
+            }
+
+            ImGui::TextDisabled("Colisión dura círculo-AABB (LearnOpenGL) activa: 0 penetración en muros.");
         }
 
         // =========================================================================

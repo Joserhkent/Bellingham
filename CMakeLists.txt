@@ -36,6 +36,8 @@ set(SOURCES
     src/anim/Animation.cpp
     src/anim/Animator.cpp
     src/anim/HumanoidRig.cpp
+    src/sim/SocialForce.cpp
+    src/sim/CrowdSimulator.cpp
     src/ui/Inspector.cpp
     src/ui/Gizmo.cpp
     external/glad/src/gl.c
@@ -78,6 +80,8 @@ add_executable(test_raycast
     src/core/BVH.cpp
     src/core/Model.cpp
     src/core/Entity.cpp
+    src/anim/Bone.cpp
+    src/anim/Animation.cpp
     src/anim/HumanoidRig.cpp
     src/core/stb_image.cpp
     src/nav/NavGraph.cpp
@@ -127,6 +131,8 @@ add_executable(test_bvh_performance
     src/core/BVH.cpp
     src/core/Mesh.cpp
     src/core/Model.cpp
+    src/anim/Bone.cpp
+    src/anim/Animation.cpp
     src/anim/HumanoidRig.cpp
     src/core/Shader.cpp
     src/core/stb_image.cpp
@@ -156,6 +162,8 @@ add_executable(test_stair_locomotion
     src/core/CubeMesh.cpp
     src/core/CapsuleMesh.cpp
     src/core/Shader.cpp
+    src/anim/Bone.cpp
+    src/anim/Animation.cpp
     src/anim/HumanoidRig.cpp
     src/core/stb_image.cpp
     external/glad/src/gl.c
@@ -225,6 +233,72 @@ target_include_directories(test_skeletal_animation PRIVATE
 target_link_libraries(test_skeletal_animation PRIVATE
     glm::glm
     assimp
+)
+
+# Test unitario de carga genérica de avatares GLB/FBX con Assimp y visemas (Fase 4b)
+add_executable(test_placeholder_loading
+    tests/test_placeholder_loading.cpp
+    src/core/Model.cpp
+    src/core/Mesh.cpp
+    src/core/CubeMesh.cpp
+    src/core/BVH.cpp
+    src/core/Shader.cpp
+    src/core/Transform.cpp
+    src/core/stb_image.cpp
+    src/anim/Bone.cpp
+    src/anim/Animation.cpp
+    src/anim/Animator.cpp
+    src/anim/HumanoidRig.cpp
+    src/nav/Avatar.cpp
+    src/core/Entity.cpp
+    external/glad/src/gl.c
+)
+target_include_directories(test_placeholder_loading PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/external/glad/include
+)
+target_link_libraries(test_placeholder_loading PRIVATE
+    glfw
+    glm::glm
+    assimp
+    GL
+    ${CMAKE_DL_LIBS}
+)
+
+# Test unitario del Modelo de Fuerzas Sociales y simulación de multitudes (Fase 5)
+add_executable(test_social_forces
+    tests/test_social_forces.cpp
+    src/sim/SocialForce.cpp
+    src/sim/CrowdSimulator.cpp
+    src/core/CapsuleMesh.cpp
+    src/core/CubeMesh.cpp
+    src/core/Mesh.cpp
+    src/core/BVH.cpp
+    src/core/Shader.cpp
+    src/core/Transform.cpp
+    src/core/Model.cpp
+    src/core/Entity.cpp
+    src/core/stb_image.cpp
+    src/anim/Bone.cpp
+    src/anim/Animation.cpp
+    src/anim/Animator.cpp
+    src/anim/HumanoidRig.cpp
+    src/nav/NavGraph.cpp
+    src/nav/Avatar.cpp
+    external/glad/src/gl.c
+)
+target_include_directories(test_social_forces PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/external/glad/include
+)
+target_link_libraries(test_social_forces PRIVATE
+    glfw
+    glm::glm
+    assimp
+    GL
+    ${CMAKE_DL_LIBS}
 )
 
 # Copiar recursos (shaders y assets) al directorio de compilación

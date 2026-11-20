@@ -19,7 +19,12 @@ public:
               const AssimpNodeData& rootNode,
               const std::unordered_map<std::string, BoneInfo>& boneInfoMap);
 
-    // Carga de archivo mediante Assimp (FBX, glTF, DAE)
+    // Constructor directo desde estructura aiAnimation de Assimp
+    Animation(const aiAnimation* animation,
+              const std::unordered_map<std::string, BoneInfo>& boneInfoMap,
+              const AssimpNodeData& rootNode);
+
+    // Carga de archivo de animación independiente mediante Assimp (FBX, glTF, DAE)
     Animation(const std::string& animationPath, Model* model);
 
     ~Animation() = default;

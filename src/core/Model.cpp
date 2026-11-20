@@ -2,8 +2,23 @@
 
 #include <iostream>
 #include <fstream>
+#include <algorithm>
 #include <stb/stb_image.h>
 #include "../anim/HumanoidRig.h"
+#include "../anim/Animation.h"
+
+namespace
+{
+    inline glm::mat4 convertAiMatrix(const aiMatrix4x4& from)
+    {
+        glm::mat4 to;
+        to[0][0] = from.a1; to[1][0] = from.a2; to[2][0] = from.a3; to[3][0] = from.a4;
+        to[0][1] = from.b1; to[1][1] = from.b2; to[2][1] = from.b3; to[3][1] = from.b4;
+        to[0][2] = from.c1; to[1][2] = from.c2; to[2][2] = from.c3; to[3][2] = from.c4;
+        to[0][3] = from.d1; to[1][3] = from.d2; to[2][3] = from.d3; to[3][3] = from.d4;
+        return to;
+    }
+}
 
 Model::Model(const std::string& path)
     : totalVertices(0), totalIndices(0)
@@ -119,6 +134,30 @@ void Model::loadModel(const std::string& path)
     totalIndices = 0;
 
     processNode(scene->mRootNode, scene);
+
+    // Leer jerarquía completa de nodos para esqueletos y animación
+    readNodeHierarchy(scene->mRootNode, rootNode);
+
+    // Cargar animaciones esqueléticas presentes en el archivo (glTF, FBX, DAE)
+    for (unsigned int i = 0; i < scene->mNumAnimations; ++i)
+    {
+        const aiAnimation* anim = scene->mAnimations[i];
+        std::string origName = anim->mName.C_Str();
+        auto animationObj = std::make_shared<Animation>(anim, boneInfoMap, rootNode);
+        animations[origName] = animationObj;
+
+        // Normalizar nombres de clips estándar para búsqueda directa sin prefijos de armature
+        std::string lowerName = origName;
+        std::transform(lowerName.begin(), lowerName.end(), lowerName.begin(), ::tolower);
+        if (lowerName.find("idle") != std::string::npos) animations["idle"] = animationObj;
+        if (lowerName.find("walk") != std::string::npos) animations["walk"] = animationObj;
+        if (lowerName.find("turn") != std::string::npos) animations["turn"] = animationObj;
+        if (lowerName.find("react") != std::string::npos || lowerName.find("alert") != std::string::npos)
+        {
+            animations["react"] = animationObj;
+            animations["alert"] = animationObj;
+        }
+    }
 
     // =====================================================================
     // REPORTE DIAGNOSTICO DE GEOMETRIA OBJ (Fase 3b)
@@ -344,16 +383,137 @@ Mesh Model::processMesh(aiMesh* mesh, const aiScene* scene)
     totalVertices += vertices.size();
     totalIndices += indices.size();
 
-    // Asignar influencias de articulaciones esqueléticas para mallas de avatares humanoides
-    if (filePath.find("humanoid") != std::string::npos)
+    // 4. Carga genérica de huesos y pesos de skinning desde Assimp (glTF / FBX / DAE)
+    if (mesh->mNumBones > 0)
     {
+        hasSkeleton = true;
+        for (unsigned int b = 0; b < mesh->mNumBones; ++b)
+        {
+            aiBone* bone = mesh->mBones[b];
+            std::string boneName = bone->mName.C_Str();
+            int boneId = -1;
+            auto it = boneInfoMap.find(boneName);
+            if (it == boneInfoMap.end())
+            {
+                BoneInfo info;
+                info.id = boneCounter++;
+                info.offset = convertAiMatrix(bone->mOffsetMatrix);
+                boneInfoMap[boneName] = info;
+                boneId = info.id;
+            }
+            else
+            {
+                boneId = it->second.id;
+            }
+
+            for (unsigned int w = 0; w < bone->mNumWeights; ++w)
+            {
+                unsigned int vId = bone->mWeights[w].mVertexId;
+                float weight = bone->mWeights[w].mWeight;
+                if (vId < vertices.size())
+                {
+                    vertices[vId].addBoneData(boneId, weight);
+                }
+            }
+        }
+
+        // Normalizar pesos de huesos a suma unitaria (1.0) por vértice
+        for (auto& v : vertices)
+        {
+            float totalW = v.Weights[0] + v.Weights[1] + v.Weights[2] + v.Weights[3];
+            if (totalW > 1e-5f)
+            {
+                for (int k = 0; k < MAX_BONE_INFLUENCE; ++k) v.Weights[k] /= totalW;
+            }
+        }
+    }
+    else if (filePath.find("humanoid") != std::string::npos)
+    {
+        // Respaldo procedimental C++ (Fase 4)
         HumanoidRig::skinHumanoidVertices(vertices);
     }
 
     Mesh resultMesh(vertices, indices, textures);
+
+    // 5. Carga de Morph Targets (Shape Keys / Visemas faciales) desde Assimp
+    for (unsigned int k = 0; k < mesh->mNumAnimMeshes; ++k)
+    {
+        const aiAnimMesh* animMesh = mesh->mAnimMeshes[k];
+        MorphTarget target;
+        target.name = animMesh->mName.C_Str();
+        target.weight = 0.0f;
+        target.positionDeltas.resize(mesh->mNumVertices, glm::vec3(0.0f));
+        target.normalDeltas.resize(mesh->mNumVertices, glm::vec3(0.0f));
+
+        for (unsigned int vi = 0; vi < mesh->mNumVertices; ++vi)
+        {
+            if (animMesh->HasPositions())
+            {
+                target.positionDeltas[vi] = glm::vec3(animMesh->mVertices[vi].x, animMesh->mVertices[vi].y, animMesh->mVertices[vi].z);
+            }
+            if (animMesh->HasNormals())
+            {
+                target.normalDeltas[vi] = glm::vec3(animMesh->mNormals[vi].x, animMesh->mNormals[vi].y, animMesh->mNormals[vi].z);
+            }
+        }
+        resultMesh.addMorphTarget(target);
+    }
+
     localAABB.expand(resultMesh.localAABB);
 
     return resultMesh;
+}
+
+void Model::readNodeHierarchy(aiNode* node, AssimpNodeData& destNode)
+{
+    if (!node) return;
+    destNode.name = node->mName.C_Str();
+    destNode.transformation = convertAiMatrix(node->mTransformation);
+    destNode.children.resize(node->mNumChildren);
+    for (unsigned int i = 0; i < node->mNumChildren; ++i)
+    {
+        readNodeHierarchy(node->mChildren[i], destNode.children[i]);
+    }
+}
+
+bool Model::hasAnimation(const std::string& name) const
+{
+    return animations.find(name) != animations.end();
+}
+
+std::shared_ptr<Animation> Model::getAnimation(const std::string& name) const
+{
+    auto it = animations.find(name);
+    if (it != animations.end()) return it->second;
+    return nullptr;
+}
+
+static const std::vector<std::string> s_visemeNames = {
+    "viseme_rest", "viseme_A", "viseme_E", "viseme_I", "viseme_O", "viseme_U", "viseme_MBP", "viseme_FV"
+};
+
+void Model::setViseme(int visemeId, float weight)
+{
+    if (visemeId >= 0 && visemeId < static_cast<int>(s_visemeNames.size()))
+    {
+        setViseme(s_visemeNames[visemeId], weight);
+    }
+}
+
+void Model::setViseme(const std::string& name, float weight)
+{
+    for (auto& mesh : meshes)
+    {
+        mesh.setMorphWeight(name, weight);
+    }
+}
+
+void Model::resetVisemes()
+{
+    for (const auto& vName : s_visemeNames)
+    {
+        setViseme(vName, 0.0f);
+    }
 }
 
 std::vector<Texture> Model::loadMaterialTextures(aiMaterial* mat, aiTextureType type, const std::string& typeName)

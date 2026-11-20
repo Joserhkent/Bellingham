@@ -22,6 +22,7 @@
 #include "core/MathPipeline.h"
 #include "nav/NavGraph.h"
 #include "nav/Avatar.h"
+#include "sim/CrowdSimulator.h"
 #include "ui/Inspector.h"
 #include "ui/Gizmo.h"
 #include "core/Frustum.h"
@@ -45,6 +46,7 @@ SpotLight spotLight;
 EmergencyLighting emergency;
 bool showNavGraph = true;
 static std::vector<Avatar>* g_pAvatars = nullptr;
+static CrowdSimulator* g_pCrowdSim = nullptr;
 
 // Opciones de visualización y depuración de la Fase 2
 bool showSecondaryViewport = true;
@@ -524,7 +526,7 @@ static void renderGameHUD(GLFWwindow* window, int winW, int winH, float fps, Eme
     if (ImGui::Begin("GameHUD_BottomBar", nullptr, btmFlags))
     {
         ImGui::TextColored(ImVec4(0.85f, 0.85f, 0.88f, 1.0f),
-            "[WASD] Caminar  |  [C] Control Manual Avatar  |  [R] Alerta  |  [V] Muros ON/OFF  |  [TAB] Liberar Raton  |  [1/2/3] Entrar Pisos 1-3  |  [4] Exterior  |  [T] Quitar Techo  |  [F] Evacuacion A*  |  [F2] Cajas AABB  |  [F1] Inspector");
+            "[WASD] Caminar  |  [C] Control Avatar  |  [R] Alerta en Avatar / [Shift+R] Reset Transform  |  [V] Muros ON/OFF  |  [TAB] Liberar Raton  |  [1-3] Pisos  |  [4] Exterior  |  [T] Techo  |  [F] Evacuacion  |  [F1] Inspector");
     }
     ImGui::End();
     ImGui::PopStyleColor(2);
@@ -815,6 +817,11 @@ int main()
         }
         g_pAvatars = &avatars;
 
+        // Inicializar Simulador de Multitudes de Fuerzas Sociales (Fase 5 - Helbing et al.)
+        CrowdSimulator crowdSim;
+        crowdSim.init(&navGraph, 35);
+        g_pCrowdSim = &crowdSim;
+
         // Inicializar tiempo
         lastFrame = static_cast<float>(glfwGetTime());
 
@@ -879,6 +886,13 @@ int main()
                     }
                 }
                 av.update(deltaTime, emergencyActive, &buildingEntity);
+            }
+
+            // Actualizar simulación de fuerzas sociales y sincronizar multitud (Fase 5)
+            if (emergencyActive)
+            {
+                crowdSim.update(deltaTime);
+                crowdSim.syncWithTeamAvatars(avatars);
             }
 
             // Actualizar cámara según su modo activo
@@ -961,6 +975,7 @@ int main()
                 {
                     av.drawShadow(shadowDepthShader);
                 }
+                crowdSim.draw(shadowDepthShader);
 
                 shadowMap.unbindWriting(display_w, display_h);
             }
@@ -1065,11 +1080,12 @@ int main()
                 }
             }
 
-            // Renderizar la Multitud de Avatares
+            // Renderizar la Multitud de Avatares (Integrantes y Multitud SFM)
             for (const auto& av : avatars)
             {
                 av.draw(modelShader);
             }
+            crowdSim.draw(modelShader);
 
             // Renderizar Grafo de Navegación 3D si está activo
             if (showNavGraph)
@@ -1165,6 +1181,36 @@ int main()
 
             sceneVisibility = enableBlackout ? 0.225f : 1.0f;
 
+            // Dibujar etiquetas flotantes 3D sobre las cabezas de los avatares e integrantes (Fase 4b)
+            ImDrawList* drawList = ImGui::GetForegroundDrawList();
+            for (const auto& av : avatars)
+            {
+                glm::vec3 headWorld = av.transform.Position + glm::vec3(0.0f, 1.95f, 0.0f);
+                glm::vec4 clip = projection * view * glm::vec4(headWorld, 1.0f);
+                if (clip.w > 0.1f)
+                {
+                    glm::vec3 ndc = glm::vec3(clip) / clip.w;
+                    if (ndc.x >= -1.0f && ndc.x <= 1.0f && ndc.y >= -1.0f && ndc.y <= 1.0f && ndc.z >= -1.0f && ndc.z <= 1.0f)
+                    {
+                        float screenX = (ndc.x * 0.5f + 0.5f) * display_w;
+                        float screenY = (1.0f - (ndc.y * 0.5f + 0.5f)) * display_h;
+
+                        std::string label = av.getDisplayName();
+                        ImVec2 textSize = ImGui::CalcTextSize(label.c_str());
+                        ImVec2 pos(screenX - textSize.x * 0.5f, screenY - textSize.y * 0.5f);
+
+                        drawList->AddRectFilled(ImVec2(pos.x - 4, pos.y - 2), ImVec2(pos.x + textSize.x + 4, pos.y + textSize.y + 2),
+                                                IM_COL32(20, 25, 35, 200), 4.0f);
+                        ImU32 borderColor = IM_COL32(static_cast<int>(av.color.r * 255),
+                                                     static_cast<int>(av.color.g * 255),
+                                                     static_cast<int>(av.color.b * 255), 255);
+                        drawList->AddRect(ImVec2(pos.x - 4, pos.y - 2), ImVec2(pos.x + textSize.x + 4, pos.y + textSize.y + 2),
+                                          borderColor, 4.0f, 0, 1.5f);
+                        drawList->AddText(pos, IM_COL32(255, 255, 255, 255), label.c_str());
+                    }
+                }
+            }
+
             // Renderizado de Game HUD limpio y minimalista (siempre activo para navegación directa)
             if (showGameHUD)
             {
@@ -1185,7 +1231,8 @@ int main()
                                  &navGraph, &avatars, &activePath, &flySpeedScale, getNavModeName(navMode),
                                  &showNavGraph, &gizmo, &showSecondaryViewport, &showNormals, &showTangents,
                                  &enableNormalMapping, &enableRoughnessMapping,
-                                 &enableFrustumCulling, &cullStats, &enableBlackout, &enableGamma, &sceneVisibility);
+                                 &enableFrustumCulling, &cullStats, &enableBlackout, &enableGamma, &sceneVisibility,
+                                 &crowdSim);
             }
             inspector.endFrame();
 
@@ -1204,6 +1251,7 @@ int main()
         g_Entities.clear();
         g_pBuildingEntity = nullptr;
         g_pAvatars = nullptr;
+        g_pCrowdSim = nullptr;
         Avatar::cleanupStaticBuffers();
         gizmo.cleanup();
         inspector.shutdown();
@@ -1652,13 +1700,15 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
             emergency.state = EmergencyState::EVACUACION;
             emergency.active = true;
             if (g_pAvatars) { for (auto& av : *g_pAvatars) av.startNavigation(); }
-            std::cout << "[Emergencia] Evacuacion INICIADA\n";
+            if (g_pCrowdSim) { g_pCrowdSim->startEvacuation(); }
+            std::cout << "[Emergencia] Evacuacion INICIADA (Multitud SFM activa)\n";
         }
         else
         {
             emergency.state = EmergencyState::NORMAL;
             emergency.active = false;
             if (g_pAvatars) { for (auto& av : *g_pAvatars) av.resetToStart(); }
+            if (g_pCrowdSim) { g_pCrowdSim->resetSimulation(); }
             std::cout << "[Emergencia] Estado NORMAL restablecido\n";
         }
     }
@@ -1669,17 +1719,21 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
         autoRotate = !autoRotate;
     }
 
-    // R: Restablecer cámara y transformaciones individuales de cada entidad
+    // R: Restablecer cámara y transformaciones individuales de cada entidad (Shift+R o en modo libre)
     if (key == GLFW_KEY_R)
     {
-        for (auto* entity : g_Entities)
+        if (camera.mode != CameraMode::SEGUIMIENTO || (mods & GLFW_MOD_SHIFT))
         {
-            if (entity)
-                entity->resetTransform();
+            for (auto* entity : g_Entities)
+            {
+                if (entity)
+                    entity->resetTransform();
+            }
+            autoRotate = false;
+            camera.reset();
+            gizmo.resetInteraction();
+            std::cout << "[Transform] Transformaciones y camara restablecidas a valores iniciales\n";
         }
-        autoRotate = false;
-        camera.reset();
-        gizmo.resetInteraction();
     }
 
     // M: Alternar entre modelo Phong y Blinn-Phong
@@ -1707,7 +1761,11 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
             {
                 for (auto& av : *g_pAvatars) av.startNavigation();
             }
-            std::cout << "[Emergencia] Estado cambiado a: EVACUACION (Multitud en movimiento)" << std::endl;
+            if (g_pCrowdSim)
+            {
+                g_pCrowdSim->startEvacuation();
+            }
+            std::cout << "[Emergencia] Estado cambiado a: EVACUACION (Multitud SFM en movimiento)" << std::endl;
         }
         else
         {
@@ -1716,6 +1774,10 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
             if (g_pAvatars)
             {
                 for (auto& av : *g_pAvatars) av.resetToStart();
+            }
+            if (g_pCrowdSim)
+            {
+                g_pCrowdSim->resetSimulation();
             }
             std::cout << "[Emergencia] Estado restablecido a: NORMAL" << std::endl;
         }

@@ -38,11 +38,14 @@ public:
     bool reachedDestination{false};
     bool isEvacuated{false};
     bool isManualControlled{false};
+    bool isPlaceholder{true};
 
     Avatar();
     Avatar(const std::string& name, const glm::vec3& color, float speed, float reactionDelay,
            int startNodeId = 0, int goalNodeId = 7, const std::string& exitName = "Salida Este");
     ~Avatar();
+
+    std::string getDisplayName() const { return isPlaceholder ? ("[PLACEHOLDER] " + name) : name; }
 
     void setPath(const std::vector<glm::vec3>& waypoints);
     void replanPath(const std::vector<glm::vec3>& newWaypoints);
@@ -62,6 +65,12 @@ public:
     AvatarAnimState getAnimationState() const { return animState; }
     const Animator& getAnimator() const { return animator; }
     Animator& getAnimator() { return animator; }
+
+    // Control de visemas faciales (Morph targets y hueso mandibular)
+    void setViseme(int id, float weight);
+    void setViseme(const std::string& name, float weight);
+    void resetVisemes();
+    std::shared_ptr<Model> getModel() const { return getModelForAvatar(name); }
 
     static void initAnimations();
     static void cleanupStaticBuffers();

@@ -66,8 +66,16 @@
 | **F4.2** | Test Headless de Suelo en Escaleras (74 cotas con error $\le 0.01\text{ mm}$, descenso continuo sin caída libre y gap $\le 8\text{ mm}$) | **HECHO** | `tests/test_stair_locomotion` | Imprescindible | 20/11/2026 |
 | **F4.3** | Avatares con estructura esquelética (22 huesos $\ge 20$), jerarquía de articulaciones, 4 clips (Idle, Walk, Turn, Alert) y control manual/autónomo | **HECHO** | `src/anim/`, `src/nav/Avatar` | Imprescindible | 20/11/2026 |
 | **F4.4** | GPU Skinning en vertex shader (`finalBonesMatrices[100]`), interpolación SLERP/LERP, cross-fading y sombras deformadas | **HECHO** | `shaders/model.vert`, `src/anim/` | Imprescindible | 20/11/2026 |
-| **F5** | Simulación de multitudes, separación/steering (RVO2/Social Forces) y evacuación con dinámica de flujo | **PENDIENTE** | `sim/` | Imprescindible | 29/11/2026 |
-| **F6** | Interfaz por voz multimodal local offline en rama paralela (`feat/voice-multimodal`: STT Whisper/Vosk, TTS Piper, Visemas Rhubarb) | **PENDIENTE (Rama paralela)** | `voice/` | Imprescindible | 06/12/2026 |
+| **F4b.1** | Generación Blender headless (`tools/blender/make_placeholder_avatars.py`) de 5 avatares GLB/FBX/OBJ con 22 huesos (con Jaw), 4 clips canónicos y 8 visemas fonéticos | **HECHO** | `tools/blender/`, `assets/avatars/` | Imprescindible | 20/11/2026 |
+| **F4b.2** | Script de validación (`tools/validate_avatar.py`) auditando huesos, clips, visemas, triángulos, UVs y pesos normalizados | **HECHO (5/5 APROBADO)** | `tools/` | Imprescindible | 20/11/2026 |
+| **F4b.3** | Carga genérica en motor C++ con Assimp (hasta 100 huesos, clips por nombre, morph targets con `setViseme`, etiqueta `[PLACEHOLDER]` y `<nombre>_real.glb`) | **HECHO** | `core/Model`, `core/Mesh`, `nav/Avatar` | Imprescindible | 20/11/2026 |
+| **F4b.4** | Desambiguación de mapa de teclas: `[R]` postura de alerta en avatar vs `[Shift+R]` reset transform | **HECHO** | `src/main.cpp`, `README.md`, `Inspector` | Imprescindible | 20/11/2026 |
+| **F5.1** | Formulación física del Modelo de Fuerzas Sociales (Helbing 1995, 2000): impulso meta ($\tau=0.5$s), repulsión social, anisotropía $w(\varphi)$, contacto elástico $k$ y fricción $\kappa$ | **HECHO** | `src/sim/SocialForce` | Imprescindible | 20/11/2026 |
+| **F5.2** | Resolución rígida círculo-AABB de LearnOpenGL para garantizar 0 solapamiento o penetración en muros | **HECHO** | `src/sim/SocialForce` | Imprescindible | 20/11/2026 |
+| **F5.3** | Simulador de multitudes con 5 integrantes + $N \in [15, 60]$ agentes de fondo, perfiles Normal vs Reducida y sub-paso fijo $\Delta t = 0.02$s | **HECHO** | `src/sim/CrowdSimulator` | Imprescindible | 20/11/2026 |
+| **F5.4** | Puntaje dinámico de riesgo $R_i \in [0, 100]$, detección de agentes atrapados y panel de métricas en Inspector | **HECHO** | `src/sim/`, `src/ui/Inspector` | Imprescindible | 20/11/2026 |
+| **F5.5** | Suite de pruebas unitarias (`tests/test_social_forces.cpp`) con 5 escenarios matemáticos verificados | **HECHO (5/5 APROBADO)** | `tests/test_social_forces` | Imprescindible | 20/11/2026 |
+| **F6** | Interfaz por voz multimodal local offline en rama paralela (`feat/voice-multimodal`: STT Whisper/Vosk, TTS Piper, Visemas Rhubarb/espeak, miniaudio) | **EN DESARROLLO (Rama paralela)** | `docs/INTERFACES.md`, `voice/` | Imprescindible | 06/12/2026 |
 | **F7** | Congelamiento de funciones (08/12), Batería de experimentos reproducibles, métricas CSV e informe final | **PENDIENTE** | `experiments/` | Imprescindible | 11/12/2026 |
 
 ---
