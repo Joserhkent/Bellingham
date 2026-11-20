@@ -98,6 +98,8 @@ public:
         return false;
     }
 
+    float verticalVelocity{0.0f};
+
     glm::vec3 resolveMovement(const glm::vec3& currentEyePos, const glm::vec3& deltaMove,
                               const Entity* buildingEntity = nullptr, float deltaTime = 0.016f)
     {
@@ -131,17 +133,71 @@ public:
         // 3. Ascenso y descenso de escaleras y losas de piso mediante Ray Casting vertical
         if (buildingEntity)
         {
+            float targetY = 0.0f;
+            bool groundFound = false;
+
+            // Probe primario vertical desde la cintura
             Ray downRay(footPos + glm::vec3(0.0f, 0.80f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f));
             float tHit = 0.0f;
             glm::vec3 hitPoint(0.0f);
-            if (buildingEntity->intersectRay(downRay, tHit, hitPoint, true) && tHit < 3.0f)
+            if (buildingEntity->intersectRay(downRay, tHit, hitPoint, true) && tHit < 15.0f)
             {
-                float floorY = hitPoint.y;
-                float diff = floorY - footPos.y;
-                // Si la diferencia está dentro de la altura de peldaño o descanso (~0.50m)
-                if (diff > -1.2f && diff < 0.50f)
+                targetY = hitPoint.y;
+                groundFound = true;
+            }
+
+            // Probe secundario adelantado si nos estamos moviendo (para anticipar peldaños y no quedar flotando)
+            if (glm::length(deltaMove) > 1e-4f)
+            {
+                glm::vec3 probePos = footPos + glm::normalize(deltaMove) * 0.18f + glm::vec3(0.0f, 0.80f, 0.0f);
+                Ray probeRay(probePos, glm::vec3(0.0f, -1.0f, 0.0f));
+                float tProbe = 0.0f;
+                glm::vec3 hitProbe(0.0f);
+                if (buildingEntity->intersectRay(probeRay, tProbe, hitProbe, true) && tProbe < 15.0f)
                 {
-                    footPos.y = glm::mix(footPos.y, floorY, std::min(1.0f, deltaTime * 20.0f));
+                    float fDiff = hitProbe.y - footPos.y;
+                    if (std::abs(fDiff) < 0.45f)
+                    {
+                        if (groundFound)
+                        {
+                            if (fDiff < 0.0f && fDiff >= -0.45f) targetY = hitProbe.y; // Bajando escalón
+                            else if (fDiff > 0.0f && fDiff <= 0.35f) targetY = std::max(targetY, hitProbe.y); // Subiendo escalón
+                        }
+                        else
+                        {
+                            targetY = hitProbe.y;
+                            groundFound = true;
+                        }
+                    }
+                }
+            }
+
+            if (groundFound)
+            {
+                float diff = targetY - footPos.y;
+
+                if (diff > 0.0f && diff <= 0.35f)
+                {
+                    // Subiendo peldaño de escalera o umbral
+                    footPos.y = glm::mix(footPos.y, targetY, std::min(1.0f, deltaTime * 25.0f));
+                    verticalVelocity = 0.0f;
+                }
+                else if (diff <= 0.0f && diff >= -0.45f)
+                {
+                    // Bajando peldaño de escalera: snap continuo inmediato para no flotar
+                    footPos.y = targetY;
+                    verticalVelocity = 0.0f;
+                }
+                else if (diff < -0.45f)
+                {
+                    // Caída libre / vacío: gravedad física acelerada
+                    verticalVelocity -= 9.8f * deltaTime;
+                    footPos.y += verticalVelocity * deltaTime;
+                    if (footPos.y <= targetY)
+                    {
+                        footPos.y = targetY;
+                        verticalVelocity = 0.0f;
+                    }
                 }
             }
         }

@@ -246,7 +246,7 @@ class OBJBuilder:
 
             bx = sx + ux * (frac_mid * horiz_len)
             bz = sz + uz * (frac_mid * horiz_len)
-            step_y_top = sy + (i + 1) * step_rise if dy > 0 else sy + i * step_rise
+            step_y_top = sy + (i + 1) * step_rise
             step_height = max(0.18, abs(step_rise))
 
             # Peldaño de piedra oscura
@@ -255,8 +255,8 @@ class OBJBuilder:
 
             # Franja amarilla de seguridad en la arista de cada peldaño
             self.current_material = "Mat_Escaleras_Borde"
-            edge_x = sx + ux * (frac_end * horiz_len if dy < 0 else frac_start * horiz_len)
-            edge_z = sz + uz * (frac_end * horiz_len if dy < 0 else frac_start * horiz_len)
+            edge_x = sx + ux * (frac_end * horiz_len)
+            edge_z = sz + uz * (frac_end * horiz_len)
             self.add_oriented_box((edge_x, step_y_top, edge_z), 0.05, 0.025, width, ux, uz, px, pz)
 
         # 2. Rampa portante inferior debajo de los peldaños
@@ -405,8 +405,17 @@ def build_floor_walls(builder, y_base, clear_h, floor_num, e_perim, e_tab, largo
     builder.add_box((  8.0, y_base + clear_h*0.5,  (half_w + 1.2)*0.5), (e_tab, clear_h, half_w - 1.2), is_collider=True)
 
     # Puertas de acceso a cajas de escaleras en los extremos del pasillo
-    builder.add_wall_with_door((-29.0, -3.0), (-29.0, 3.0), y_base, clear_h, e_tab, 0.50, 1.80, 2.20, is_collider=True)
-    builder.add_wall_with_door(( 29.0, -3.0), ( 29.0, 3.0), y_base, clear_h, e_tab, 0.50, 1.80, 2.20, is_collider=True)
+    builder.add_wall_with_door((-29.0, -1.6), (-29.0, 1.6), y_base, clear_h, e_tab, 0.50, 1.60, 2.20, is_collider=True)
+    builder.add_wall_with_door(( 29.0, -1.6), ( 29.0, 1.6), y_base, clear_h, e_tab, 0.50, 1.60, 2.20, is_collider=True)
+
+    # Muros de cierre de aulas en extremos Oeste y Este (x = -29.0 y x = 29.0)
+    w_end_wall = half_w - 1.6
+    z_end_n = -(half_w + 1.6) * 0.5
+    z_end_s =  (half_w + 1.6) * 0.5
+    builder.add_box((-29.0, y_base + clear_h*0.5, z_end_n), (e_tab, clear_h, w_end_wall), is_collider=True)
+    builder.add_box((-29.0, y_base + clear_h*0.5, z_end_s), (e_tab, clear_h, w_end_wall), is_collider=True)
+    builder.add_box(( 29.0, y_base + clear_h*0.5, z_end_n), (e_tab, clear_h, w_end_wall), is_collider=True)
+    builder.add_box(( 29.0, y_base + clear_h*0.5, z_end_s), (e_tab, clear_h, w_end_wall), is_collider=True)
 
     # Columnas estructurales del pasillo (16 columnas)
     builder.current_material = "Mat_Columnas_Estructurales"
@@ -513,6 +522,22 @@ def build_full_pavilion(data, obj_path):
     builder.add_wall_with_door((-half_l, half_w - e_perim*0.5), (-29.0, half_w - e_perim*0.5), 0.0, h_caja, e_perim, 0.80, 1.80, 2.40, is_collider=True)
     builder.add_wall_with_door(( 29.0, half_w - e_perim*0.5), ( half_l, half_w - e_perim*0.5), 0.0, h_caja, e_perim, 0.20, 1.80, 2.40, is_collider=True)
 
+    # Muros interiores laterales de cerramiento de caja de escaleras (ancho de caja 4.40 m)
+    builder.add_box((x_caja_o, h_caja*0.5, -2.20), (w_caja_x, h_caja, e_tab), is_collider=True)
+    builder.add_box((x_caja_o, h_caja*0.5,  2.20), (w_caja_x, h_caja, e_tab), is_collider=True)
+    builder.add_box((x_caja_e, h_caja*0.5, -2.20), (w_caja_x, h_caja, e_tab), is_collider=True)
+    builder.add_box((x_caja_e, h_caja*0.5,  2.20), (w_caja_x, h_caja, e_tab), is_collider=True)
+
+    # Losas de piso en las alas norte y sur de los extremos (áreas de servicios / depósitos)
+    w_wing_z = half_w - 2.20
+    z_wing_n = -(half_w + 2.20) * 0.5
+    z_wing_s =  (half_w + 2.20) * 0.5
+    for y_floor in [2.90, 5.90]:
+        builder.add_box((x_caja_o, y_floor, z_wing_n), (w_caja_x, 0.20, w_wing_z), uv_scale=0.5)
+        builder.add_box((x_caja_o, y_floor, z_wing_s), (w_caja_x, 0.20, w_wing_z), uv_scale=0.5)
+        builder.add_box((x_caja_e, y_floor, z_wing_n), (w_caja_x, 0.20, w_wing_z), uv_scale=0.5)
+        builder.add_box((x_caja_e, y_floor, z_wing_s), (w_caja_x, 0.20, w_wing_z), uv_scale=0.5)
+
     # Muros extremos Oeste y Este (cerramientos perimetrales)
     builder.add_box((-half_l + e_perim*0.5, h_caja*0.5, 0.0), (e_perim, h_caja, ancho), is_collider=True)
     builder.add_box(( half_l - e_perim*0.5, h_caja*0.5, 0.0), (e_perim, h_caja, ancho), is_collider=True)
@@ -530,42 +555,43 @@ def build_full_pavilion(data, obj_path):
 
     # 7. ESCALERAS CONTINUAS DE 3 PISOS (Piso 3 a Planta Baja: y = 6.00 m a 0.00 m)
     builder.current_material = "Mat_Escaleras"
-    w_flight = 1.30
-    z_desc = -0.80
-    z_asce =  0.80
+    w_landing_z = 4.30
+    w_flight = 1.50
+    z_desc = -1.00
+    z_asce =  1.00
 
     # Escalera Oeste (4 tramos con descansos continuos)
     # Descanso Piso 3 (y=6.00 m)
-    builder.add_box((-29.75, 5.90, 0.0), (1.50, 0.20, 3.20))
+    builder.add_box((-30.00, 5.90, 0.0), (2.00, 0.20, w_landing_z))
     # Tramo 1: Piso 3 (y=6.00 m) -> Descanso 1 (y=4.50 m)
     builder.add_stair_flight((-30.5, 6.00, z_desc), (-33.5, 4.50, z_desc), w_flight)
-    builder.add_box((-34.00, 4.40, 0.0), (1.00, 0.20, 3.20)) # Descanso intermedio 1 (Piso 2.5)
+    builder.add_box((-34.00, 4.40, 0.0), (1.20, 0.20, w_landing_z)) # Descanso intermedio 1 (Piso 2.5)
 
     # Tramo 2: Descanso 1 (y=4.50 m) -> Piso 2 (y=3.00 m)
     builder.add_stair_flight((-33.5, 4.50, z_asce), (-30.5, 3.00, z_asce), w_flight)
-    builder.add_box((-29.75, 2.90, 0.0), (1.50, 0.20, 3.20)) # Descanso Nivel Piso 2
+    builder.add_box((-30.00, 2.90, 0.0), (2.00, 0.20, w_landing_z)) # Descanso Nivel Piso 2
 
     # Tramo 3: Piso 2 (y=3.00 m) -> Descanso 2 (y=1.50 m)
     builder.add_stair_flight((-30.5, 3.00, z_desc), (-33.5, 1.50, z_desc), w_flight)
-    builder.add_box((-34.00, 1.40, 0.0), (1.00, 0.20, 3.20)) # Descanso intermedio 2 (Piso 1.5)
+    builder.add_box((-34.00, 1.40, 0.0), (1.20, 0.20, w_landing_z)) # Descanso intermedio 2 (Piso 1.5)
 
     # Tramo 4: Descanso 2 (y=1.50 m) -> Planta Baja (y=0.00 m)
     builder.add_stair_flight((-33.5, 1.50, z_asce), (-30.5, 0.00, z_asce), w_flight)
 
     # Escalera Este (4 tramos con descansos continuos)
     # Descanso Piso 3 (y=6.00 m)
-    builder.add_box((29.75, 5.90, 0.0), (1.50, 0.20, 3.20))
+    builder.add_box((30.00, 5.90, 0.0), (2.00, 0.20, w_landing_z))
     # Tramo 1: Piso 3 (y=6.00 m) -> Descanso 1 (y=4.50 m)
     builder.add_stair_flight((30.5, 6.00, z_desc), (33.5, 4.50, z_desc), w_flight)
-    builder.add_box((34.00, 4.40, 0.0), (1.00, 0.20, 3.20))
+    builder.add_box((34.00, 4.40, 0.0), (1.20, 0.20, w_landing_z))
 
     # Tramo 2: Descanso 1 (y=4.50 m) -> Piso 2 (y=3.00 m)
     builder.add_stair_flight((33.5, 4.50, z_asce), (30.5, 3.00, z_asce), w_flight)
-    builder.add_box((29.75, 2.90, 0.0), (1.50, 0.20, 3.20))
+    builder.add_box((30.00, 2.90, 0.0), (2.00, 0.20, w_landing_z))
 
     # Tramo 3: Piso 2 (y=3.00 m) -> Descanso 2 (y=1.50 m)
     builder.add_stair_flight((30.5, 3.00, z_desc), (33.5, 1.50, z_desc), w_flight)
-    builder.add_box((34.00, 1.40, 0.0), (1.00, 0.20, 3.20))
+    builder.add_box((34.00, 1.40, 0.0), (1.20, 0.20, w_landing_z))
 
     # Tramo 4: Descanso 2 (y=1.50 m) -> Planta Baja (y=0.00 m)
     builder.add_stair_flight((33.5, 1.50, z_asce), (30.5, 0.00, z_asce), w_flight)

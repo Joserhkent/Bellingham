@@ -225,6 +225,7 @@ bool BVH::intersectRay(const Ray& localRay, float& outT, glm::vec3& outLocalHit,
     if (hitFound)
     {
         outT = closestT;
+        outLocalHit = localRay.getPoint(closestT);
         if (outClosestVertex) *outClosestVertex = bestVertex;
         return true;
     }
@@ -269,6 +270,7 @@ bool BVH::intersectRayLinear(const Ray& localRay, float& outT, glm::vec3& outLoc
     if (hitFound)
     {
         outT = closestT;
+        outLocalHit = localRay.getPoint(closestT);
         if (outClosestVertex) *outClosestVertex = bestVertex;
         return true;
     }
