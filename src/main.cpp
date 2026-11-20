@@ -1133,6 +1133,8 @@ int main()
 
         // Limpiar contenedor global y buffers OpenGL antes de destruir el contexto GLFW
         g_Entities.clear();
+        g_pBuildingEntity = nullptr;
+        g_pAvatars = nullptr;
         Avatar::cleanupStaticBuffers();
         gizmo.cleanup();
         inspector.shutdown();
@@ -1192,8 +1194,13 @@ void performRaycastSelection(int windowWidth, int windowHeight, const glm::mat4&
     }
     else
     {
+        selectedEntityIndex = -1;
         lastRayHit = false;
-        std::cout << "[Ray Casting] Clic en espacio vacio (sin interseccion)" << std::endl;
+        for (auto* e : g_Entities)
+        {
+            if (e) e->isSelected = false;
+        }
+        std::cout << "[Ray Casting] Clic en espacio vacio (deseleccionando)" << std::endl;
     }
 }
 
@@ -1256,12 +1263,7 @@ void mouse_button_callback(GLFWwindow* w, int button, int action, int mods)
     {
         if (navMode == NavMode::FPS)
         {
-            if (button == GLFW_MOUSE_BUTTON_LEFT)
-            {
-                int ww, wh;
-                glfwGetWindowSize(w, &ww, &wh);
-                doSelection(w, ww * 0.5, wh * 0.5);
-            }
+            // En modo FPS, no seleccionar entidades al hacer clic para no tapar la vista con cuadros amarillos
             return;
         }
 
@@ -1446,6 +1448,8 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
     // Esc: si navMode != Idle, vuelve a Idle y libera el cursor. Ya NO cierra la aplicación.
     if (key == GLFW_KEY_ESCAPE)
     {
+        selectedEntityIndex = -1;
+        for (auto* e : g_Entities) if (e) e->isSelected = false;
         if (gizmo.isDragging) gizmo.resetInteraction();
         setNavMode(window, NavMode::Idle);
         return;
@@ -1460,6 +1464,8 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
     // Teclas 1, 2, 3: Entrar inmediatamente a Piso 1, Piso 2 o Piso 3 (modo FPS interior)
     if (key == GLFW_KEY_1)
     {
+        selectedEntityIndex = -1;
+        for (auto* e : g_Entities) if (e) e->isSelected = false;
         camera.Position = glm::vec3(0.0f, 1.60f, 0.0f);
         camera.Yaw = -90.0f;
         camera.Pitch = 0.0f;
@@ -1470,6 +1476,8 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
     }
     if (key == GLFW_KEY_2)
     {
+        selectedEntityIndex = -1;
+        for (auto* e : g_Entities) if (e) e->isSelected = false;
         camera.Position = glm::vec3(0.0f, 4.60f, 0.0f);
         camera.Yaw = -90.0f;
         camera.Pitch = 0.0f;
@@ -1480,6 +1488,8 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
     }
     if (key == GLFW_KEY_3)
     {
+        selectedEntityIndex = -1;
+        for (auto* e : g_Entities) if (e) e->isSelected = false;
         camera.Position = glm::vec3(0.0f, 7.60f, 0.0f);
         camera.Yaw = -90.0f;
         camera.Pitch = 0.0f;
@@ -1491,6 +1501,8 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
     // Tecla 4: Vista Exterior General
     if (key == GLFW_KEY_4)
     {
+        selectedEntityIndex = -1;
+        for (auto* e : g_Entities) if (e) e->isSelected = false;
         camera.Position = glm::vec3(0.0f, 18.0f, 32.0f);
         camera.Yaw = -90.0f;
         camera.Pitch = -25.0f;
