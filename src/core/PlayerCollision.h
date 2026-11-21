@@ -39,10 +39,24 @@ class PlayerCollision
 {
 public:
     std::vector<ColliderAABB> wallColliders;
+    std::vector<ColliderAABB> dynamicColliders;
     bool noclip{false};
     float playerRadius{0.28f}; // Radio cilíndrico del jugador (ancho de hombros ~56 cm)
     float playerHeight{1.75f}; // Altura anatómica completa
     float eyeHeight{1.65f};    // Nivel visual de ojos para cámara FPS
+
+    void clearDynamicColliders()
+    {
+        dynamicColliders.clear();
+    }
+
+    void addDynamicCollider(const glm::vec3& minPt, const glm::vec3& maxPt)
+    {
+        dynamicColliders.push_back({
+            glm::vec3(std::min(minPt.x, maxPt.x), std::min(minPt.y, maxPt.y), std::min(minPt.z, maxPt.z)),
+            glm::vec3(std::max(minPt.x, maxPt.x), std::max(minPt.y, maxPt.y), std::max(minPt.z, maxPt.z))
+        });
+    }
 
     bool loadColliders(const std::string& path)
     {
@@ -106,6 +120,13 @@ public:
         glm::vec3 boxMax = footPos + glm::vec3(playerRadius, playerHeight - 0.10f, playerRadius);
 
         for (const auto& col : wallColliders)
+        {
+            if (col.intersects(boxMin, boxMax))
+            {
+                return true;
+            }
+        }
+        for (const auto& col : dynamicColliders)
         {
             if (col.intersects(boxMin, boxMax))
             {

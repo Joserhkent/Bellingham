@@ -27,6 +27,7 @@
 #include "ui/Gizmo.h"
 #include "core/Frustum.h"
 #include "core/PlayerCollision.h"
+#include "core/DoorSystem.h"
 
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include <stb/stb_image_write.h>
@@ -48,6 +49,7 @@ bool showNavGraph = true;
 static std::vector<Avatar>* g_pAvatars = nullptr;
 static CrowdSimulator* g_pCrowdSim = nullptr;
 static NavGraph* g_pNavGraph = nullptr;
+static DoorSystem* g_pDoorSystem = nullptr;
 
 // Opciones de visualización y depuración de la Fase 2
 bool showSecondaryViewport = true;
@@ -398,7 +400,8 @@ static void switchActiveAvatar(int newIdx, std::vector<Avatar>& avatars, Camera&
 
 static void renderGameHUD(GLFWwindow* window, int winW, int winH, float fps, EmergencyLighting& emergency,
                           bool& hideRoof, bool& showNavGraph, bool& enableBlackout, bool& showInspector,
-                          int& activeFloorView, NavMode currentNavMode, std::vector<Avatar>* avatars)
+                          int& activeFloorView, NavMode currentNavMode, std::vector<Avatar>* avatars,
+                          DoorSystem* doorSystem = nullptr)
 {
     // 1. Barra Superior Moderna Translúcida (HUD Principal)
     ImGuiWindowFlags topBarFlags = ImGuiWindowFlags_NoDecoration |
@@ -707,6 +710,39 @@ static void renderGameHUD(GLFWwindow* window, int winW, int winH, float fps, Eme
         ImGui::PopStyleVar(2);
         ImGui::PopStyleColor(2);
     }
+
+    // 5. Prompt flotante interactivo de Puertas (Estilo Videojuegos Modernos / Resident Evil)
+    if (doorSystem && doorSystem->hasHoveredPortal())
+    {
+        std::string prompt = doorSystem->getHoveredPortalPrompt();
+        ImVec2 pSize = ImGui::CalcTextSize(prompt.c_str());
+        float pWidth = pSize.x + 40.0f;
+        float pHeight = 44.0f;
+        ImVec2 badgePos(static_cast<float>(winW - pWidth) * 0.5f, static_cast<float>(winH) * 0.72f);
+
+        ImGuiWindowFlags badgeFlags = ImGuiWindowFlags_NoDecoration |
+                                      ImGuiWindowFlags_AlwaysAutoResize |
+                                      ImGuiWindowFlags_NoSavedSettings |
+                                      ImGuiWindowFlags_NoFocusOnAppearing |
+                                      ImGuiWindowFlags_NoNav |
+                                      ImGuiWindowFlags_NoMove;
+
+        ImGui::SetNextWindowPos(badgePos, ImGuiCond_Always);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 8.0f);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18.0f, 10.0f));
+        ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.06f, 0.10f, 0.16f, 0.94f));
+        ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.20f, 0.85f, 1.0f, 0.95f));
+
+        if (ImGui::Begin("GameHUD_DoorPrompt", nullptr, badgeFlags))
+        {
+            ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.20f, 1.0f), "[ E ]");
+            ImGui::SameLine();
+            ImGui::TextColored(ImVec4(0.95f, 0.95f, 0.95f, 1.0f), "%s", prompt.substr(6).c_str());
+        }
+        ImGui::End();
+        ImGui::PopStyleColor(2);
+        ImGui::PopStyleVar(2);
+    }
 }
 
 int main()
@@ -783,8 +819,8 @@ int main()
         Shader lineShader("shaders/line.vert", "shaders/line.frag");
         Shader shadowDepthShader("shaders/shadow_depth.vert", "shaders/shadow_depth.frag");
 
-        // Inicializar Framebuffer para Shadow Mapping de alta resolución (4096x4096)
-        ShadowMap shadowMap(4096, 4096);
+        // Inicializar Framebuffer para Shadow Mapping optimizado (2048x2048)
+        ShadowMap shadowMap(2048, 2048);
         if (!shadowMap.init())
         {
             std::cerr << "[ShadowMap WARN] No se pudo inicializar el mapa de sombras. Continuando sin sombras.\n";
@@ -868,6 +904,11 @@ int main()
 
         // Cargar colisionadores físicos de muros y tabiques para locomoción del jugador
         g_PlayerCollision.loadColliders("assets/data/wall_colliders.json");
+
+        // Inicializar Sistema de Puertas Interactivas (Cerradas por defecto, mecánicas estilo videojuego)
+        DoorSystem doorSystem;
+        doorSystem.init("assets/data/doors.json", "assets/data/rooms.json");
+        g_pDoorSystem = &doorSystem;
 
         // Calibrar dirección solar según acimut de orientación del pabellón (130 grados respecto al Norte)
         dirLight.direction = glm::normalize(glm::vec3(std::cos(glm::radians(130.0f)), -1.2f, std::sin(glm::radians(130.0f))));
@@ -1077,6 +1118,9 @@ int main()
             // Matriz en espacio de luz para cálculo de sombras (cobertura completa de pabellón y explanada)
             glm::mat4 lightSpaceMatrix = shadowMap.computeLightSpaceMatrixRect(dirLight.direction, glm::vec3(43.0f, 6.0f, -11.0f), -55.0f, 55.0f, -30.0f, 30.0f);
 
+            // Actualizar Sistema de Puertas Interactivas y cinemática de apertura/cierre
+            doorSystem.update(deltaTime, camera.Position, camera.Front, g_PlayerCollision);
+
             // =====================================================================
             // PASE 1: RENDERIZADO DEL MAPA DE PROFUNDIDAD PARA SOMBRAS DINÁMICAS
             // =====================================================================
@@ -1108,6 +1152,7 @@ int main()
                     av.drawShadow(shadowDepthShader);
                 }
                 crowdSim.draw(shadowDepthShader);
+                doorSystem.drawShadow(shadowDepthShader);
 
                 shadowMap.unbindWriting(display_w, display_h);
             }
@@ -1218,6 +1263,9 @@ int main()
                 av.draw(modelShader);
             }
             crowdSim.draw(modelShader);
+
+            // Renderizar Puertas Arquitectónicas Interactivas
+            doorSystem.draw(modelShader);
 
             // Renderizar Grafo de Navegación 3D si está activo
             if (showNavGraph)
@@ -1349,7 +1397,7 @@ int main()
                 float fps = ImGui::GetIO().Framerate;
                 renderGameHUD(window, win_w, win_h, fps, emergency,
                               hideRoof, showNavGraph, enableBlackout, showInspector,
-                              activeFloorView, navMode, &avatars);
+                              activeFloorView, navMode, &avatars, &doorSystem);
             }
 
             // El Inspector Gráfico Técnico solo se dibuja si el usuario o docente lo activa explícitamente con F1
@@ -1385,6 +1433,7 @@ int main()
         g_pAvatars = nullptr;
         g_pCrowdSim = nullptr;
         g_pNavGraph = nullptr;
+        g_pDoorSystem = nullptr;
         Avatar::cleanupStaticBuffers();
         gizmo.cleanup();
         inspector.shutdown();
@@ -1428,19 +1477,30 @@ void performRaycastSelection(int windowWidth, int windowHeight, const glm::mat4&
     // 3. Actualizar selección
     if (hitIndex != -1)
     {
-        selectedEntityIndex = hitIndex;
         lastRayHit = true;
         lastHitDistance = closestHit;
         lastHitPoint = bestHitPoint;
 
-        for (size_t i = 0; i < g_Entities.size(); ++i)
+        // Si se impactó el edificio arquitectónico, reportar coordenadas pero NUNCA cambiar su color/selección
+        if (g_Entities[hitIndex] == g_pBuildingEntity)
         {
-            g_Entities[i]->isSelected = (static_cast<int>(i) == selectedEntityIndex);
-        }
+            selectedEntityIndex = -1;
+            for (auto* e : g_Entities) if (e) e->isSelected = false;
 
-        std::cout << "[Ray Casting] Objeto seleccionado: " << g_Entities[hitIndex]->name
-                  << " | Distancia t: " << closestHit << " m"
-                  << " | Punto Impacto: (" << bestHitPoint.x << ", " << bestHitPoint.y << ", " << bestHitPoint.z << ")" << std::endl;
+            std::cout << "[Ray Casting] Pabellon UNT impactado en ("
+                      << bestHitPoint.x << ", " << bestHitPoint.y << ", " << bestHitPoint.z
+                      << ") | Distancia t: " << closestHit << " m" << std::endl;
+        }
+        else
+        {
+            selectedEntityIndex = hitIndex;
+            for (size_t i = 0; i < g_Entities.size(); ++i)
+            {
+                g_Entities[i]->isSelected = (static_cast<int>(i) == selectedEntityIndex);
+            }
+            std::cout << "[Ray Casting] Objeto interactivo seleccionado: " << g_Entities[hitIndex]->name
+                      << " | Distancia t: " << closestHit << " m" << std::endl;
+        }
     }
     else
     {
@@ -1511,6 +1571,13 @@ void mouse_button_callback(GLFWwindow* w, int button, int action, int mods)
 
     if (action == GLFW_PRESS)
     {
+        // Interacción directa con puerta al hacer clic izquierdo frente a ella
+        if (button == GLFW_MOUSE_BUTTON_LEFT && g_pDoorSystem && g_pDoorSystem->hasHoveredPortal())
+        {
+            g_pDoorSystem->toggleNearestPortal();
+            return;
+        }
+
         if (navMode == NavMode::FPS)
         {
             // En modo FPS, no seleccionar entidades al hacer clic para no tapar la vista con cuadros amarillos
@@ -1877,24 +1944,15 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
         }
     }
 
-    // E: Alternar Evacuacion (igual que F)
+    // E: Interactuar con Puertas (Abrir / Cerrar suavemente estilo videojuegos)
     if (key == GLFW_KEY_E)
     {
-        if (emergency.state == EmergencyState::NORMAL)
+        if (g_pDoorSystem)
         {
-            emergency.state = EmergencyState::EVACUACION;
-            emergency.active = true;
-            if (g_pAvatars) { for (auto& av : *g_pAvatars) av.startNavigation(); }
-            if (g_pCrowdSim) { g_pCrowdSim->startEvacuation(); }
-            std::cout << "[Emergencia] Evacuacion INICIADA (Multitud SFM activa)\n";
-        }
-        else
-        {
-            emergency.state = EmergencyState::NORMAL;
-            emergency.active = false;
-            if (g_pAvatars) { for (auto& av : *g_pAvatars) av.resetToStart(); }
-            if (g_pCrowdSim) { g_pCrowdSim->resetSimulation(); }
-            std::cout << "[Emergencia] Estado NORMAL restablecido\n";
+            if (!g_pDoorSystem->toggleNearestPortal())
+            {
+                std::cout << "[Interaccion] No hay puertas en rango cercano (Acercate a menos de 3.0m y mira hacia la puerta)\n";
+            }
         }
     }
 
@@ -2091,7 +2149,7 @@ void processInput(GLFWwindow* window)
                     camera.processKeyboard(CameraMovement::RIGHT, deltaTime * speedFactor);
             }
 
-            if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
+            if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS)
                 camera.processKeyboard(CameraMovement::UP, deltaTime * speedFactor);
             if (glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
                 camera.processKeyboard(CameraMovement::DOWN, deltaTime * speedFactor);

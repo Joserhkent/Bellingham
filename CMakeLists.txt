@@ -30,6 +30,7 @@ set(SOURCES
     src/core/ShadowMap.cpp
     src/core/TextureGenerator.cpp
     src/core/stb_image.cpp
+    src/core/DoorSystem.cpp
     src/nav/NavGraph.cpp
     src/nav/Avatar.cpp
     src/anim/Bone.cpp
@@ -84,6 +85,7 @@ add_executable(test_raycast
     src/anim/Animation.cpp
     src/anim/HumanoidRig.cpp
     src/core/stb_image.cpp
+    src/core/DoorSystem.cpp
     src/nav/NavGraph.cpp
     external/glad/src/gl.c
 )
@@ -136,6 +138,7 @@ add_executable(test_bvh_performance
     src/anim/HumanoidRig.cpp
     src/core/Shader.cpp
     src/core/stb_image.cpp
+    src/core/DoorSystem.cpp
     external/glad/src/gl.c
 )
 target_include_directories(test_bvh_performance PRIVATE
@@ -166,6 +169,7 @@ add_executable(test_stair_locomotion
     src/anim/Animation.cpp
     src/anim/HumanoidRig.cpp
     src/core/stb_image.cpp
+    src/core/DoorSystem.cpp
     external/glad/src/gl.c
 )
 target_include_directories(test_stair_locomotion PRIVATE
@@ -196,6 +200,7 @@ add_executable(generate_screenshots
     src/core/ShadowMap.cpp
     src/core/TextureGenerator.cpp
     src/core/stb_image.cpp
+    src/core/DoorSystem.cpp
     src/nav/NavGraph.cpp
     src/nav/Avatar.cpp
     src/anim/Bone.cpp
@@ -245,6 +250,7 @@ add_executable(test_placeholder_loading
     src/core/Shader.cpp
     src/core/Transform.cpp
     src/core/stb_image.cpp
+    src/core/DoorSystem.cpp
     src/anim/Bone.cpp
     src/anim/Animation.cpp
     src/anim/Animator.cpp
@@ -280,6 +286,7 @@ add_executable(test_social_forces
     src/core/Model.cpp
     src/core/Entity.cpp
     src/core/stb_image.cpp
+    src/core/DoorSystem.cpp
     src/anim/Bone.cpp
     src/anim/Animation.cpp
     src/anim/Animator.cpp
