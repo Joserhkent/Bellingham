@@ -60,21 +60,38 @@ public:
 
         wallColliders.clear();
         std::string line;
+        glm::vec3 curMin(0.0f), curMax(0.0f);
+        bool hasMin = false, hasMax = false;
         while (std::getline(file, line))
         {
             size_t minPos = line.find("\"min\": [");
-            size_t maxPos = line.find("\"max\": [");
-            if (minPos != std::string::npos && maxPos != std::string::npos)
+            if (minPos != std::string::npos)
             {
-                float x1, y1, z1, x2, y2, z2;
-                if (std::sscanf(line.c_str() + minPos + 8, "%f, %f, %f", &x1, &y1, &z1) == 3 &&
-                    std::sscanf(line.c_str() + maxPos + 8, "%f, %f, %f", &x2, &y2, &z2) == 3)
+                float x, y, z;
+                if (std::sscanf(line.c_str() + minPos + 8, "%f, %f, %f", &x, &y, &z) == 3)
                 {
-                    wallColliders.push_back({
-                        glm::vec3(std::min(x1, x2), std::min(y1, y2), std::min(z1, z2)),
-                        glm::vec3(std::max(x1, x2), std::max(y1, y2), std::max(z1, z2))
-                    });
+                    curMin = glm::vec3(x, y, z);
+                    hasMin = true;
                 }
+            }
+            size_t maxPos = line.find("\"max\": [");
+            if (maxPos != std::string::npos)
+            {
+                float x, y, z;
+                if (std::sscanf(line.c_str() + maxPos + 8, "%f, %f, %f", &x, &y, &z) == 3)
+                {
+                    curMax = glm::vec3(x, y, z);
+                    hasMax = true;
+                }
+            }
+            if (hasMin && hasMax)
+            {
+                wallColliders.push_back({
+                    glm::vec3(std::min(curMin.x, curMax.x), std::min(curMin.y, curMax.y), std::min(curMin.z, curMax.z)),
+                    glm::vec3(std::max(curMin.x, curMax.x), std::max(curMin.y, curMax.y), std::max(curMin.z, curMax.z))
+                });
+                hasMin = false;
+                hasMax = false;
             }
         }
         std::cout << "[PlayerCollision] Cargados exitosamente " << wallColliders.size()

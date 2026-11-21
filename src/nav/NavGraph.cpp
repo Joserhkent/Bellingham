@@ -101,75 +101,76 @@ void NavGraph::initPabellonPiso3Graph()
     nodes.clear();
     edges.clear();
 
-    const float y_p3 = 6.00f; // Cota del piso 3 sobre la rasante de Planta Baja (2 pisos x 3.00 m)
+    const float y_p3 = 8.00f; // Cota del piso 3 de Informática en Facultad UNT (Piso 1=0m, Piso 2=4m, Piso 3=8m)
+    const float z_corridor = -11.00f; // Eje longitudinal del pasillo central (Blender Y=11.0 -> OpenGL Z=-11.0)
 
-    // 1. Salidas verticales y pasillo longitudinal central (z = 0.0 m) en Piso 3
-    nodes.push_back({0, "Escalera Oeste (Piso 3)", glm::vec3(-29.75f, y_p3, 0.0f), false});
-    nodes.push_back({1, "Puerta Escalera Oeste", glm::vec3(-29.0f, y_p3, 0.0f), false});
-    nodes.push_back({2, "Pasillo Frente Servidores", glm::vec3(-18.0f, y_p3, 0.0f), false});
-    nodes.push_back({3, "Pasillo Frente Lab 1", glm::vec3(-14.8f, y_p3, 0.0f), false});
-    nodes.push_back({4, "Pasillo Tramo Oeste Central", glm::vec3(-10.0f, y_p3, 0.0f), false});
-    nodes.push_back({5, "Pasillo Frente Sala Docentes", glm::vec3(-5.2f, y_p3, 0.0f), false});
-    nodes.push_back({6, "Pasillo Frente Lab 2", glm::vec3(-1.1f, y_p3, 0.0f), false});
-    nodes.push_back({7, "Pasillo Centro Pabellon", glm::vec3(4.0f, y_p3, 0.0f), false});
-    nodes.push_back({8, "Pasillo Tramo Este Central", glm::vec3(10.0f, y_p3, 0.0f), false});
-    nodes.push_back({9, "Pasillo Frente Aula Grados", glm::vec3(14.6f, y_p3, 0.0f), false});
-    nodes.push_back({10, "Pasillo Frente Lab 3", glm::vec3(15.75f, y_p3, 0.0f), false});
-    nodes.push_back({11, "Pasillo Tramo Este Final", glm::vec3(23.0f, y_p3, 0.0f), false});
-    nodes.push_back({12, "Puerta Escalera Este", glm::vec3(29.0f, y_p3, 0.0f), false});
-    nodes.push_back({13, "Escalera Este (Piso 3)", glm::vec3(29.75f, y_p3, 0.0f), false});
+    // 1. Salidas y troncal longitudinal del pasillo central (z = -11.0 m) en Piso 3
+    nodes.push_back({0, "Escalera Principal Oeste (Piso 3)", glm::vec3(5.6f, y_p3, -13.5f), false});
+    nodes.push_back({1, "Pasillo Frente Escalera Oeste", glm::vec3(5.6f, y_p3, z_corridor), false});
+    nodes.push_back({2, "Pasillo Frente Direccion de Escuela", glm::vec3(14.0f, y_p3, z_corridor), false});
+    nodes.push_back({3, "Pasillo Frente Lab C", glm::vec3(18.0f, y_p3, z_corridor), false});
+    nodes.push_back({4, "Pasillo Tramo Oeste Central", glm::vec3(25.0f, y_p3, z_corridor), false});
+    nodes.push_back({5, "Pasillo Frente Dpto Academico", glm::vec3(31.0f, y_p3, z_corridor), false});
+    nodes.push_back({6, "Pasillo Frente Sala Docentes / Info 2", glm::vec3(39.0f, y_p3, z_corridor), false});
+    nodes.push_back({7, "Pasillo Centro Pabellon (Hall Transversal)", glm::vec3(43.0f, y_p3, z_corridor), false});
+    nodes.push_back({8, "Pasillo Frente Lab A / Info 3", glm::vec3(45.0f, y_p3, z_corridor), false});
+    nodes.push_back({9, "Pasillo Tramo Este Central", glm::vec3(52.0f, y_p3, z_corridor), false});
+    nodes.push_back({10, "Pasillo Frente Aula Info 5", glm::vec3(59.0f, y_p3, z_corridor), false});
+    nodes.push_back({11, "Pasillo Frente Lab B Modular", glm::vec3(61.6f, y_p3, z_corridor), false});
+    nodes.push_back({12, "Pasillo Frente Aula Info 6", glm::vec3(75.0f, y_p3, z_corridor), false});
+    nodes.push_back({13, "Escalera Posterior Este (Piso 3)", glm::vec3(79.6f, y_p3, -13.5f), false});
 
-    // 2. Ambientes y vanos de puertas en Piso 3 (Norte: z < 0 | Sur: z > 0)
-    // Lab 1 (Sistemas, Norte)
-    nodes.push_back({14, "Puerta Lab 1", glm::vec3(-14.8f, y_p3, -1.2f), false});
-    nodes.push_back({15, "Interior Lab 1 (Sistemas)", glm::vec3(-21.0f, y_p3, -6.0f), false});
+    // 2. Ambientes y vanos de puertas en Piso 3
+    // Lab C (Norte: z < -11.0)
+    nodes.push_back({14, "Puerta Lab C", glm::vec3(18.0f, y_p3, -12.875f), false});
+    nodes.push_back({15, "Interior Lab C (Informatica)", glm::vec3(22.0f, y_p3, -17.0f), false});
 
-    // Lab 2 (Redes, Norte)
-    nodes.push_back({16, "Puerta Lab 2", glm::vec3(-1.1f, y_p3, -1.2f), false});
-    nodes.push_back({17, "Interior Lab 2 (Redes)", glm::vec3(0.0f, y_p3, -6.0f), false});
+    // Departamento Academico (Norte)
+    nodes.push_back({16, "Puerta Dpto Academico", glm::vec3(31.0f, y_p3, -12.875f), false});
+    nodes.push_back({17, "Interior Dpto Academico", glm::vec3(32.0f, y_p3, -17.0f), false});
 
-    // Lab 3 (IA y Graficos, Norte)
-    nodes.push_back({18, "Puerta Lab 3", glm::vec3(15.75f, y_p3, -1.2f), false});
-    nodes.push_back({19, "Interior Lab 3 (IA y Graficos)", glm::vec3(21.0f, y_p3, -6.0f), false});
+    // Lab A (Norte)
+    nodes.push_back({18, "Puerta Lab A", glm::vec3(45.0f, y_p3, -12.875f), false});
+    nodes.push_back({19, "Interior Lab A (Informatica)", glm::vec3(50.0f, y_p3, -17.0f), false});
 
-    // Servidores / Data Center (Sur)
-    nodes.push_back({20, "Puerta Servidores", glm::vec3(-18.0f, y_p3, 1.2f), false});
-    nodes.push_back({21, "Interior Servidores / Data Center", glm::vec3(-22.5f, y_p3, 6.0f), false});
+    // Direccion de Escuela (Sur: z > -11.0)
+    nodes.push_back({20, "Puerta Direccion de Escuela", glm::vec3(14.0f, y_p3, -9.125f), false});
+    nodes.push_back({21, "Interior Direccion de Escuela", glm::vec3(20.0f, y_p3, -5.0f), false});
 
-    // Sala de Docentes (Sur)
-    nodes.push_back({22, "Puerta Sala Docentes", glm::vec3(-5.2f, y_p3, 1.2f), false});
-    nodes.push_back({23, "Interior Sala Docentes", glm::vec3(-3.0f, y_p3, 6.0f), false});
+    // Sala de Docentes / Profesores (Norte)
+    nodes.push_back({22, "Puerta Sala Profesores", glm::vec3(39.0f, y_p3, -12.875f), false});
+    nodes.push_back({23, "Interior Sala de Profesores", glm::vec3(39.0f, y_p3, -17.0f), false});
 
-    // Aula de Grados y Conferencias (Sur)
-    nodes.push_back({24, "Puerta Aula Grados", glm::vec3(14.6f, y_p3, 1.2f), false});
-    nodes.push_back({25, "Interior Aula Grados y Conferencias", glm::vec3(20.0f, y_p3, 6.0f), false});
+    // Aula Info 5 (Sur)
+    nodes.push_back({24, "Puerta Aula Info 5", glm::vec3(59.0f, y_p3, -9.125f), false});
+    nodes.push_back({25, "Interior Aula Info 5", glm::vec3(65.0f, y_p3, -5.0f), false});
 
-    // 3. Descenso por Escalera Oeste hacia Planta Baja (Nivel 0.00 m)
-    nodes.push_back({26, "Inicio Tramo 1 Oeste (P3)", glm::vec3(-30.5f, 6.00f, -0.80f), false});
-    nodes.push_back({27, "Descanso 1 Oeste (Piso 2.5)", glm::vec3(-33.5f, 4.50f, -0.80f), false});
-    nodes.push_back({28, "Giro Descanso 1 Oeste", glm::vec3(-33.5f, 4.50f, 0.80f), false});
-    nodes.push_back({29, "Descanso Nivel 2 Oeste (Piso 2.0)", glm::vec3(-30.5f, 3.00f, 0.80f), false});
-    nodes.push_back({30, "Giro Nivel 2 Oeste", glm::vec3(-30.5f, 3.00f, -0.80f), false});
-    nodes.push_back({31, "Descanso 2 Oeste (Piso 1.5)", glm::vec3(-33.5f, 1.50f, -0.80f), false});
-    nodes.push_back({32, "Giro Descanso 2 Oeste", glm::vec3(-33.5f, 1.50f, 0.80f), false});
-    nodes.push_back({33, "Llegada Planta Baja Oeste", glm::vec3(-30.5f, 0.00f, 0.80f), false});
-    nodes.push_back({34, "Puerta Salida Sur Oeste (PB)", glm::vec3(-30.13f, 0.00f, 11.325f), false});
-    nodes.push_back({35, "Zona Segura Exterior Oeste", glm::vec3(-30.13f, 0.02f, 16.0f), false});
+    // 3. Descenso por Escalera Principal Oeste hacia Planta Baja (Nivel 0.00 m)
+    nodes.push_back({26, "Inicio Tramo 1 Oeste (P3)", glm::vec3(5.6f, 8.00f, -14.5f), false});
+    nodes.push_back({27, "Descanso 1 Oeste (Piso 2.5)", glm::vec3(5.6f, 6.00f, -17.5f), false});
+    nodes.push_back({28, "Giro Descanso 1 Oeste", glm::vec3(3.5f, 6.00f, -17.5f), false});
+    nodes.push_back({29, "Descanso Nivel 2 Oeste (Piso 2.0)", glm::vec3(3.5f, 4.00f, -14.5f), false});
+    nodes.push_back({30, "Giro Nivel 2 Oeste", glm::vec3(5.6f, 4.00f, -14.5f), false});
+    nodes.push_back({31, "Descanso 2 Oeste (Piso 1.5)", glm::vec3(5.6f, 2.00f, -17.5f), false});
+    nodes.push_back({32, "Giro Descanso 2 Oeste", glm::vec3(3.5f, 2.00f, -17.5f), false});
+    nodes.push_back({33, "Llegada Planta Baja Oeste", glm::vec3(3.5f, 0.00f, -14.5f), false});
+    nodes.push_back({34, "Puerta Salida Fachada Oeste (PB)", glm::vec3(5.6f, 0.00f, -2.0f), false});
+    nodes.push_back({35, "Zona Segura Exterior Oeste", glm::vec3(5.6f, 0.02f, 12.0f), false});
 
-    // 4. Descenso por Escalera Este hacia Planta Baja (Nivel 0.00 m)
-    nodes.push_back({36, "Inicio Tramo 1 Este (P3)", glm::vec3(30.5f, 6.00f, -0.80f), false});
-    nodes.push_back({37, "Descanso 1 Este (Piso 2.5)", glm::vec3(33.5f, 4.50f, -0.80f), false});
-    nodes.push_back({38, "Giro Descanso 1 Este", glm::vec3(33.5f, 4.50f, 0.80f), false});
-    nodes.push_back({39, "Descanso Nivel 2 Este (Piso 2.0)", glm::vec3(30.5f, 3.00f, 0.80f), false});
-    nodes.push_back({40, "Giro Nivel 2 Este", glm::vec3(30.5f, 3.00f, -0.80f), false});
-    nodes.push_back({41, "Descanso 2 Este (Piso 1.5)", glm::vec3(33.5f, 1.50f, -0.80f), false});
-    nodes.push_back({42, "Giro Descanso 2 Este", glm::vec3(33.5f, 1.50f, 0.80f), false});
-    nodes.push_back({43, "Llegada Planta Baja Este", glm::vec3(30.5f, 0.00f, 0.80f), false});
-    nodes.push_back({44, "Puerta Salida Sur Este (PB)", glm::vec3(30.13f, 0.00f, 11.325f), false});
-    nodes.push_back({45, "Zona Segura Exterior Este", glm::vec3(30.13f, 0.02f, 16.0f), false});
+    // 4. Descenso por Escalera Posterior Este hacia Planta Baja (Nivel 0.00 m)
+    nodes.push_back({36, "Inicio Tramo 1 Este (P3)", glm::vec3(79.6f, 8.00f, -14.5f), false});
+    nodes.push_back({37, "Descanso 1 Este (Piso 2.5)", glm::vec3(79.6f, 6.00f, -17.5f), false});
+    nodes.push_back({38, "Giro Descanso 1 Este", glm::vec3(81.5f, 6.00f, -17.5f), false});
+    nodes.push_back({39, "Descanso Nivel 2 Este (Piso 2.0)", glm::vec3(81.5f, 4.00f, -14.5f), false});
+    nodes.push_back({40, "Giro Nivel 2 Este", glm::vec3(79.6f, 4.00f, -14.5f), false});
+    nodes.push_back({41, "Descanso 2 Este (Piso 1.5)", glm::vec3(79.6f, 2.00f, -17.5f), false});
+    nodes.push_back({42, "Giro Descanso 2 Este", glm::vec3(81.5f, 2.00f, -17.5f), false});
+    nodes.push_back({43, "Llegada Planta Baja Este", glm::vec3(81.5f, 0.00f, -14.5f), false});
+    nodes.push_back({44, "Puerta Salida Fachada Este (PB)", glm::vec3(79.6f, 0.00f, -2.0f), false});
+    nodes.push_back({45, "Zona Segura Exterior Este", glm::vec3(79.6f, 0.02f, 12.0f), false});
 
     // 5. Zona Segura Principal en Explanada Exterior (Punto de Encuentro Central)
-    nodes.push_back({46, "Zona Segura Central (Punto de Encuentro)", glm::vec3(0.0f, 0.02f, 16.0f), false});
+    nodes.push_back({46, "Zona Segura Central (Punto de Encuentro)", glm::vec3(43.0f, 0.02f, 16.0f), false});
 
     auto addEdge = [this](int from, int to, bool isStair = false)
     {

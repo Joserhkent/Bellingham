@@ -243,3 +243,29 @@
        * Modo Manual: Tecla `C` para tomar el control en tercera persona con WASD, colisiones físicas continuas con `PlayerCollision` y tecla `R` para postura de alarma.
      - Batería de pruebas unitarias `tests/test_skeletal_animation.cpp` integrada en CMake (5/5 pruebas aprobadas).
      - Documentación técnica en `docs/defensa/fase4_animacion_esqueletica.md`.
+
+
+### [20/11/2026] - Integración Total del Escenario Real 3D: Pabellón Completo Facultad UNT (3403 Objetos, 206k Triángulos)
+- **Tarea:** Importar y sustituir la maqueta esquemática provisional por el modelo arquitectónico real tridimensional (`Facultad_UNT_Proyecto_Completo.zip` / `Facultad_UNT.blend`) manteniendo íntegra toda la lógica de computación gráfica exigida por el Ing. José Luis Peralta Luján (A*, BVH, Shadow Mapping, Social Forces, Locomoción y Colisiones).
+- **Acciones y Resultados:**
+  1. **Importación y Exportación de Geometría y Materiales:**
+     - Integración de `Facultad_UNT.blend` (3,403 objetos jerárquicos) y exportación limpia en Blender 5.2.1 LTS a `pabellon_informatica_p3.obj` y `Facultad_UNT.obj` (206,416 triángulos, 5,379 sub-mallas, 20 MB).
+     - Instalación de texturas arquitectónicas reales: `MAT_CERAMICA_AMARILLA.png`, `MAT_LADRILLO_ROJO.png`, `MAT_TERRAZO_PISO.png` en `assets/textures/` y `assets/models/`.
+     - Carga de grafos de navegación, puertas y metadatos espaciales en `assets/data/` (`rooms.json`, `doors.json`, `navigation_graph.json`, `Facultad_UNT_NAV.glb`).
+     - Respaldada la maqueta volumétrica antigua en `assets/models/provisional_backup/`.
+  2. **Extracción y Optimización de Colisionadores Físicos:**
+     - Script `tools/blender/export_and_extract_colliders.py` adaptado para filtrar losas, techos y tramos transitables (manejados por raycast vertical), extrayendo 2,559 cajas AABB de muros perimetrales, columnas, vanos, tabiques y barandillas a `assets/data/wall_colliders.json`.
+     - Optimizada la lectura en `src/core/PlayerCollision.h` para compatibilidad universal JSON línea por línea y bloque.
+  3. **Adaptación de Coordenadas del Motor C++ (`src/main.cpp`):**
+     - Luminarias reubicadas a lo largo del pasillo central del edificio real ($Z = -11.0\text{ m}$, $Y = 2.5\text{ m}$ P1, $6.5\text{ m}$ P2, $10.5\text{ m}$ P3).
+     - Frustum ortográfico de sombras reconfigurado en centro $(43.0, 6.0, -11.0)\text{ m}$ con radio de cobertura $[-55, 55]\times[-30, 30]\text{ m}$.
+     - Presets de cámara rápida ajustados a las cotas reales de cada planta: Tecla 1 (Planta Baja $Y=1.6$), Tecla 2 (Piso 2 $Y=5.6$), Tecla 3 (Piso 3 $Y=9.6$), Tecla 4 (Explanada exterior $Y=28.0$).
+     - Corte de techo en GPU (`shaders/model.frag`) calibrado a $Y > 11.60\text{ m}$ para visualizar limpiamente la totalidad del Piso 3 tipo casa de muñecas.
+     - Ubicación de los 5 integrantes del equipo en ambientes reales de Informática (Piso 3): Joserh (Lab C, nodo 19), Jean Pierre (Dpto. Académico, nodo 15), Joaquin (Sala de Profesores, nodo 17), Alex (Lab A, nodo 21), Arnold (Aula Info 5, nodo 25).
+  4. **Sincronización del Espacio de Trabajo en Blender:**
+     - Conexión vía socket BlenderMCP (puerto 9876) para cambiar dinámicamente la instancia activa de Blender GUI del usuario a `assets/models/Facultad_UNT.blend`.
+  5. **Regeneración Integral de Capturas y Pruebas:**
+     - `tests/test_raycast_precision.cpp`: Reemplazado `building.obj` por `pabellon_informatica_p3.obj`, validado 100% el raycast en 2 fases con obstáculo en el pasillo real y espacio vacío en explanada.
+     - `tests/generate_screenshots.cpp`: Regeneradas las 12 capturas oficiales de la entrega en `screenshots/` sobre la arquitectura completa de la Facultad UNT.
+     - `tests/test_bvh_performance.cpp`: 245/245 comparaciones exactas con aceleración de $38.19\times$ sobre los 206k triángulos.
+     - `tests/test_stair_locomotion.cpp`: 106 cotas estáticas auditadas con error $< 0.001\text{ mm}$ y simulación continua de evacuación y ascenso completada sin caídas libres.

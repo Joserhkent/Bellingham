@@ -232,8 +232,8 @@ vec3 CalcSpotLight(SpotLight light, vec3 normal, vec3 fragPos, vec3 viewDir, vec
 
 void main()
 {
-    // Descarte de techo para modo de corte arquitectónico / casa de muñecas
-    if (u_HideRoof && FragPos.y > 8.70)
+    // Descarte de techo para modo de corte arquitectónico / casa de muñecas (Piso 3 a y=8.0, Techo a y=12.0)
+    if (u_HideRoof && FragPos.y > 11.60)
     {
         discard;
     }

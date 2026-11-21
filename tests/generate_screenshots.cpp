@@ -157,10 +157,10 @@ int main()
 
         CubeMesh cubeMesh;
         AABB cubeAABB(glm::vec3(-0.5f), glm::vec3(0.5f));
-        Model buildingModel("assets/models/building.obj");
+        Model buildingModel("assets/models/pabellon_informatica_p3.obj");
         Model obstacleModel("assets/models/obstacle.obj");
 
-        Entity building(0, "Edificio", &buildingModel);
+        Entity building(0, "Pabellon Informatica UNT (Escenario Real)", &buildingModel);
         building.tintColor = glm::vec3(0.92f, 0.94f, 0.98f);
         building.material.ambient = glm::vec3(0.20f);
         building.material.diffuse = glm::vec3(0.85f);
@@ -168,7 +168,7 @@ int main()
         building.material.shininess = 32.0f;
 
         Entity obstacle(1, "Obstaculo", &obstacleModel);
-        obstacle.setInitialTransform(Transform(glm::vec3(-1.0f, 0.0f, 3.5f)));
+        obstacle.setInitialTransform(Transform(glm::vec3(35.0f, 8.0f, -11.0f)));
         obstacle.tintColor = glm::vec3(0.95f, 0.50f, 0.20f);
         obstacle.material.ambient = glm::vec3(0.25f);
         obstacle.material.diffuse = glm::vec3(0.90f);
@@ -180,7 +180,7 @@ int main()
         obstacle.material.hasNormalMap = true;
 
         Entity cube(2, "Cubo Calibracion", &cubeMesh, cubeAABB);
-        cube.setInitialTransform(Transform(glm::vec3(6.5f, 1.0f, -1.0f), glm::vec3(15.0f, 25.0f, 0.0f), glm::vec3(1.4f)));
+        cube.setInitialTransform(Transform(glm::vec3(43.0f, 0.5f, 15.0f), glm::vec3(15.0f, 25.0f, 0.0f), glm::vec3(1.4f)));
         cube.tintColor = glm::vec3(1.0f);
         cube.material.ambient = glm::vec3(0.30f);
         cube.material.diffuse = glm::vec3(0.80f);
@@ -195,42 +195,16 @@ int main()
         cube.material.roughnessMap = roughnessMap;
         cube.material.hasRoughnessMap = true;
 
-        Model pabellonModel("assets/models/pabellon_informatica_p3.obj");
-        Entity pabellon(3, "Pabellon Informatica Piso 3", &pabellonModel);
-        pabellon.tintColor = glm::vec3(0.92f, 0.94f, 0.98f);
-        pabellon.material.ambient = glm::vec3(0.20f);
-        pabellon.material.diffuse = glm::vec3(0.85f);
-        pabellon.material.specular = glm::vec3(0.35f);
-        pabellon.material.shininess = 32.0f;
+        NavGraph navGraph(true); // Usar grafo de navegación del pabellón UNT
+        navGraph.updateDynamicObstacle(obstacle.getWorldAABB(), 0.35f, 2.0f);
+        std::vector<int> activePath = navGraph.findPathAStar(19, 35);
 
-        NavGraph pabellonNavGraph(true);
-        std::vector<int> pabellonPath = pabellonNavGraph.findPathAStar(19, 35);
-
-        std::vector<Avatar> pabellonAvatars = {
+        std::vector<Avatar> teamAvatars = {
             Avatar("Joserh Kent (Líder)", glm::vec3(0.10f, 0.85f, 0.70f), 3.2f, 0.4f, 19, 35, "Zona Segura Oeste (Planta Baja)"),
             Avatar("Jean Pierre", glm::vec3(0.95f, 0.55f, 0.15f), 2.9f, 0.9f, 15, 35, "Zona Segura Oeste (Planta Baja)"),
             Avatar("Joaquin Charcape", glm::vec3(0.85f, 0.30f, 0.85f), 2.7f, 1.4f, 17, 45, "Zona Segura Este (Planta Baja)"),
             Avatar("Alex Velasquez", glm::vec3(0.35f, 0.90f, 0.20f), 3.0f, 1.8f, 21, 35, "Zona Segura Oeste (Planta Baja)"),
             Avatar("Arnold Vasquez", glm::vec3(0.95f, 0.85f, 0.20f), 2.6f, 2.2f, 25, 45, "Zona Segura Este (Planta Baja)")
-        };
-        for (size_t i = 0; i < pabellonAvatars.size(); ++i)
-        {
-            std::vector<int> p = pabellonNavGraph.findPathAStar(pabellonAvatars[i].startNodeId, pabellonAvatars[i].goalNodeId);
-            pabellonAvatars[i].setPath(pabellonNavGraph.getPathWaypoints(p));
-            pabellonAvatars[i].transform.Position.x += (static_cast<float>(i % 3) - 1.0f) * 0.25f;
-            pabellonAvatars[i].transform.Position.z += (i % 2 == 0 ? 0.2f : -0.2f);
-        }
-
-        NavGraph navGraph;
-        navGraph.updateDynamicObstacle(obstacle.getWorldAABB(), 0.35f, 2.0f);
-        std::vector<int> activePath = navGraph.findPathAStar(0, 7);
-
-        std::vector<Avatar> teamAvatars = {
-            Avatar("Joserh Kent (Líder)", glm::vec3(0.10f, 0.85f, 0.70f), 3.2f, 0.4f, 0, 7, "Salida de Emergencia Este"),
-            Avatar("Jean Pierre", glm::vec3(0.95f, 0.55f, 0.15f), 2.9f, 0.9f, 0, 7, "Salida de Emergencia Este"),
-            Avatar("Joaquin Charcape", glm::vec3(0.85f, 0.30f, 0.85f), 2.7f, 1.4f, 2, 0, "Salida Principal Oeste"),
-            Avatar("Alex Velasquez", glm::vec3(0.35f, 0.90f, 0.20f), 3.0f, 1.8f, 6, 0, "Salida Principal Oeste"),
-            Avatar("Arnold Vasquez", glm::vec3(0.95f, 0.85f, 0.20f), 2.6f, 2.2f, 1, 7, "Salida de Emergencia Este")
         };
 
         for (size_t i = 0; i < teamAvatars.size(); ++i)
@@ -241,12 +215,16 @@ int main()
             teamAvatars[i].transform.Position.z += (i % 2 == 0 ? 0.2f : -0.2f);
         }
 
-        Camera cam(glm::vec3(0.0f, 6.0f, 15.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, -20.0f);
+        Camera cam(glm::vec3(43.0f, 28.0f, 35.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, -25.0f);
         float aspect = static_cast<float>(W) / static_cast<float>(H);
 
         DirectionalLight dirLight;
+        dirLight.direction = glm::normalize(glm::vec3(-0.35f, -1.0f, -0.25f));
         PointLight pointLight;
+        pointLight.position = glm::vec3(43.0f, 10.5f, -11.0f);
         SpotLight spotLight;
+        spotLight.position = glm::vec3(35.0f, 11.5f, -11.0f);
+        spotLight.direction = glm::vec3(0.0f, -1.0f, 0.0f);
         EmergencyLighting emergency;
 
         Gizmo gizmo;
@@ -255,7 +233,7 @@ int main()
         {
             glm::mat4 view = cam.getViewMatrix();
             glm::mat4 proj = cam.getProjectionMatrix(aspect);
-            glm::mat4 lsm = shadowMap.computeLightSpaceMatrix(dirLight.direction, glm::vec3(0.0f), 18.0f);
+            glm::mat4 lsm = shadowMap.computeLightSpaceMatrix(dirLight.direction, glm::vec3(43.0f, 6.0f, -11.0f), 55.0f);
 
             // Pase de sombras
             if (shadowMap.enabled)
@@ -337,29 +315,30 @@ int main()
             glFlush();
         };
 
-        // 1. Captura de selección del obstáculo
+        // 1. Captura de selección del obstáculo en el pasillo del Piso 3
+        cam.reset(glm::vec3(35.0f, 9.5f, -7.5f), -90.0f, -15.0f);
         renderScene(LightingModel::BLINN_PHONG, false, 1);
         savePNG("screenshots/1_seleccion_obstaculo.png", W, H);
 
-        // 2. Captura de sombras dinámicas
-        cam.reset(glm::vec3(8.0f, 10.0f, 12.0f), -125.0f, -30.0f);
+        // 2. Captura de sombras dinámicas sobre el pabellón real
+        cam.reset(glm::vec3(43.0f, 28.0f, 35.0f), -90.0f, -30.0f);
         renderScene(LightingModel::BLINN_PHONG, false, -1);
         savePNG("screenshots/2_sombras_dinamicas.png", W, H);
 
-        // 3. Captura comparativa de modelo Phong vs Blinn-Phong
-        cam.reset(glm::vec3(6.5f, 2.0f, 2.5f), -90.0f, -10.0f);
+        // 3. Captura comparativa de modelo Phong vs Blinn-Phong en cubo de calibración
+        cam.reset(glm::vec3(43.0f, 1.8f, 18.5f), -90.0f, -15.0f);
         renderScene(LightingModel::PHONG, false, 2);
         savePNG("screenshots/3_modo_phong.png", W, H);
         renderScene(LightingModel::BLINN_PHONG, false, 2);
         savePNG("screenshots/3_modo_blinn_phong.png", W, H);
 
-        // 4. Captura de alerta de emergencia activada
-        cam.reset(glm::vec3(0.0f, 6.0f, 15.0f), -90.0f, -20.0f);
+        // 4. Captura de alerta de emergencia activada en el pabellón
+        cam.reset(glm::vec3(43.0f, 10.5f, -7.0f), -90.0f, -10.0f);
         renderScene(LightingModel::BLINN_PHONG, true, -1);
         savePNG("screenshots/4_alerta_emergencia_activada.png", W, H);
 
-        // 5. Captura de multitud con los 5 integrantes evacuando en cápsulas
-        cam.reset(glm::vec3(-2.0f, 7.5f, 10.0f), -90.0f, -35.0f);
+        // 5. Captura de multitud con los 5 integrantes evacuando por el pasillo
+        cam.reset(glm::vec3(30.0f, 11.5f, -6.0f), -90.0f, -25.0f);
         renderScene(LightingModel::BLINN_PHONG, true, -1);
         savePNG("screenshots/5_multitud_5_avatares_evacuacion.png", W, H);
 
@@ -368,7 +347,7 @@ int main()
         // =====================================================================
 
         // 6. Captura de Viewport Secundario Cenital (PIP) con Frustum de Cámara Principal (Fase 2.c)
-        cam.reset(glm::vec3(-4.0f, 5.0f, 12.0f), -70.0f, -18.0f);
+        cam.reset(glm::vec3(43.0f, 25.0f, 25.0f), -90.0f, -35.0f);
         renderScene(LightingModel::BLINN_PHONG, false, -1);
 
         // Renderizar Viewport Secundario PIP
@@ -385,13 +364,13 @@ int main()
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         float pipAspect = static_cast<float>(pipW) / static_cast<float>(pipH);
-        glm::mat4 cenView = glm::lookAt(glm::vec3(0.0f, 35.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, -1.0f));
-        glm::mat4 cenProj = glm::ortho(-18.0f * pipAspect, 18.0f * pipAspect, -18.0f, 18.0f, 0.1f, 100.0f);
+        glm::mat4 cenView = glm::lookAt(glm::vec3(43.0f, 45.0f, -11.0f), glm::vec3(43.0f, 0.0f, -11.0f), glm::vec3(0.0f, 0.0f, -1.0f));
+        glm::mat4 cenProj = glm::ortho(-45.0f * pipAspect, 45.0f * pipAspect, -25.0f, 25.0f, 0.1f, 100.0f);
 
         modelShader.use();
         modelShader.setMat4("view", cenView);
         modelShader.setMat4("projection", cenProj);
-        modelShader.setVec3("viewPos", glm::vec3(0.0f, 35.0f, 0.0f));
+        modelShader.setVec3("viewPos", glm::vec3(43.0f, 45.0f, -11.0f));
 
         building.draw(modelShader);
         obstacle.draw(modelShader);
@@ -406,7 +385,7 @@ int main()
         savePNG("screenshots/6_camara_cenital_frustum_pip.png", W, H);
 
         // 7. Captura de Gizmo 3D de Traslación/Rotación sobre el obstáculo (Fase 2.d)
-        cam.reset(glm::vec3(-1.0f, 2.5f, 7.0f), -90.0f, -15.0f);
+        cam.reset(glm::vec3(35.0f, 9.5f, -7.5f), -90.0f, -15.0f);
         renderScene(LightingModel::BLINN_PHONG, false, 1);
         gizmo.type = GizmoType::Translate;
         gizmo.hoveredAxis = GizmoAxis::Y;
@@ -415,7 +394,7 @@ int main()
         savePNG("screenshots/7_gizmo_3d_transformacion.png", W, H);
 
         // 8. Captura de Normal Mapping en espacio tangente y rugosidad (Fase 2.e)
-        cam.reset(glm::vec3(6.5f, 1.8f, 1.8f), -90.0f, -12.0f);
+        cam.reset(glm::vec3(43.0f, 1.6f, 17.5f), -90.0f, -12.0f);
         renderScene(LightingModel::BLINN_PHONG, false, 2);
         glFlush();
         savePNG("screenshots/8_normal_mapping_tangente.png", W, H);
@@ -425,7 +404,7 @@ int main()
         // =====================================================================
 
         // 9. Captura del Modelo Real del Pabellón de Informática (Planta Baja, Pisos 1-2, Piso 3 y Cubierta)
-        cam.reset(glm::vec3(0.0f, 32.0f, 65.0f), -90.0f, -28.0f);
+        cam.reset(glm::vec3(43.0f, 28.0f, 35.0f), -90.0f, -28.0f);
         glViewport(0, 0, W, H);
         glClearColor(0.06f, 0.08f, 0.12f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -446,18 +425,18 @@ int main()
         modelShader.setBool("u_Blackout", false);
         modelShader.setBool("u_GammaCorrection", true);
 
-        pabellon.draw(modelShader);
+        building.draw(modelShader);
         glFlush();
         savePNG("screenshots/9_pabellon_informatica_p3_entorno_real.png", W, H);
 
         // 10. Captura del Grafo de Navegación A* del Pabellón con Escaleras Completas a Planta Baja
         glClear(GL_DEPTH_BUFFER_BIT);
-        pabellonNavGraph.draw(cam.getViewMatrix(), cam.getProjectionMatrix(aspect), lineShader, pabellonPath);
+        navGraph.draw(cam.getViewMatrix(), cam.getProjectionMatrix(aspect), lineShader, activePath);
         glFlush();
         savePNG("screenshots/10_grafo_pabellon_p3_sin_colisiones.png", W, H);
 
         // 11. Captura de la Multitud de 5 Integrantes Evacuando el Piso 3 hacia las Salidas de Planta Baja
-        cam.reset(glm::vec3(-15.0f, 25.0f, 40.0f), -80.0f, -30.0f);
+        cam.reset(glm::vec3(20.0f, 22.0f, 20.0f), -80.0f, -30.0f);
         glClearColor(0.06f, 0.08f, 0.12f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
@@ -465,13 +444,13 @@ int main()
         modelShader.setMat4("view", cam.getViewMatrix());
         modelShader.setMat4("projection", cam.getProjectionMatrix(aspect));
         modelShader.setVec3("viewPos", cam.Position);
-        pabellon.draw(modelShader);
-        for (const auto& av : pabellonAvatars)
+        building.draw(modelShader);
+        for (const auto& av : teamAvatars)
         {
             av.draw(modelShader);
         }
         glClear(GL_DEPTH_BUFFER_BIT);
-        pabellonNavGraph.draw(cam.getViewMatrix(), cam.getProjectionMatrix(aspect), lineShader, pabellonPath);
+        navGraph.draw(cam.getViewMatrix(), cam.getProjectionMatrix(aspect), lineShader, activePath);
         glFlush();
         savePNG("screenshots/11_evacuacion_5_integrantes_pabellon.png", W, H);
 
@@ -486,13 +465,13 @@ int main()
         modelShader.setFloat("u_EmergencyStrobeFreq", 1.5f);
         modelShader.setFloat("u_EmergencyIntensity", 1.4f);
         modelShader.setFloat("u_Time", 1.25f);
-        pabellon.draw(modelShader);
-        for (const auto& av : pabellonAvatars)
+        building.draw(modelShader);
+        for (const auto& av : teamAvatars)
         {
             av.draw(modelShader);
         }
         glClear(GL_DEPTH_BUFFER_BIT);
-        pabellonNavGraph.draw(cam.getViewMatrix(), cam.getProjectionMatrix(aspect), lineShader, pabellonPath);
+        navGraph.draw(cam.getViewMatrix(), cam.getProjectionMatrix(aspect), lineShader, activePath);
         glFlush();
         savePNG("screenshots/12_modo_blackout_corte_energia.png", W, H);
 

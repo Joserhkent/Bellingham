@@ -41,25 +41,25 @@ int main()
     }
 
     {
-        // 1. Cargar modelos reales
-        Model buildingModel("assets/models/building.obj");
+        // 1. Cargar modelos reales del escenario actual
+        Model buildingModel("assets/models/pabellon_informatica_p3.obj");
         Model obstacleModel("assets/models/obstacle.obj");
 
-        assert(buildingModel.isLoaded() && "building.obj debe cargar");
+        assert(buildingModel.isLoaded() && "pabellon_informatica_p3.obj debe cargar");
         assert(obstacleModel.isLoaded() && "obstacle.obj debe cargar");
 
-        Entity buildingEntity(0, "Edificio Real", &buildingModel);
+        Entity buildingEntity(0, "Pabellon UNT Real", &buildingModel);
         Transform buildingTransform(glm::vec3(0.0f, 0.0f, 0.0f));
         buildingEntity.setInitialTransform(buildingTransform);
 
         Entity obstacleEntity(1, "Obstaculo (Caja)", &obstacleModel);
-        Transform obstacleTransform(glm::vec3(-1.0f, 0.0f, 3.5f));
+        Transform obstacleTransform(glm::vec3(35.0f, 8.0f, -11.0f));
         obstacleEntity.setInitialTransform(obstacleTransform);
 
         CubeMesh cubeMesh;
         AABB cubeAABB(glm::vec3(-0.5f), glm::vec3(0.5f));
         Entity calibrationCube(2, "Cubo Calibracion", &cubeMesh, cubeAABB);
-        Transform cubeTransform(glm::vec3(6.5f, 1.0f, -1.0f), glm::vec3(15.0f, 25.0f, 0.0f), glm::vec3(1.4f));
+        Transform cubeTransform(glm::vec3(43.0f, 0.5f, 15.0f), glm::vec3(15.0f, 25.0f, 0.0f), glm::vec3(1.4f));
         calibrationCube.setInitialTransform(cubeTransform);
 
         // 2. Verificar que el obstáculo se encuentra dentro del AABB del edificio
@@ -77,11 +77,11 @@ int main()
         assert(isInsideAABB && "El obstaculo debe estar dentro del AABB del edificio para el caso de prueba critico");
 
         // =========================================================================
-        // CASO A: Obstáculo en su posición real (-1.0, 0.0, 3.5) dentro del AABB
+        // CASO A: Obstáculo en su posición real (35.0, 8.0, -11.0) dentro del AABB
         // y Rayo en espacio vacío dentro del AABB del edificio (0 impactos)
         // =========================================================================
-        std::cout << "\n--- CASO A: Obstaculo en posicion real (-1.0, 0.0, 3.5) y Espacio Vacio ---\n";
-        obstacleEntity.transform.Position = glm::vec3(-1.0f, 0.0f, 3.5f);
+        std::cout << "\n--- CASO A: Obstaculo en posicion real (35.0, 8.0, -11.0) y Espacio Vacio ---\n";
+        obstacleEntity.transform.Position = glm::vec3(35.0f, 8.0f, -11.0f);
         AABB obsWorldAABB = obstacleEntity.getWorldAABB();
         glm::vec3 obsCenter = obsWorldAABB.getCenter();
 
@@ -90,9 +90,8 @@ int main()
         std::cout << "  ¿Obstaculo en su posicion real dentro del AABB del edificio? " << (obsInBldgAABB ? "SI" : "NO") << "\n";
         assert(obsInBldgAABB && "El obstaculo en posicion real debe estar contenido en el AABB del edificio");
 
-        // Subcaso A.1: Rayo dentro del AABB del edificio que pasa por espacio vacío (techo abierto / vano)
-        // Punto de inicio dentro del AABB del edificio (y=1.0m, dentro de sala), apuntando verticalmente hacia arriba
-        Ray rayEmptySpace(glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+        // Subcaso A.1: Rayo dentro del AABB del edificio que pasa por espacio vacío (explanada exterior sin techo)
+        Ray rayEmptySpace(glm::vec3(-3.0f, 1.0f, 10.0f), glm::vec3(0.0f, 1.0f, 0.0f));
         float tAABBEmpty = 0.0f, tTriEmpty = 0.0f;
         glm::vec3 hitPtEmpty;
         bool aabbHitEmpty = buildingEntity.intersectRay(rayEmptySpace, tAABBEmpty, hitPtEmpty, false);
@@ -103,8 +102,8 @@ int main()
         assert(!triHitEmpty && "El rayo al espacio vacio debe registrar estrictamente 0 impactos en triangulos del edificio");
         std::cout << "  -> Subcaso A.1 APROBADO: 0 impactos en edificio para rayo en espacio vacio dentro del AABB.\n";
 
-        // Subcaso A.2: Selección del obstáculo en su posición real (-1.0, 0.0, 3.5) frente al piso del edificio
-        Ray rayA(glm::vec3(obsCenter.x, 5.0f, obsCenter.z), glm::vec3(0.0f, -1.0f, 0.0f));
+        // Subcaso A.2: Selección del obstáculo en su posición real (35.0, 8.0, -11.0) frente al piso del edificio
+        Ray rayA(glm::vec3(obsCenter.x, obsCenter.y + 1.5f, obsCenter.z), glm::vec3(0.0f, -1.0f, 0.0f));
         float tBldgAABB = 0.0f, tObsAABB = 0.0f;
         glm::vec3 dummyPt;
         buildingEntity.intersectRay(rayA, tBldgAABB, dummyPt, false);
@@ -122,7 +121,7 @@ int main()
                   << ") | bldgHit=" << bldgIntersected << " (t=" << tBldgTri << ")\n";
         assert(obsIntersected && "El obstaculo debe ser intersectado en su posicion real");
         assert(tObsTri < tBldgTri && "El obstaculo en su posicion real debe ganar la seleccion sobre el piso");
-        std::cout << "  -> Subcaso A.2 APROBADO: Obstaculo en (-1.0, 0.0, 3.5) seleccionado correctamente.\n";
+        std::cout << "  -> Subcaso A.2 APROBADO: Obstaculo en (35.0, 8.0, -11.0) seleccionado correctamente.\n";
 
         // =========================================================================
         // CASO B: Entidad rotada y con escala no uniforme

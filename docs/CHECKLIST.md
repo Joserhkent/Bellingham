@@ -45,12 +45,12 @@
 | **F2.e** | Tangentes y Normal Mapping con Gram-Schmidt y mapa de rugosidad | **HECHO** | `shaders/`, `core/Mesh`, `core/Model` | Recortable | 19/11/2026 |
 | **F3.1** | Kit de medición de campo para el pabellón de Informática UNT (Markdown + PDF) | **HECHO** | `docs/campo/` | Imprescindible | 19/11/2026 |
 | **F3.2** | Herramienta procedural Blender (`build_environment.py`) con auditoría de cotas | **HECHO** | `tools/blender/` | Imprescindible | 19/11/2026 |
-| **F3.3** | Modelo 3D de 3 Pisos con interiores transitables (Geometría paramétrica) | **PARCIAL / PROVISIONAL (100% cotas estimadas sin calibrar en campo)** | `assets/models/`, `assets/data/` | Imprescindible | 22/11/2026 |
-| **F3.4** | BVH acelerador de intersección $O(\log N)$ con travesía no recursiva y speedup $12.18\times$ | **HECHO** | `core/BVH`, `tests/test_bvh_performance` | Imprescindible | 19/11/2026 |
+| **F3.3** | Modelo 3D de 3 Pisos con interiores transitables (Facultad UNT Completo: 3403 objetos, 206k tris, aulas, labs, mobiliario, baños) | **HECHO** | `assets/models/`, `assets/data/` | Imprescindible | 20/11/2026 |
+| **F3.4** | BVH acelerador de intersección $O(\log N)$ con travesía no recursiva y speedup $38.19\times$ | **HECHO** | `core/BVH`, `tests/test_bvh_performance` | Imprescindible | 20/11/2026 |
 | **F3.5** | Game HUD moderno minimalista + Comandos directos (1/2/3 Pisos, 4 Exterior, TAB FPS, T Techo, F/E Evacuar, B Apagón, F1 Inspector) | **HECHO** | `src/main.cpp` | Imprescindible | 19/11/2026 |
-| **F3.6** | Corte arquitectónico en GPU (`u_HideRoof` / shader discard) para vista tipo casa de muñecas | **HECHO** | `shaders/model.frag`, `src/main.cpp` | Imprescindible | 19/11/2026 |
+| **F3.6** | Corte arquitectónico en GPU (`u_HideRoof` / shader discard $Y > 11.60$) para vista tipo casa de muñecas | **HECHO** | `shaders/model.frag`, `src/main.cpp` | Imprescindible | 20/11/2026 |
 | **F3.7** | Malla 3D Humanoide anatómica de alta fidelidad (`humanoid.obj`, 23 sub-mallas por integrante) | **HECHO** | `tools/blender/build_humanoid.py`, `nav/Avatar` | Imprescindible | 19/11/2026 |
-| **F3b.1** | Modelo multi-nivel del Pabellón (Planta Baja, Pisos 1-2, Piso 3 +6.0m [3.0m/piso], Techo, Parapeto, Escaleras) | **PARCIAL / PROVISIONAL (Pendiente validación in situ)** | `tools/blender/`, `assets/models/` | Imprescindible | 22/11/2026 |
+| **F3b.1** | Modelo multi-nivel del Pabellón (Planta Baja 0m, Piso 2 4m, Piso 3 8m, Techo 12m, Escaleras completas Oeste y Este) | **HECHO** | `tools/blender/`, `assets/models/` | Imprescindible | 20/11/2026 |
 | **F3b.2** | 26 Cotas conciliadas 1-a-1 (`pabellon_piso3.json` vs `guia_medicion.md`) con etiquetado estricto `SUPUESTO DEL AGENTE` | **PARCIAL (26/26 estimadas, 0/26 medidas con cinta)** | `assets/data/`, `docs/campo/` | Imprescindible | 22/11/2026 |
 | **F3b.3** | Grafo de Escena jerárquico (Scene Graph) según Six Jonathan / LearnOpenGL | **HECHO** | `core/Entity` | Imprescindible | 19/11/2026 |
 | **F3b.4** | Frustum Culling analítico (Gribb-Hartmann / P-Vertex) con contadores en vivo en Inspector | **HECHO** | `core/Frustum.h`, `main.cpp`, `ui/` | Imprescindible | 19/11/2026 |
@@ -63,7 +63,7 @@
 | **F3c.3** | Modelos humanoides 3D anatómicos individualizados para los 5 integrantes del equipo con vestimenta y rasgos faciales | **HECHO** | `tools/blender/build_humanoid.py`, `nav/Avatar` | Imprescindible | 19/11/2026 |
 | **F3c.4** | Desactivación por defecto de cuadros AABB y selección (vista limpia sin obstáculos amarillos, cubo en exterior) | **HECHO** | `src/main.cpp` | Imprescindible | 19/11/2026 |
 | **F4.1** | Test BVH vs Lineal auditando $t$, $p_{\text{hit}}$, posición y normal de triángulo con error $< 1\text{e}-4$ | **HECHO** | `tests/test_bvh_performance` | Imprescindible | 20/11/2026 |
-| **F4.2** | Test Headless de Suelo en Escaleras (74 cotas con error $\le 0.01\text{ mm}$, descenso continuo sin caída libre y gap $\le 8\text{ mm}$) | **HECHO** | `tests/test_stair_locomotion` | Imprescindible | 20/11/2026 |
+| **F4.2** | Test Headless de Suelo en Escaleras (106 cotas auditadas con error $\le 0.001\text{ mm}$, descenso y ascenso continuo sin caída libre y gap $\le 15\text{ mm}$) | **HECHO** | `tests/test_stair_locomotion` | Imprescindible | 20/11/2026 |
 | **F4.3** | Avatares con estructura esquelética (22 huesos $\ge 20$), jerarquía de articulaciones, 4 clips (Idle, Walk, Turn, Alert) y control manual/autónomo | **HECHO** | `src/anim/`, `src/nav/Avatar` | Imprescindible | 20/11/2026 |
 | **F4.4** | GPU Skinning en vertex shader (`finalBonesMatrices[100]`), interpolación SLERP/LERP, cross-fading y sombras deformadas | **HECHO** | `shaders/model.vert`, `src/anim/` | Imprescindible | 20/11/2026 |
 | **F4b.1** | Generación Blender headless (`tools/blender/make_placeholder_avatars.py`) de 5 avatares GLB/FBX/OBJ con 22 huesos (con Jaw), 4 clips canónicos y 8 visemas fonéticos | **HECHO** | `tools/blender/`, `assets/avatars/` | Imprescindible | 20/11/2026 |

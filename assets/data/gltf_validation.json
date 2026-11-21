@@ -1,0 +1,28 @@
+[
+  {
+    "file": "Facultad_UNT.glb",
+    "bytes": 3720540,
+    "scenes": 1,
+    "nodes": 3337,
+    "unique_meshes": 386,
+    "unique_mesh_triangles": 47248,
+    "embedded_textures": 3,
+    "external_dependencies": false,
+    "required_extensions": [],
+    "structural_checks_passed": true,
+    "door_nodes": 73,
+    "required_P3_signs": true
+  },
+  {
+    "file": "Facultad_UNT_NAV.glb",
+    "bytes": 1403992,
+    "scenes": 1,
+    "nodes": 7,
+    "unique_meshes": 7,
+    "unique_mesh_triangles": 68116,
+    "embedded_textures": 0,
+    "external_dependencies": false,
+    "required_extensions": [],
+    "structural_checks_passed": true
+  }
+]

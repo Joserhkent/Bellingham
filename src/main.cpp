@@ -824,7 +824,7 @@ int main()
         entities.push_back(&buildingEntity);
 
         Entity obstacleEntity(1, "Obstáculo / Zona de Derrumbe", &obstacleModel);
-        Transform obstacleTransform(glm::vec3(4.0f, 6.00f, 0.0f));
+        Transform obstacleTransform(glm::vec3(35.0f, 8.00f, -11.0f));
         obstacleEntity.setInitialTransform(obstacleTransform);
         obstacleEntity.tintColor = glm::vec3(0.95f, 0.50f, 0.20f);
         obstacleEntity.material.ambient = glm::vec3(0.25f);
@@ -839,7 +839,7 @@ int main()
 
         // Cubo de Calibración ubicado en pedestal de pruebas exterior (fuera de pasillos interiores)
         Entity calibrationCube(2, "Cubo de Calibración 3D", &cubeMesh, cubeAABB);
-        Transform cubeTransformObj(glm::vec3(35.0f, 0.5f, 15.0f), glm::vec3(15.0f, 25.0f, 0.0f), glm::vec3(0.8f));
+        Transform cubeTransformObj(glm::vec3(43.0f, 0.5f, 15.0f), glm::vec3(15.0f, 25.0f, 0.0f), glm::vec3(0.8f));
         calibrationCube.setInitialTransform(cubeTransformObj);
         calibrationCube.tintColor = glm::vec3(1.0f);
         calibrationCube.material.ambient = glm::vec3(0.30f);
@@ -872,29 +872,29 @@ int main()
         // Calibrar dirección solar según acimut de orientación del pabellón (130 grados respecto al Norte)
         dirLight.direction = glm::normalize(glm::vec3(std::cos(glm::radians(130.0f)), -1.2f, std::sin(glm::radians(130.0f))));
 
-        // Configuración de array de luces puntuales para los 3 pisos del Pabellón (P1=2.4m, P2=5.4m, P3=8.4m)
+        // Configuración de array de luces puntuales para los 3 pisos del Pabellón (P1=2.5m, P2=6.5m, P3=10.5m)
         PointLight lightPiso1;
-        lightPiso1.position = glm::vec3(0.0f, 2.40f, 0.0f);
+        lightPiso1.position = glm::vec3(43.0f, 2.50f, -11.0f);
         lightPiso1.color = glm::vec3(1.0f, 0.92f, 0.82f); // Tono cálido hall/pasillo P1
-        lightPiso1.radius = 24.0f;
+        lightPiso1.radius = 28.0f;
         pointLights.push_back(lightPiso1);
 
         PointLight lightPiso2;
-        lightPiso2.position = glm::vec3(0.0f, 5.40f, 0.0f);
+        lightPiso2.position = glm::vec3(43.0f, 6.50f, -11.0f);
         lightPiso2.color = glm::vec3(0.92f, 0.96f, 1.0f); // Tono neutro pasillo P2
-        lightPiso2.radius = 24.0f;
+        lightPiso2.radius = 28.0f;
         pointLights.push_back(lightPiso2);
 
         PointLight lightPiso3Oeste;
-        lightPiso3Oeste.position = glm::vec3(-14.0f, 8.40f, 0.0f);
+        lightPiso3Oeste.position = glm::vec3(22.0f, 10.50f, -11.0f);
         lightPiso3Oeste.color = glm::vec3(1.0f, 0.85f, 0.65f); // Tono cálido Labs P3
-        lightPiso3Oeste.radius = 24.0f;
+        lightPiso3Oeste.radius = 28.0f;
         pointLights.push_back(lightPiso3Oeste);
 
         PointLight lightPiso3Este;
-        lightPiso3Este.position = glm::vec3(14.0f, 8.40f, 0.0f);
+        lightPiso3Este.position = glm::vec3(64.0f, 10.50f, -11.0f);
         lightPiso3Este.color = glm::vec3(0.85f, 0.95f, 1.0f); // Tono frío Servidores/Magna P3
-        lightPiso3Este.radius = 24.0f;
+        lightPiso3Este.radius = 28.0f;
         pointLights.push_back(lightPiso3Este);
 
         // Inicializar Grafo de Navegación A* del Pabellón (Piso 3 + Escaleras a Planta Baja) y Multitud de Avatares
@@ -902,19 +902,19 @@ int main()
         g_pNavGraph = &navGraph;
         navGraph.validateEdgesAgainstBuilding(buildingEntity);
 
-        std::vector<int> activePath = navGraph.findPathAStar(19, 35);
+        std::vector<int> activePath = navGraph.findPathAStar(15, 35);
 
         // Los 5 avatares del equipo ubicados en sus salas reales del Piso 3, con meta en la Zona Segura de Planta Baja
         std::vector<Avatar> avatars = {
-            // 1. Joserh Kent (Líder): sale de Lab 3 (IA y Gráficos, Nodo 19), rumbo a Zona Segura Oeste (Nodo 35), desfase 0.4s
-            Avatar("Joserh Kent (Líder)", glm::vec3(0.10f, 0.85f, 0.70f), 3.2f, 0.4f, 19, 35, "Zona Segura Oeste (Planta Baja)"),
-            // 2. Jean Pierre: sale de Lab 1 (Sistemas, Nodo 15), rumbo a Zona Segura Oeste (Nodo 35), desfase 0.9s
-            Avatar("Jean Pierre", glm::vec3(0.95f, 0.55f, 0.15f), 2.9f, 0.9f, 15, 35, "Zona Segura Oeste (Planta Baja)"),
-            // 3. Joaquin Charcape: sale de Lab 2 (Redes, Nodo 17), rumbo a Zona Segura Este (Nodo 45), desfase 1.4s
-            Avatar("Joaquin Charcape", glm::vec3(0.85f, 0.30f, 0.85f), 2.7f, 1.4f, 17, 45, "Zona Segura Este (Planta Baja)"),
-            // 4. Alex Velasquez: sale de Servidores / Data Center (Nodo 21), rumbo a Zona Segura Oeste (Nodo 35), desfase 1.8s
-            Avatar("Alex Velasquez", glm::vec3(0.35f, 0.90f, 0.20f), 3.0f, 1.8f, 21, 35, "Zona Segura Oeste (Planta Baja)"),
-            // 5. Arnold Vasquez: sale de Aula de Grados y Conferencias (Nodo 25), rumbo a Zona Segura Este (Nodo 45), desfase 2.2s
+            // 1. Joserh Kent (Líder): sale de Lab C (Informatica, Nodo 15), rumbo a Zona Segura Oeste (Nodo 35), desfase 0.4s
+            Avatar("Joserh Kent (Líder)", glm::vec3(0.10f, 0.85f, 0.70f), 3.2f, 0.4f, 15, 35, "Zona Segura Oeste (Planta Baja)"),
+            // 2. Jean Pierre: sale de Dpto Academico (Nodo 17), rumbo a Zona Segura Oeste (Nodo 35), desfase 0.9s
+            Avatar("Jean Pierre", glm::vec3(0.95f, 0.55f, 0.15f), 2.9f, 0.9f, 17, 35, "Zona Segura Oeste (Planta Baja)"),
+            // 3. Joaquin Charcape: sale de Sala de Profesores (Nodo 23), rumbo a Zona Segura Oeste (Nodo 35), desfase 1.4s
+            Avatar("Joaquin Charcape", glm::vec3(0.85f, 0.30f, 0.85f), 2.7f, 1.4f, 23, 35, "Zona Segura Oeste (Planta Baja)"),
+            // 4. Alex Velasquez: sale de Lab A (Informatica, Nodo 19), rumbo a Zona Segura Este (Nodo 45), desfase 1.8s
+            Avatar("Alex Velasquez", glm::vec3(0.35f, 0.90f, 0.20f), 3.0f, 1.8f, 19, 45, "Zona Segura Este (Planta Baja)"),
+            // 5. Arnold Vasquez: sale de Aula Info 5 (Nodo 25), rumbo a Zona Segura Este (Nodo 45), desfase 2.2s
             Avatar("Arnold Vasquez", glm::vec3(0.95f, 0.85f, 0.20f), 2.6f, 2.2f, 25, 45, "Zona Segura Este (Planta Baja)")
         };
 
@@ -1075,7 +1075,7 @@ int main()
             glm::mat4 projection = camera.getProjectionMatrix(aspectRatio);
 
             // Matriz en espacio de luz para cálculo de sombras (cobertura completa de pabellón y explanada)
-            glm::mat4 lightSpaceMatrix = shadowMap.computeLightSpaceMatrixRect(dirLight.direction, glm::vec3(0.0f, 4.0f, 0.0f), -45.0f, 45.0f, -25.0f, 25.0f);
+            glm::mat4 lightSpaceMatrix = shadowMap.computeLightSpaceMatrixRect(dirLight.direction, glm::vec3(43.0f, 6.0f, -11.0f), -55.0f, 55.0f, -30.0f, 30.0f);
 
             // =====================================================================
             // PASE 1: RENDERIZADO DEL MAPA DE PROFUNDIDAD PARA SOMBRAS DINÁMICAS
@@ -1711,55 +1711,55 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
         setNavMode(window, (navMode == NavMode::FPS) ? NavMode::Idle : NavMode::FPS);
     }
 
-    // Teclas 1, 2, 3: Entrar inmediatamente a Piso 1, Piso 2 o Piso 3 (modo FPS interior)
+    // Teclas 1, 2, 3: Entrar inmediatamente a Piso 1, Piso 2 o Piso 3 (modo FPS interior en Facultad UNT)
     if (key == GLFW_KEY_1)
     {
         selectedEntityIndex = -1;
         for (auto* e : g_Entities) if (e) e->isSelected = false;
-        camera.Position = glm::vec3(0.0f, 1.60f, 0.0f);
+        camera.Position = glm::vec3(43.0f, 1.60f, -11.0f);
         camera.Yaw = -90.0f;
         camera.Pitch = 0.0f;
         camera.updateCameraVectors();
         setNavMode(window, NavMode::FPS);
         activeFloorView = 1;
-        std::cout << "[Navegacion] Entrando a PISO 1 (Planta Baja, Pasillo Central)\n";
+        std::cout << "[Navegacion] Entrando a PISO 1 (Planta Baja, Hall Central de Fisica y Escaleras)\n";
     }
     if (key == GLFW_KEY_2)
     {
         selectedEntityIndex = -1;
         for (auto* e : g_Entities) if (e) e->isSelected = false;
-        camera.Position = glm::vec3(0.0f, 4.60f, 0.0f);
+        camera.Position = glm::vec3(43.0f, 5.60f, -11.0f);
         camera.Yaw = -90.0f;
         camera.Pitch = 0.0f;
         camera.updateCameraVectors();
         setNavMode(window, NavMode::FPS);
         activeFloorView = 2;
-        std::cout << "[Navegacion] Entrando a PISO 2 (Pasillo Central de Aulas)\n";
+        std::cout << "[Navegacion] Entrando a PISO 2 (Pasillo Central y Puente Aereo)\n";
     }
     if (key == GLFW_KEY_3)
     {
         selectedEntityIndex = -1;
         for (auto* e : g_Entities) if (e) e->isSelected = false;
-        camera.Position = glm::vec3(0.0f, 7.60f, 0.0f);
+        camera.Position = glm::vec3(43.0f, 9.60f, -11.0f);
         camera.Yaw = -90.0f;
         camera.Pitch = 0.0f;
         camera.updateCameraVectors();
         setNavMode(window, NavMode::FPS);
         activeFloorView = 3;
-        std::cout << "[Navegacion] Entrando a PISO 3 (Laboratorios y Servidores)\n";
+        std::cout << "[Navegacion] Entrando a PISO 3 (Laboratorios de Informatica y Aulas)\n";
     }
     // Tecla 4: Vista Exterior General
     if (key == GLFW_KEY_4)
     {
         selectedEntityIndex = -1;
         for (auto* e : g_Entities) if (e) e->isSelected = false;
-        camera.Position = glm::vec3(0.0f, 18.0f, 32.0f);
+        camera.Position = glm::vec3(43.0f, 28.0f, 35.0f);
         camera.Yaw = -90.0f;
         camera.Pitch = -25.0f;
         camera.updateCameraVectors();
         setNavMode(window, NavMode::Idle);
         activeFloorView = 4;
-        std::cout << "[Navegacion] Vista Exterior General Aerea\n";
+        std::cout << "[Navegacion] Vista Exterior General Aerea (Facultad UNT)\n";
     }
 
     // Teclas 5, 6, 7, 8, 9: Seleccionar directamente a cada uno de los 5 integrantes del equipo

@@ -1,0 +1,41 @@
+{
+  "scene": "UNT_FACULTAD",
+  "units": "metres",
+  "nominal_footprint": [
+    86,
+    22
+  ],
+  "floor_elevations": [
+    0,
+    4,
+    8
+  ],
+  "roof_elevation": 12,
+  "objects": 3403,
+  "render_mesh_objects": 3156,
+  "unique_render_meshes": 386,
+  "triangles_unique_meshes": 47248,
+  "triangles_all_instances": 206416,
+  "door_leaves": 73,
+  "non_unit_scale_objects": [],
+  "degenerate_meshes": [],
+  "inward_closed_meshes": [],
+  "floating_furniture": [],
+  "furniture_wall_AABB_intersections_over_25mm": [],
+  "navigation": {
+    "nodes": 34202,
+    "edges": 61049,
+    "door_crossing_edges": 201,
+    "discarded_inaccessible_cells": 5650,
+    "rooms_checked": 30,
+    "unreachable_rooms": [],
+    "unreachable_exits": [],
+    "connected": true
+  },
+  "limits": [
+    "Reference-based reconstruction, room dimensions estimated.",
+    "AABB checks do not prove every possible mesh-to-mesh intersection absent.",
+    "Navmesh assumes shown open doors and 0.20 m agent radius.",
+    "Bridge terminal is not a surveyed route to ground."
+  ]
+}

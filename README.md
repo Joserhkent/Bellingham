@@ -25,8 +25,9 @@ grafiK/
 ├── README.md                     # Documentación técnica y sustentación
 ├── assets/                       # Modelos 3D y texturas
 │   └── models/
-│       ├── building.obj          # Edificio real: 3 ambientes conectados + 2 rutas + obstáculos (18 mallas)
-│       └── obstacle.obj          # Modelo 3D de caja de emergencia / obstáculo dinámico
+│       ├── pabellon_informatica_p3.obj # Edificio real UNT: 3 niveles transitables, 3403 objetos (206k tris)
+│       ├── Facultad_UNT.blend          # Modelo 3D maestro Blender 5.2.1 LTS
+│       └── obstacle.obj                # Modelo 3D de caja de emergencia / obstáculo dinámico
 ├── docs/                         # Documentación viva del proyecto
 │   ├── CHECKLIST.md              # Matriz de trazabilidad y requisitos del enunciado
 │   ├── BITACORA_IA.md            # Registro cronológico de iteraciones y modificaciones
