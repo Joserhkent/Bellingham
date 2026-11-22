@@ -93,6 +93,8 @@ uniform float u_EmergencyIntensity;
 uniform float u_Time;
 uniform bool u_Blackout;
 uniform bool u_GammaCorrection;
+uniform vec2 u_Resolution;
+uniform bool u_VignetteEnabled;
 uniform bool u_HideRoof;
 
 // Función para calcular sombras con PCF (Percentage Closer Filtering)
@@ -329,6 +331,16 @@ void main()
     if (u_GammaCorrection)
     {
         result = pow(result, vec3(1.0 / 2.2));
+    }
+
+    // Efecto de Viñeta Cinemática (oscurecimiento suave perimetral estilo videojuego)
+    if (u_VignetteEnabled && u_Resolution.x > 0.0)
+    {
+        vec2 uv = gl_FragCoord.xy / u_Resolution;
+        vec2 coord = (uv - 0.5) * 2.0;
+        float dist = length(coord);
+        float vig = clamp(1.0 - smoothstep(0.75, 1.55, dist) * 0.40, 0.0, 1.0);
+        result *= vig;
     }
 
     FragColor = vec4(result, 1.0);

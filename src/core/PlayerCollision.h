@@ -137,10 +137,37 @@ public:
     }
 
     float verticalVelocity{0.0f};
+    bool isGrounded{true};
+    bool isCrouched{false};
+    float standingEyeHeight{1.65f};
+    float crouchingEyeHeight{0.95f};
+    float currentEyeHeight{1.65f};
+    float standingPlayerHeight{1.75f};
+    float crouchingPlayerHeight{1.05f};
+    float jumpImpulse{5.0f}; // Salto ágil (~1.2m de altura máxima)
+
+    void jump(float impulse = -1.0f)
+    {
+        if (isGrounded && !noclip)
+        {
+            verticalVelocity = (impulse > 0.0f) ? impulse : jumpImpulse;
+            isGrounded = false;
+        }
+    }
+
+    void setCrouch(bool crouch)
+    {
+        isCrouched = crouch;
+    }
+
+    void toggleCrouch()
+    {
+        isCrouched = !isCrouched;
+    }
 
     /**
      * @brief Resuelve el movimiento de una entidad a nivel de pies (suelo).
-     * Aplica deslizamiento sobre muros (wall-sliding) y snap continuo a rasante de escaleras y losas.
+     * Aplica deslizamiento sobre muros (wall-sliding), salto físico y snap continuo a rasante de escaleras.
      */
     glm::vec3 resolveFootMovement(const glm::vec3& currentFootPos, const glm::vec3& deltaMove,
                                   const Entity* buildingEntity = nullptr, float deltaTime = 0.016f)
@@ -149,6 +176,9 @@ public:
         {
             return currentFootPos + deltaMove;
         }
+
+        // Altura y AABB según estado de agachado
+        playerHeight = isCrouched ? crouchingPlayerHeight : standingPlayerHeight;
 
         glm::vec3 footPos = currentFootPos;
 
@@ -172,17 +202,17 @@ public:
             }
         }
 
-        // 3. Ascenso y descenso de escaleras y losas de piso mediante Ray Casting vertical continuo
+        // 3. Salto, Gravedad y Detección de Suelo
         if (buildingEntity)
         {
             float targetY = 0.0f;
             bool groundFound = false;
 
-            // Probe vertical directo bajo los pies
+            // Probe vertical bajo los pies (desde 0.80m de altura)
             Ray downRay(footPos + glm::vec3(0.0f, 0.80f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f));
             float tHit = 0.0f;
             glm::vec3 hitPoint(0.0f);
-            if (buildingEntity->intersectRay(downRay, tHit, hitPoint, true) && tHit < 15.0f)
+            if (buildingEntity->intersectRay(downRay, tHit, hitPoint, true) && tHit < 20.0f)
             {
                 targetY = hitPoint.y;
                 groundFound = true;
@@ -190,52 +220,67 @@ public:
 
             if (groundFound)
             {
-                float diff = targetY - footPos.y;
-
-                if (diff > 0.0f && diff <= 0.25f)
+                // Si estamos en el aire (saltando con impulso vertical o cayendo al vacío)
+                if (!isGrounded)
                 {
-                    // Subiendo peldaño de escalera o umbral: snap continuo inmediato
-                    footPos.y = targetY;
-                    verticalVelocity = 0.0f;
-                }
-                else if (diff > 0.25f && diff <= 0.40f)
-                {
-                    // Desnivel mayor (rampa o umbral alto): ascenso rápido
-                    footPos.y = glm::mix(footPos.y, targetY, std::min(1.0f, deltaTime * 50.0f));
-                    verticalVelocity = 0.0f;
-                }
-                else if (diff <= 0.0f && diff >= -0.70f)
-                {
-                    // Bajando peldaño de escalera: snap continuo inmediato para que los pies NUNCA floten
-                    footPos.y = targetY;
-                    verticalVelocity = 0.0f;
-                }
-                else if (diff < -0.70f)
-                {
-                    // Caída libre / vacío: gravedad física acelerada con velocidad descendente inicial
-                    if (verticalVelocity >= 0.0f) verticalVelocity = -2.5f;
-                    verticalVelocity -= 9.8f * deltaTime;
+                    verticalVelocity -= 14.0f * deltaTime; // Gravedad g = 14 m/s^2
                     footPos.y += verticalVelocity * deltaTime;
-                    if (footPos.y <= targetY)
+
+                    // Si está cayendo y alcanza o supera la cota de suelo, aterriza
+                    if (verticalVelocity <= 0.0f && footPos.y <= targetY)
                     {
                         footPos.y = targetY;
                         verticalVelocity = 0.0f;
+                        isGrounded = true;
+                    }
+                }
+                else
+                {
+                    // En suelo firme: subir/bajar peldaños suavemente
+                    float diff = targetY - footPos.y;
+                    if (diff > 0.0f && diff <= 0.25f)
+                    {
+                        // Subiendo peldaño de escalera o umbral
+                        footPos.y = targetY;
+                        verticalVelocity = 0.0f;
+                        isGrounded = true;
+                    }
+                    else if (diff > 0.25f && diff <= 0.40f)
+                    {
+                        // Desnivel mayor (rampa o umbral alto)
+                        footPos.y = glm::mix(footPos.y, targetY, std::min(1.0f, deltaTime * 50.0f));
+                        verticalVelocity = 0.0f;
+                        isGrounded = true;
+                    }
+                    else if (diff <= 0.0f && diff >= -0.70f)
+                    {
+                        // Bajando peldaño de escalera: snap continuo inmediato para que los pies NUNCA floten
+                        footPos.y = targetY;
+                        verticalVelocity = 0.0f;
+                        isGrounded = true;
+                    }
+                    else if (diff < -0.70f)
+                    {
+                        // Caída al vacío desde cornisa
+                        isGrounded = false;
+                        verticalVelocity = -1.5f;
                     }
                 }
             }
         }
 
-        // Límite inferior absoluto en Planta Baja (y = 0.0 m)
         if (footPos.y < 0.0f)
         {
             footPos.y = 0.0f;
+            verticalVelocity = 0.0f;
+            isGrounded = true;
         }
 
         return footPos;
     }
 
     /**
-     * @brief Resuelve el movimiento de la cámara FPS a nivel de ojos.
+     * @brief Resuelve el movimiento de la cámara FPS a nivel de ojos con transición suave de agachado.
      */
     glm::vec3 resolveMovement(const glm::vec3& currentEyePos, const glm::vec3& deltaMove,
                               const Entity* buildingEntity = nullptr, float deltaTime = 0.016f)
@@ -245,8 +290,11 @@ public:
             return currentEyePos + deltaMove;
         }
 
-        glm::vec3 footPos = currentEyePos - glm::vec3(0.0f, eyeHeight, 0.0f);
+        float targetEyeHeight = isCrouched ? crouchingEyeHeight : standingEyeHeight;
+        currentEyeHeight = glm::mix(currentEyeHeight, targetEyeHeight, std::min(1.0f, deltaTime * 18.0f));
+
+        glm::vec3 footPos = currentEyePos - glm::vec3(0.0f, currentEyeHeight, 0.0f);
         glm::vec3 resolvedFoot = resolveFootMovement(footPos, deltaMove, buildingEntity, deltaTime);
-        return resolvedFoot + glm::vec3(0.0f, eyeHeight, 0.0f);
+        return resolvedFoot + glm::vec3(0.0f, currentEyeHeight, 0.0f);
     }
 };

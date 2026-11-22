@@ -31,6 +31,7 @@ set(SOURCES
     src/core/TextureGenerator.cpp
     src/core/stb_image.cpp
     src/core/DoorSystem.cpp
+    src/core/ParticleSystem.cpp
     src/nav/NavGraph.cpp
     src/nav/Avatar.cpp
     src/anim/Bone.cpp
@@ -86,6 +87,7 @@ add_executable(test_raycast
     src/anim/HumanoidRig.cpp
     src/core/stb_image.cpp
     src/core/DoorSystem.cpp
+    src/core/ParticleSystem.cpp
     src/nav/NavGraph.cpp
     external/glad/src/gl.c
 )
@@ -201,6 +203,7 @@ add_executable(generate_screenshots
     src/core/TextureGenerator.cpp
     src/core/stb_image.cpp
     src/core/DoorSystem.cpp
+    src/core/ParticleSystem.cpp
     src/nav/NavGraph.cpp
     src/nav/Avatar.cpp
     src/anim/Bone.cpp

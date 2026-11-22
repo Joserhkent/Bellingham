@@ -89,55 +89,85 @@ bool DoorSystem::init(const std::string& doorsJsonPath, const std::string& rooms
     leaves.clear();
     portals.clear();
 
-    std::string line;
-    std::string curName = "", curPortalId = "";
-    glm::vec3 curHinge(0.0f);
-    float curRotZ = 0.0f;
-    int curFloor = 1;
-    bool hasHinge = false;
+    std::stringstream buffer;
+    buffer << doorsFile.rdbuf();
+    std::string content = buffer.str();
 
-    while (std::getline(doorsFile, line))
+    size_t pos = 0;
+    while ((pos = content.find('{', pos)) != std::string::npos)
     {
-        size_t namePos = line.find("\"name\": \"");
+        size_t endObj = content.find('}', pos);
+        if (endObj == std::string::npos) break;
+        std::string objStr = content.substr(pos, endObj - pos + 1);
+
+        std::string curName = "";
+        std::string curPortalId = "";
+        int curFloor = 1;
+        float curRotZ = 0.0f;
+        glm::vec3 curHinge(0.0f);
+        bool hasHinge = false;
+
+        // name
+        size_t namePos = objStr.find("\"name\":");
         if (namePos != std::string::npos)
         {
-            size_t endPos = line.find("\"", namePos + 9);
-            if (endPos != std::string::npos) curName = line.substr(namePos + 9, endPos - (namePos + 9));
-        }
-
-        size_t portalPos = line.find("\"portal_id\": \"");
-        if (portalPos != std::string::npos)
-        {
-            size_t endPos = line.find("\"", portalPos + 14);
-            if (endPos != std::string::npos) curPortalId = line.substr(portalPos + 14, endPos - (portalPos + 14));
-        }
-
-        size_t floorPos = line.find("\"floor\": ");
-        if (floorPos != std::string::npos)
-        {
-            curFloor = std::atoi(line.c_str() + floorPos + 9);
-        }
-
-        size_t rotPos = line.find("\"open_rotation_z\": ");
-        if (rotPos != std::string::npos)
-        {
-            curRotZ = static_cast<float>(std::atof(line.c_str() + rotPos + 19));
-        }
-
-        size_t hingePos = line.find("\"hinge_world_blender\": [");
-        if (hingePos != std::string::npos)
-        {
-            float bx, by, bz;
-            if (std::sscanf(line.c_str() + hingePos + 24, "%f, %f, %f", &bx, &by, &bz) == 3)
+            size_t q1 = objStr.find('"', namePos + 7);
+            if (q1 != std::string::npos)
             {
-                // Conversión de coordenadas Blender (Z-up) a OpenGL (Y-up, -Z forward):
-                // x_gl = x_b, y_gl = z_b, z_gl = -y_b
-                curHinge = glm::vec3(bx, bz, -by);
-                hasHinge = true;
+                size_t q2 = objStr.find('"', q1 + 1);
+                if (q2 != std::string::npos) curName = objStr.substr(q1 + 1, q2 - q1 - 1);
             }
         }
 
-        if (line.find("}") != std::string::npos && !curName.empty() && hasHinge)
+        // portal_id
+        size_t portalPos = objStr.find("\"portal_id\":");
+        if (portalPos != std::string::npos)
+        {
+            size_t q1 = objStr.find('"', portalPos + 12);
+            if (q1 != std::string::npos)
+            {
+                size_t q2 = objStr.find('"', q1 + 1);
+                if (q2 != std::string::npos) curPortalId = objStr.substr(q1 + 1, q2 - q1 - 1);
+            }
+        }
+
+        // floor
+        size_t floorPos = objStr.find("\"floor\":");
+        if (floorPos != std::string::npos)
+        {
+            curFloor = std::atoi(objStr.c_str() + floorPos + 8);
+        }
+
+        // open_rotation_z
+        size_t rotPos = objStr.find("\"open_rotation_z\":");
+        if (rotPos != std::string::npos)
+        {
+            curRotZ = static_cast<float>(std::atof(objStr.c_str() + rotPos + 18));
+        }
+
+        // hinge_world_blender: [ x, y, z ] (soporte multilínea)
+        size_t hingePos = objStr.find("\"hinge_world_blender\":");
+        if (hingePos != std::string::npos)
+        {
+            size_t bOpen = objStr.find('[', hingePos);
+            size_t bClose = objStr.find(']', bOpen);
+            if (bOpen != std::string::npos && bClose != std::string::npos)
+            {
+                std::string arrStr = objStr.substr(bOpen + 1, bClose - bOpen - 1);
+                for (char& c : arrStr) if (c == ',' || c == '\n' || c == '\r') c = ' ';
+                std::stringstream ss(arrStr);
+                float bx = 0.0f, by = 0.0f, bz = 0.0f;
+                if (ss >> bx >> by >> bz)
+                {
+                    // Conversión Blender Z-up a OpenGL Y-up (-Z forward):
+                    // x_gl = bx, y_gl = bz, z_gl = -by
+                    curHinge = glm::vec3(bx, bz, -by);
+                    hasHinge = true;
+                }
+            }
+        }
+
+        if (!curName.empty() && hasHinge)
         {
             DoorLeaf leaf;
             leaf.name = curName;
@@ -162,11 +192,9 @@ bool DoorSystem::init(const std::string& doorsJsonPath, const std::string& rooms
             }
 
             leaves.push_back(leaf);
-
-            curName = "";
-            curPortalId = "";
-            hasHinge = false;
         }
+
+        pos = endObj + 1;
     }
 
     // 4. Agrupar hojas en Portales (unión lógica de hojas dobles)
@@ -287,7 +315,7 @@ void DoorSystem::update(float dt, const glm::vec3& playerEyePos, const glm::vec3
     // 2. Detección de proximidad y cono visual del jugador para interacción HUD
     hoveredPortalIndex = -1;
     hoveredDistance = 999.0f;
-    const float maxInteractDist = 3.0f;
+    const float maxInteractDist = 3.6f;
 
     for (size_t i = 0; i < portals.size(); ++i)
     {
@@ -297,8 +325,8 @@ void DoorSystem::update(float dt, const glm::vec3& playerEyePos, const glm::vec3
         {
             glm::vec3 toPortal = glm::normalize(p.centerPos - playerEyePos);
             float dotFront = glm::dot(playerFront, toPortal);
-            // El jugador debe estar mirando hacia la puerta (ángulo visual < 65 grados)
-            if (dotFront > 0.42f)
+            // El jugador puede interactuar de frente (cono amplio) o al estar cerca del marco
+            if (dotFront > 0.20f || dist < 1.8f)
             {
                 hoveredDistance = dist;
                 hoveredPortalIndex = static_cast<int>(i);
@@ -372,6 +400,18 @@ void DoorSystem::draw(const Shader& shader) const
     if (!doorModel || leaves.empty())
         return;
 
+    // Configurar material arquitectónico de madera noble (cedro / caoba) con reflejo especular
+    shader.setVec3("material.ambient", glm::vec3(0.35f, 0.22f, 0.12f));
+    shader.setVec3("material.diffuse", glm::vec3(0.65f, 0.36f, 0.18f));
+    shader.setVec3("material.specular", glm::vec3(0.40f, 0.38f, 0.35f));
+    shader.setFloat("material.shininess", 32.0f);
+    shader.setVec3("tintColor", glm::vec3(1.0f));
+    shader.setBool("hasTexture", false);
+    shader.setBool("hasSpecularMap", false);
+    shader.setBool("hasNormalMap", false);
+    shader.setBool("hasRoughnessMap", false);
+    shader.setBool("isSelected", false);
+
     for (const auto& leaf : leaves)
     {
         // 1. Matriz de modelo con pivote exacto en la bisagra
@@ -386,8 +426,6 @@ void DoorSystem::draw(const Shader& shader) const
         }
 
         shader.setMat4("model", m);
-        shader.setBool("isSelected", false);
-
         doorModel->draw(shader);
     }
 }

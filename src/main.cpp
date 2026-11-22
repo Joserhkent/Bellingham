@@ -28,6 +28,7 @@
 #include "core/Frustum.h"
 #include "core/PlayerCollision.h"
 #include "core/DoorSystem.h"
+#include "core/ParticleSystem.h"
 
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include <stb/stb_image_write.h>
@@ -50,6 +51,7 @@ static std::vector<Avatar>* g_pAvatars = nullptr;
 static CrowdSimulator* g_pCrowdSim = nullptr;
 static NavGraph* g_pNavGraph = nullptr;
 static DoorSystem* g_pDoorSystem = nullptr;
+static ParticleSystem* g_pParticleSystem = nullptr;
 
 // Opciones de visualización y depuración de la Fase 2
 bool showSecondaryViewport = true;
@@ -57,6 +59,8 @@ bool showNormals = false;
 bool showTangents = false;
 bool enableNormalMapping = true;
 bool enableRoughnessMapping = true;
+bool enableVignette = true;
+bool flashlightOn = false;
 
 // Estado del Game HUD y Corte Arquitectónico (Requerimiento de usuario)
 bool showInspector = false;      // Oculto por defecto para vista limpia; F1 para docente
@@ -565,8 +569,8 @@ static void renderGameHUD(GLFWwindow* window, int winW, int winH, float fps, Eme
 
     if (ImGui::Begin("GameHUD_BottomBar", nullptr, btmFlags))
     {
-        ImGui::TextColored(ImVec4(0.85f, 0.85f, 0.88f, 1.0f),
-            "[WASD] Caminar  |  [C] Manual/Auto  |  [5-9]/[X] Elegir Integrante  |  [V] Muros  |  [TAB] Raton  |  [1-3] Pisos  |  [4] Exterior  |  [T] Techo  |  [F] Evacuacion  |  [F1] Inspector");
+        ImGui::TextColored(ImVec4(0.92f, 0.92f, 0.95f, 1.0f),
+            "[WASD] Caminar  |  [ESPACIO] Saltar  |  [CTRL] Agacharse  |  [SHIFT] Correr  |  [E] Abrir/Cerrar Puertas  |  [L] Linterna  |  [RMB] Zoom  |  [C] Manual/Auto  |  [5-9]/[X] Integrantes  |  [1-3] Pisos  |  [4] Exterior  |  [T] Techo  |  [F] Alarma  |  [F1] Inspector");
     }
     ImGui::End();
     ImGui::PopStyleColor(2);
@@ -743,6 +747,21 @@ static void renderGameHUD(GLFWwindow* window, int winW, int winH, float fps, Eme
         ImGui::PopStyleColor(2);
         ImGui::PopStyleVar(2);
     }
+
+    // 6. Retícula táctica central (Crosshair) en modo FPS
+    if (currentNavMode == NavMode::FPS)
+    {
+        ImDrawList* drawList = ImGui::GetForegroundDrawList();
+        ImVec2 center(winW * 0.5f, winH * 0.5f);
+        bool hasDoor = (doorSystem && doorSystem->hasHoveredPortal());
+        ImU32 reticleColor = hasDoor ? IM_COL32(50, 255, 200, 230) : IM_COL32(255, 255, 255, 175);
+        float r = hasDoor ? 5.0f : 2.5f;
+        drawList->AddCircleFilled(center, r, reticleColor);
+        if (hasDoor)
+        {
+            drawList->AddCircle(center, 9.5f, reticleColor, 16, 1.6f);
+        }
+    }
 }
 
 int main()
@@ -909,6 +928,11 @@ int main()
         DoorSystem doorSystem;
         doorSystem.init("assets/data/doors.json", "assets/data/rooms.json");
         g_pDoorSystem = &doorSystem;
+
+        // Inicializar Sistema de Partículas Ambientales y de Emergencia (Polvo atmosférico, chispas y humo)
+        ParticleSystem particleSystem;
+        particleSystem.init(1500);
+        g_pParticleSystem = &particleSystem;
 
         // Calibrar dirección solar según acimut de orientación del pabellón (130 grados respecto al Norte)
         dirLight.direction = glm::normalize(glm::vec3(std::cos(glm::radians(130.0f)), -1.2f, std::sin(glm::radians(130.0f))));
@@ -1119,7 +1143,20 @@ int main()
             glm::mat4 lightSpaceMatrix = shadowMap.computeLightSpaceMatrixRect(dirLight.direction, glm::vec3(43.0f, 6.0f, -11.0f), -55.0f, 55.0f, -30.0f, 30.0f);
 
             // Actualizar Sistema de Puertas Interactivas y cinemática de apertura/cierre
-            doorSystem.update(deltaTime, camera.Position, camera.Front, g_PlayerCollision);
+            glm::vec3 interactOrigin = camera.Position;
+            glm::vec3 interactDir = camera.Front;
+            if (camera.mode == CameraMode::SEGUIMIENTO && g_pAvatars && !g_pAvatars->empty())
+            {
+                int fIdx = camera.followAvatarIndex;
+                if (fIdx < 0 || fIdx >= static_cast<int>(g_pAvatars->size())) fIdx = 0;
+                interactOrigin = (*g_pAvatars)[fIdx].transform.Position + glm::vec3(0.0f, 1.4f, 0.0f);
+                float rad = glm::radians((*g_pAvatars)[fIdx].transform.Rotation.y);
+                interactDir = glm::vec3(-std::sin(rad), 0.0f, -std::cos(rad));
+            }
+            doorSystem.update(deltaTime, interactOrigin, interactDir, g_PlayerCollision);
+
+            // Actualizar Sistema de Partículas Ambientales y de Emergencia (Polvo en suspensión, chispas y humo)
+            particleSystem.update(deltaTime, emergency.active, glm::vec3(35.0f, 8.2f, -11.0f));
 
             // =====================================================================
             // PASE 1: RENDERIZADO DEL MAPA DE PROFUNDIDAD PARA SOMBRAS DINÁMICAS
@@ -1210,7 +1247,26 @@ int main()
                 modelShader.setBool(base + "enabled", pointLights[i].enabled);
             }
 
-            // Uniforms de Luz Focal (Spotlight)
+            // Parámetros de efectos de post-procesamiento (Viñeta Cinemática)
+            modelShader.setVec2("u_Resolution", glm::vec2(static_cast<float>(display_w), static_cast<float>(display_h)));
+            modelShader.setBool("u_VignetteEnabled", enableVignette);
+
+            // Uniforms de Luz Focal / Linterna Táctica (Spotlight)
+            spotLight.enabled = flashlightOn;
+            if (flashlightOn)
+            {
+                spotLight.position = camera.Position;
+                spotLight.direction = camera.Front;
+                spotLight.color = glm::vec3(1.0f, 0.98f, 0.92f);
+                spotLight.cutOff = glm::cos(glm::radians(15.0f));
+                spotLight.outerCutOff = glm::cos(glm::radians(22.0f));
+                spotLight.constant = 1.0f;
+                spotLight.linear = 0.045f;
+                spotLight.quadratic = 0.0075f;
+                spotLight.ambientIntensity = 0.05f;
+                spotLight.diffuseIntensity = 4.2f;
+                spotLight.specularIntensity = 2.5f;
+            }
             modelShader.setVec3("spotLight.position", spotLight.position);
             modelShader.setVec3("spotLight.direction", spotLight.direction);
             modelShader.setVec3("spotLight.color", spotLight.color);
@@ -1266,6 +1322,9 @@ int main()
 
             // Renderizar Puertas Arquitectónicas Interactivas
             doorSystem.draw(modelShader);
+
+            // Renderizar Sistema de Partículas Atmosféricas y de Emergencia (Dust Motes, Chispas y Humo)
+            particleSystem.draw(view, projection);
 
             // Renderizar Grafo de Navegación 3D si está activo
             if (showNavGraph)
@@ -1434,6 +1493,7 @@ int main()
         g_pCrowdSim = nullptr;
         g_pNavGraph = nullptr;
         g_pDoorSystem = nullptr;
+        g_pParticleSystem = nullptr;
         Avatar::cleanupStaticBuffers();
         gizmo.cleanup();
         inspector.shutdown();
@@ -1614,7 +1674,10 @@ void mouse_button_callback(GLFWwindow* w, int button, int action, int mods)
         {
             lmbDown = false;
             if (gizmo.isDragging) gizmo.resetInteraction();
-            setNavMode(w, NavMode::Look);
+            if (navMode != NavMode::FPS && camera.mode != CameraMode::SEGUIMIENTO)
+            {
+                setNavMode(w, NavMode::Look);
+            }
         }
         else if (button == GLFW_MOUSE_BUTTON_MIDDLE)
         {
@@ -1951,9 +2014,16 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
         {
             if (!g_pDoorSystem->toggleNearestPortal())
             {
-                std::cout << "[Interaccion] No hay puertas en rango cercano (Acercate a menos de 3.0m y mira hacia la puerta)\n";
+                std::cout << "[Interaccion] No hay puertas en rango cercano (Acercate a menos de 3.6m y mira hacia la puerta)\n";
             }
         }
+    }
+
+    // L: Alternar Linterna Táctica (Spotlight acoplado a la cámara)
+    if (key == GLFW_KEY_L)
+    {
+        flashlightOn = !flashlightOn;
+        std::cout << "[Efectos] Linterna Tactica: " << (flashlightOn ? "ENCENDIDA (Spotlight camara)" : "APAGADA") << std::endl;
     }
 
     // P: Pausar / Iniciar giro de la entidad seleccionada
@@ -2080,6 +2150,11 @@ void processInput(GLFWwindow* window)
             moveDelta = glm::normalize(moveDelta) * (moveSpeed * deltaTime);
         }
 
+        // Zoom de Inspección Arquitectónica con Clic Derecho (RMB)
+        bool isRmbDown = (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS);
+        float desiredFov = isRmbDown ? 24.0f : 45.0f;
+        camera.FOV = glm::mix(camera.FOV, desiredFov, std::min(1.0f, deltaTime * 12.0f));
+
         if (camera.mode == CameraMode::SEGUIMIENTO && g_pAvatars && !g_pAvatars->empty())
         {
             // Control manual en tercera persona del avatar activo
@@ -2089,6 +2164,20 @@ void processInput(GLFWwindow* window)
 
             if (av.isManualControlled)
             {
+                // 1. Salto del Avatar con Barra Espaciadora [SPACE]
+                if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS)
+                {
+                    g_PlayerCollision.jump(5.2f);
+                }
+
+                // 2. Agachado del Avatar con [LEFT_CONTROL] o [C]
+                bool crouchKeyDown = (glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_LEFT_ALT) == GLFW_PRESS);
+                g_PlayerCollision.setCrouch(crouchKeyDown);
+
+                // Modulación visual de escala del avatar al agacharse
+                float targetScaleY = crouchKeyDown ? 0.65f : 1.0f;
+                av.transform.Scale.y = glm::mix(av.transform.Scale.y, targetScaleY, std::min(1.0f, deltaTime * 14.0f));
+
                 glm::vec3 avatarMove(0.0f);
                 if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)
                     avatarMove += hFront;
@@ -2099,34 +2188,69 @@ void processInput(GLFWwindow* window)
                 if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)
                     avatarMove += hRight;
 
+                float effectiveSpeed = av.speed;
+                if (crouchKeyDown) effectiveSpeed *= 0.50f;
+                else if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS) effectiveSpeed *= 1.60f;
+
+                glm::vec3 moveStep(0.0f);
+                if (glm::length(avatarMove) > 1e-4f)
+                {
+                    moveStep = glm::normalize(avatarMove) * (effectiveSpeed * deltaTime);
+                }
+
                 if (glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS)
                 {
                     av.setAnimationState(AvatarAnimState::Alert);
                     av.getAnimator().updateAnimation(deltaTime);
                 }
-                else if (glm::length(avatarMove) > 1e-4f)
+                else if (!g_PlayerCollision.noclip)
                 {
-                    glm::vec3 moveStep = glm::normalize(avatarMove) * (av.speed * deltaTime);
-                    if (!g_PlayerCollision.noclip)
-                    {
-                        glm::vec3 newFootPos = g_PlayerCollision.resolveFootMovement(av.transform.Position, moveStep, g_pBuildingEntity, deltaTime);
-                        glm::vec3 actualDelta = newFootPos - av.transform.Position;
-                        av.applyManualLocomotion(actualDelta, deltaTime, avatarMove);
-                    }
-                    else
-                    {
-                        av.applyManualLocomotion(moveStep, deltaTime, avatarMove);
-                    }
+                    glm::vec3 newFootPos = g_PlayerCollision.resolveFootMovement(av.transform.Position, moveStep, g_pBuildingEntity, deltaTime);
+                    glm::vec3 actualDelta = newFootPos - av.transform.Position;
+                    av.applyManualLocomotion(actualDelta, deltaTime, avatarMove);
                 }
                 else
                 {
-                    av.applyManualLocomotion(glm::vec3(0.0f), deltaTime, glm::vec3(0.0f));
+                    av.applyManualLocomotion(moveStep, deltaTime, avatarMove);
                 }
             }
         }
         else if (navMode == NavMode::FPS && !g_PlayerCollision.noclip)
         {
-            // Locomoción física en primera persona: resolución de colisiones contra muros y escaleras
+            // Salto físico en primera persona con Barra Espaciadora
+            if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS)
+            {
+                g_PlayerCollision.jump(5.2f);
+            }
+
+            // Agachado físico
+            bool crouchKeyDown = (glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_LEFT_ALT) == GLFW_PRESS);
+            g_PlayerCollision.setCrouch(crouchKeyDown);
+
+            // Modulación de velocidad según carrera o sigilo
+            if (crouchKeyDown)
+            {
+                moveDelta *= 0.50f;
+            }
+            else if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS)
+            {
+                moveDelta *= 1.60f;
+            }
+
+            // Head Bobbing dinámico al caminar/correr sobre el suelo
+            static float s_walkTimer = 0.0f;
+            if (glm::length(glm::vec2(moveDelta.x, moveDelta.z)) > 1e-4f && g_PlayerCollision.isGrounded)
+            {
+                float bobFreq = (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS) ? 14.0f : 9.5f;
+                s_walkTimer += deltaTime * bobFreq;
+                camera.Position.y += std::sin(s_walkTimer) * 0.012f;
+            }
+            else
+            {
+                s_walkTimer = 0.0f;
+            }
+
+            // Locomoción física en primera persona: resolución de colisiones contra muros, salto y escaleras
             camera.Position = g_PlayerCollision.resolveMovement(camera.Position, moveDelta, g_pBuildingEntity, deltaTime);
         }
         else
