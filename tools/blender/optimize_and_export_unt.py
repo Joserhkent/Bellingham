@@ -32,44 +32,7 @@ print(f"[Opt-Export] Archivo {blend_path} guardado con puertas cerradas.")
 
 # 2. Exportar modelo de hoja de puerta reutilizable: assets/models/door_leaf.obj
 # Usar DOOR_P3_LAB_C_HOJA_1 como referencia (0.938m de ancho x 2.55m de alto)
-ref_door = bpy.data.objects.get('DOOR_P3_LAB_C_HOJA_1')
-if ref_door:
-    bpy.ops.object.select_all(action='DESELECT')
-    ref_door.select_set(True)
-    for c in ref_door.children:
-        c.select_set(True)
-    bpy.context.view_layer.objects.active = ref_door
-    
-    # Crear copia temporal en el origen de coordenadas para exportar malla limpia
-    bpy.ops.object.duplicate()
-    dup_door = bpy.context.view_layer.objects.active
-    dup_children = list(dup_door.children)
-    dup_door.location = Vector((0, 0, 0))
-    dup_door.rotation_euler = Vector((0, 0, 0))
-    
-    # Unir puerta y vidrio temporalmente para tener una sola malla de puerta
-    bpy.ops.object.select_all(action='DESELECT')
-    dup_door.select_set(True)
-    for c in dup_children:
-        c.select_set(True)
-    bpy.context.view_layer.objects.active = dup_door
-    bpy.ops.object.join()
-    
-    out_door_obj = Path("assets/models/door_leaf.obj").resolve()
-    bpy.ops.wm.obj_export(
-        filepath=str(out_door_obj),
-        export_selected_objects=True,
-        forward_axis='NEGATIVE_Z',
-        up_axis='Y',
-        apply_modifiers=True,
-        export_normals=True,
-        export_uv=True,
-        export_materials=True,
-        export_triangulated_mesh=True
-    )
-    # Eliminar duplicado temporal
-    bpy.ops.object.delete()
-    print(f"[Opt-Export] Exportada hoja de puerta reusable: {out_door_obj}")
+# 2. Hoja de puerta sólida estándar ya generada en assets/models/door_leaf.obj (maciza, sin listones/huecos)
 
 # 3. Preparar mallas estáticas optimizadas (Agrupadas por Colección + Material)
 # Creamos una escena temporal de exportación
@@ -206,16 +169,43 @@ for cname in target_cols:
         dy = bmax[1] - bmin[1]
         dz = bmax[2] - bmin[2]
         
-        if dx < 0.05 and dz < 0.05:
-            continue
-        if dy < 0.05:
-            continue
+        # Manejo especial para barandas y pasamanos: expandir su grosor para colisión física sólida
+        is_rail = ('baranda' in name_lower or 'pasamanos' in name_lower)
+        if is_rail:
+            if dx < 0.25:
+                pad = (0.25 - dx) * 0.5
+                bmin[0] -= pad
+                bmax[0] += pad
+            if dz < 0.25:
+                pad = (0.25 - dz) * 0.5
+                bmin[2] -= pad
+                bmax[2] += pad
+            if dy < 1.0:
+                bmax[1] = max(bmax[1], bmin[1] + 1.10)
+        else:
+            if dx < 0.05 and dz < 0.05:
+                continue
+            if dy < 0.05:
+                continue
             
         colliders.append({
             "name": o.name,
             "min": [round(bmin[0], 3), round(bmin[1], 3), round(bmin[2], 3)],
             "max": [round(bmax[0], 3), round(bmax[1], 3), round(bmax[2], 3)]
         })
+
+# Colisionadores estructurales sólidos de alta prioridad para barandas de escaleras y terrazas
+extra_colliders = [
+    # Ojo de escalera Principal Oeste (separa tramo 1 y tramo 2 a lo largo de X, evitando caer al ojo central)
+    {"name": "ESC_OESTE_BALUSTRADA_CENTRAL", "min": [3.50, 0.0, -16.55], "max": [7.30, 12.0, -16.05]},
+    # Ojo de escalera Posterior Este (separa tramo 1 y tramo 2 a lo largo de X, evitando caer al ojo central)
+    {"name": "ESC_ESTE_BALUSTRADA_CENTRAL", "min": [77.50, 0.0, -16.55], "max": [81.30, 12.0, -16.05]},
+    # Baranda perimetral de la Terraza Piso 3 (frente Oeste)
+    {"name": "TERRAZA_P3_BARANDA_OESTE", "min": [-0.15, 7.8, -15.6], "max": [0.15, 10.5, -9.2]},
+    # Baranda perimetral de la Terraza Piso 3 (retorno Sur hacia pabellón)
+    {"name": "TERRAZA_P3_BARANDA_SUR", "min": [0.0, 7.8, -9.35], "max": [3.2, 10.5, -8.95]}
+]
+colliders.extend(extra_colliders)
 
 colliders_json_path = Path("assets/data/wall_colliders.json").resolve()
 with open(colliders_json_path, 'w', encoding='utf-8') as f:
