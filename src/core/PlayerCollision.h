@@ -41,7 +41,7 @@ public:
     std::vector<ColliderAABB> wallColliders;
     std::vector<ColliderAABB> dynamicColliders;
     bool noclip{false};
-    float playerRadius{0.28f}; // Radio cilíndrico del jugador (ancho de hombros ~56 cm)
+    float playerRadius{0.22f}; // Radio cilíndrico del jugador optimizado para paso libre por puertas (GTA/Source style)
     float playerHeight{1.75f}; // Altura anatómica completa
     float eyeHeight{1.65f};    // Nivel visual de ojos para cámara FPS
 
@@ -113,11 +113,11 @@ public:
         return !wallColliders.empty();
     }
 
-    bool checkCollision(const glm::vec3& footPos) const
+    bool checkCollision(const glm::vec3& footPos, float bottomClearance = 0.28f) const
     {
-        // Se evalúa desde y+0.20m hasta la cabeza para no bloquearse con zócalos o peldaños
-        glm::vec3 boxMin = footPos + glm::vec3(-playerRadius, 0.20f, -playerRadius);
-        glm::vec3 boxMax = footPos + glm::vec3(playerRadius, playerHeight - 0.10f, playerRadius);
+        // Se evalúa desde y + bottomClearance hasta la cabeza para no bloquearse con zócalos o peldaños
+        glm::vec3 boxMin = footPos + glm::vec3(-playerRadius, bottomClearance, -playerRadius);
+        glm::vec3 boxMax = footPos + glm::vec3(playerRadius, playerHeight - 0.08f, playerRadius);
 
         for (const auto& col : wallColliders)
         {
@@ -167,7 +167,8 @@ public:
 
     /**
      * @brief Resuelve el movimiento de una entidad a nivel de pies (suelo).
-     * Aplica deslizamiento sobre muros (wall-sliding), salto físico y snap continuo a rasante de escaleras.
+     * Aplica física estilo videojuego AAA (GTA Vice City / Quake): auto step-up para umbrales y desniveles,
+     * deslizamiento continuo sobre muros (wall-sliding) y snap continuo a rasante de escaleras.
      */
     glm::vec3 resolveFootMovement(const glm::vec3& currentFootPos, const glm::vec3& deltaMove,
                                   const Entity* buildingEntity = nullptr, float deltaTime = 0.016f)
@@ -181,24 +182,80 @@ public:
         playerHeight = isCrouched ? crouchingPlayerHeight : standingPlayerHeight;
 
         glm::vec3 footPos = currentFootPos;
+        const float stepUpHeight = 0.38f; // Capacidad de superar umbrales y peldaños sin requerir salto
 
-        // 1. Deslizamiento horizontal independiente en X (Wall-Sliding)
-        if (std::abs(deltaMove.x) > 1e-5f)
+        // 1. Intento de desplazamiento horizontal directo completo
+        glm::vec3 targetFull = footPos + glm::vec3(deltaMove.x, 0.0f, deltaMove.z);
+        if (!checkCollision(targetFull))
         {
-            glm::vec3 testX = footPos + glm::vec3(deltaMove.x, 0.0f, 0.0f);
-            if (!checkCollision(testX))
-            {
-                footPos.x = testX.x;
-            }
+            footPos.x = targetFull.x;
+            footPos.z = targetFull.z;
         }
-
-        // 2. Deslizamiento horizontal independiente en Z (Wall-Sliding)
-        if (std::abs(deltaMove.z) > 1e-5f)
+        else
         {
-            glm::vec3 testZ = footPos + glm::vec3(0.0f, 0.0f, deltaMove.z);
-            if (!checkCollision(testZ))
+            // Auto Step-Up si hay un obstáculo bajo en la dirección de avance
+            glm::vec3 stepTarget = targetFull + glm::vec3(0.0f, stepUpHeight, 0.0f);
+            bool canStepUp = false;
+            if (!checkCollision(stepTarget, 0.10f))
             {
-                footPos.z = testZ.z;
+                if (buildingEntity)
+                {
+                    Ray probeRay(stepTarget + glm::vec3(0.0f, 0.40f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f));
+                    float tHit = 0.0f;
+                    glm::vec3 hitPoint(0.0f);
+                    if (buildingEntity->intersectRay(probeRay, tHit, hitPoint, true) && tHit < 1.5f)
+                    {
+                        float diff = hitPoint.y - footPos.y;
+                        if (diff >= -0.15f && diff <= stepUpHeight)
+                        {
+                            footPos.x = targetFull.x;
+                            footPos.z = targetFull.z;
+                            footPos.y = hitPoint.y;
+                            canStepUp = true;
+                        }
+                    }
+                }
+            }
+
+            if (!canStepUp)
+            {
+                // 2. Deslizamiento horizontal independiente en X (Wall-Sliding)
+                if (std::abs(deltaMove.x) > 1e-5f)
+                {
+                    glm::vec3 testX = footPos + glm::vec3(deltaMove.x, 0.0f, 0.0f);
+                    if (!checkCollision(testX))
+                    {
+                        footPos.x = testX.x;
+                    }
+                    else
+                    {
+                        // Step-up asistido en X
+                        glm::vec3 testXUp = testX + glm::vec3(0.0f, stepUpHeight, 0.0f);
+                        if (!checkCollision(testXUp, 0.10f))
+                        {
+                            footPos.x = testX.x;
+                        }
+                    }
+                }
+
+                // 3. Deslizamiento horizontal independiente en Z (Wall-Sliding)
+                if (std::abs(deltaMove.z) > 1e-5f)
+                {
+                    glm::vec3 testZ = footPos + glm::vec3(0.0f, 0.0f, deltaMove.z);
+                    if (!checkCollision(testZ))
+                    {
+                        footPos.z = testZ.z;
+                    }
+                    else
+                    {
+                        // Step-up asistido en Z
+                        glm::vec3 testZUp = testZ + glm::vec3(0.0f, stepUpHeight, 0.0f);
+                        if (!checkCollision(testZUp, 0.10f))
+                        {
+                            footPos.z = testZ.z;
+                        }
+                    }
+                }
             }
         }
 

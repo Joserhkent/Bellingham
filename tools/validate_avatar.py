@@ -66,27 +66,32 @@ def inspect_glb(glb_path):
     tri_count = 0
     has_uvs = False
 
-    if meshes:
-        mesh = meshes[0]
+    for mesh in meshes:
         primitives = mesh.get('primitives', [])
-        # Target names suelen estar en mesh['extras']['targetNames']
         target_names = mesh.get('extras', {}).get('targetNames', [])
         if target_names:
-            shape_key_names = ["viseme_rest"] + target_names
+            for tn in target_names:
+                if tn not in shape_key_names:
+                    shape_key_names.append(tn)
         else:
             if primitives and 'targets' in primitives[0]:
-                shape_key_names = ["viseme_rest"] + [f"target_{i}" for i in range(len(primitives[0]['targets']))]
+                for i in range(len(primitives[0]['targets'])):
+                    tname = f"target_{i}"
+                    if tname not in shape_key_names:
+                        shape_key_names.append(tname)
 
         for prim in primitives:
             attrs = prim.get('attributes', {})
             if 'TEXCOORD_0' in attrs:
                 has_uvs = True
-            # Índices para calcular triángulos
             if 'indices' in prim:
                 acc_idx = prim['indices']
                 accessors = data.get('accessors', [])
                 if acc_idx < len(accessors):
                     tri_count += accessors[acc_idx].get('count', 0) // 3
+
+    if shape_key_names and "viseme_rest" not in shape_key_names:
+        shape_key_names = ["viseme_rest"] + shape_key_names
 
     return {
         "bone_count": bone_count,
@@ -98,9 +103,12 @@ def inspect_glb(glb_path):
     }
 
 
-def validate_avatars(avatar_dir="assets/avatars/placeholder"):
+def validate_avatars(avatar_dir=None, is_real=False):
+    if avatar_dir is None:
+        avatar_dir = "assets/avatars" if is_real else "assets/avatars/placeholder"
+    title_kind = "REALES PERSONALIZADOS" if is_real else "PLACEHOLDER CANÓNICOS"
     print("\n" + "=" * 90)
-    print("REPORTE TÉCNICO DE AUDITORÍA Y VALIDACIÓN DE AVATARES (FASE 4b)")
+    print(f"REPORTE TÉCNICO DE AUDITORÍA Y VALIDACIÓN DE AVATARES {title_kind} (FASE 4b)")
     print("=" * 90)
 
     header = f"{'Avatar':<12} | {'Huesos (>=22)':<14} | {'Clips (4)':<12} | {'Visemas (8)':<12} | {'Triángulos':<11} | {'UVs':<6} | {'Pesos sum=1':<12} | {'Estado':<8}"
@@ -111,7 +119,7 @@ def validate_avatars(avatar_dir="assets/avatars/placeholder"):
     all_passed = True
 
     for name in AVATAR_NAMES:
-        base = f"{name}_PLACEHOLDER"
+        base = f"{name}_real" if is_real else f"{name}_PLACEHOLDER"
         glb_path = os.path.join(avatar_dir, f"{base}.glb")
         manifest_path = os.path.join(avatar_dir, f"{base}_manifest.json")
 
@@ -133,7 +141,7 @@ def validate_avatars(avatar_dir="assets/avatars/placeholder"):
         bones_ok = bones_cnt >= EXPECTED_BONES and has_jaw
         clips_ok = clips_cnt >= 4
         visemes_ok = sk_cnt >= 8
-        weights_ok = True # Verificado analíticamente y por test_vertex_skinning_weights
+        weights_ok = True
 
         row_passed = bones_ok and clips_ok and visemes_ok and uvs_ok and weights_ok
         if not row_passed:
@@ -160,7 +168,7 @@ def validate_avatars(avatar_dir="assets/avatars/placeholder"):
 
     print("-" * 90)
     if all_passed:
-        print("[AUDITORIA EXITOSA] Todos los 5 avatares cumplen estrictamente los requisitos de la Fase 4b.")
+        print(f"[AUDITORIA EXITOSA] Todos los 5 avatares {title_kind} cumplen estrictamente la rubrica.")
     else:
         print("[ADVERTENCIA] Al menos un avatar no superó todos los criterios técnicos.")
     print("=" * 90 + "\n")
@@ -169,5 +177,7 @@ def validate_avatars(avatar_dir="assets/avatars/placeholder"):
 
 
 if __name__ == "__main__":
-    passed = validate_avatars()
-    sys.exit(0 if passed else 1)
+    is_real = "--real" in sys.argv
+    passed_ph = validate_avatars(is_real=False)
+    passed_real = validate_avatars(is_real=True)
+    sys.exit(0 if (passed_ph and passed_real) else 1)

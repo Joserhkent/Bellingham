@@ -310,7 +310,7 @@ void Avatar::update(float deltaTime, bool emergencyActive, const Entity* buildin
 
     float step = speed * deltaTime;
 
-    if (dist <= step || dist < 0.25f)
+    if (dist <= step || dist < 0.55f)
     {
         transform.Position = target;
         targetWaypointIndex++;

@@ -269,3 +269,28 @@
      - `tests/generate_screenshots.cpp`: Regeneradas las 12 capturas oficiales de la entrega en `screenshots/` sobre la arquitectura completa de la Facultad UNT.
      - `tests/test_bvh_performance.cpp`: 245/245 comparaciones exactas con aceleración de $38.19\times$ sobre los 206k triángulos.
      - `tests/test_stair_locomotion.cpp`: 106 cotas estáticas auditadas con error $< 0.001\text{ mm}$ y simulación continua de evacuación y ascenso completada sin caídas libres.
+
+### [22/11/2026] - Integración de los 5 Avatares Reales UNT, Despeje de Vanos y Locomoción GTA/Vice City
+- **Tarea:** Integrar los modelos finales proporcionados por el usuario (`Personajes_UNT (3).blend`, `Facultad_UNT.blend`), solucionar el estancamiento de personajes en la simulación de multitudes y despejar las entradas de aulas y laboratorios que obligaban a saltar carpetas.
+- **Acciones y Resultados:**
+  1. **Despeje de Vanos y Puertas en Arquitectura 3D:**
+     - Análisis en `Facultad_UNT.blend` de la colección `08_OBSTACULOS_MOBILIARIO`: se identificaron 33 carpetas y escritorios (`P3_LAB_C_PC_LATERAL_13.55_0`, `P3_INFO_2_CARPETA_03_5`, etc.) colocados exactamente en el umbral de las puertas de aulas y laboratorios.
+     - Eliminación geométrica en Blender de las 33 entidades obstructivas a menos de 1.55 m de los vanos.
+     - Reexportación limpia de `Facultad_UNT.obj`, `pabellon_informatica_p3.obj`, `Facultad_UNT.glb` y regeneración de 2,600 colisionadores AABB en `assets/data/wall_colliders.json`.
+  2. **Pipeline de Extracción y Validación de los 5 Avatares Reales:**
+     - Desarrollo del script automatizado `tools/blender/export_all_real_characters.py` para procesar `Personajes_UNT (3).blend`.
+     - Centrado exacto del pivote de armadura en $(0,0,0)$ sin doble deformación, unwrap UV inteligente (`bpy.ops.uv.smart_project`), asignación de 4 animaciones canónicas (`Idle`, `Walk`, `Turn`, `Alert`) y visemas fonéticos.
+     - Exportación de `joserh_real.glb`, `jean_real.glb`, `joaquin_real.glb`, `alex_real.glb`, `arnold_real.glb` y sus respectivos manifiestos JSON a `assets/avatars/`.
+     - Actualización del script `tools/validate_avatar.py` para analizar modelos multimesh: resultado **10/10 APROBADO (100%)** cumpliendo estrictamente con la rúbrica del Ing. José Luis Peralta Luján (23 huesos $\ge 20$, clips, visemas, UVs, triángulos y orientación canónica).
+  3. **Física y Locomoción Fluida Estilo Videojuego (GTA / Vice City):**
+     - `src/core/PlayerCollision.h`: Ajuste del radio de colisión del jugador de $0.28\text{ m}$ a $0.22\text{ m}$ (ancho total $0.44\text{ m}$) permitiendo transitar holgadamente por puertas de $0.85\text{--}0.90\text{ m}$.
+     - Auto-escalón (*auto step-up*) de $0.38\text{ m}$ con sonda vertical hacia abajo (*downward probe*): permite superar automáticamente umbrales de puertas, zócalos, desniveles y bases de muebles sin necesidad de saltar.
+     - Deslizamiento continuo e independiente en planos X y Z con fallback de auto-escalón en colisiones oblicuas.
+  4. **Solución del Estancamiento de Agentes en Simulación de Multitudes:**
+     - `src/sim/CrowdSimulator.cpp`: Sincronización de nodos de inicio con `main.cpp` (Nodos 15, 17, 19, 23, 25).
+     - Validación de colisión en jitter de spawn para evitar agentes empotrados en tabiques o escritorios.
+     - Expansión del radio de aceptación de waypoints a $0.65\text{ m}$ para esquivar esquinas y giros pronunciados.
+     - Controlador Anti-Stuck: cuando un agente detecta `trappedTimer > 0.5s` y velocidad $< 0.12\text{ m/s}$, aplica un impulso de dirección tangencial perpendicular para desatascarse suavemente.
+  5. **Verificación y Pruebas Automatizadas:**
+     - Pruebas unitarias aprobadas: `test_pipeline_math` (5/5), `test_social_forces` (5/5), `test_stair_locomotion` (100% PASS, 106 cotas, error $0.00048\text{ mm}$), `test_placeholder_loading` (4/4 PASS detectando modelos reales), `test_raycast_precision` (PASS) y `test_navmode` (9/9 PASS).
+     - Regeneradas las 12 capturas oficiales de la entrega en `screenshots/` con los modelos reales y entorno despejado.

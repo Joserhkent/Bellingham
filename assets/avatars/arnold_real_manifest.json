@@ -1,0 +1,18 @@
+{
+  "avatar_name": "Arnold Vasquez",
+  "key": "arnold",
+  "bones_count": 23,
+  "has_jaw_bone": true,
+  "clips_count": 4,
+  "clips": [
+    "idle",
+    "walk",
+    "turn",
+    "react"
+  ],
+  "shape_keys_count": 8,
+  "geometry": {
+    "has_uvs": true,
+    "height_m": 1.69
+  }
+}

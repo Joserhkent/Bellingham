@@ -93,10 +93,10 @@ void CrowdSimulator::spawnAgents()
     };
 
     std::vector<TeamSpec> team = {
-        { "Joserh Kent (Líder)", glm::vec3(0.10f, 0.85f, 0.70f), 3.2f, 0.4f, 19, 35, "Zona Segura Oeste (PB)" },
-        { "Jean Pierre",        glm::vec3(0.95f, 0.55f, 0.15f), 2.9f, 0.9f, 15, 35, "Zona Segura Oeste (PB)" },
-        { "Joaquin Charcape",   glm::vec3(0.85f, 0.30f, 0.85f), 2.7f, 1.4f, 17, 45, "Zona Segura Este (PB)" },
-        { "Alex Velasquez",     glm::vec3(0.35f, 0.90f, 0.20f), 3.0f, 1.8f, 21, 35, "Zona Segura Oeste (PB)" },
+        { "Joserh Kent (Líder)", glm::vec3(0.10f, 0.85f, 0.70f), 3.2f, 0.4f, 15, 35, "Zona Segura Oeste (PB)" },
+        { "Jean Pierre",        glm::vec3(0.95f, 0.55f, 0.15f), 2.9f, 0.9f, 17, 35, "Zona Segura Oeste (PB)" },
+        { "Joaquin Charcape",   glm::vec3(0.85f, 0.30f, 0.85f), 2.7f, 1.4f, 23, 35, "Zona Segura Oeste (PB)" },
+        { "Alex Velasquez",     glm::vec3(0.35f, 0.90f, 0.20f), 3.0f, 1.8f, 19, 45, "Zona Segura Este (PB)" },
         { "Arnold Vasquez",     glm::vec3(0.95f, 0.85f, 0.20f), 2.6f, 2.2f, 25, 45, "Zona Segura Este (PB)" }
     };
 
@@ -173,10 +173,26 @@ void CrowdSimulator::spawnAgents()
         ag.path = m_NavGraph->getPathWaypoints(pathNodes);
         if (!ag.path.empty())
         {
-            // Dispersión espacial aleatoria inicial dentro de la sala
+            // Dispersión espacial aleatoria inicial dentro de la sala con validación de muros
             glm::vec3 spawnPos = ag.path[0];
-            spawnPos.x += jitterDist(rng);
-            spawnPos.z += jitterDist(rng);
+            float jx = jitterDist(rng) * 0.45f;
+            float jz = jitterDist(rng) * 0.45f;
+            bool collides = false;
+            for (const auto& w : m_WallAABBs)
+            {
+                if (spawnPos.x + jx + ag.radius >= w.min.x && spawnPos.x + jx - ag.radius <= w.max.x &&
+                    spawnPos.z + jz + ag.radius >= w.min.z && spawnPos.z + jz - ag.radius <= w.max.z &&
+                    spawnPos.y + 0.3f >= w.min.y && spawnPos.y + 0.3f <= w.max.y)
+                {
+                    collides = true;
+                    break;
+                }
+            }
+            if (!collides)
+            {
+                spawnPos.x += jx;
+                spawnPos.z += jz;
+            }
             ag.position = spawnPos;
             ag.currentWaypointIndex = 1;
         }
@@ -241,9 +257,9 @@ void CrowdSimulator::update(float deltaTime)
                 toTarget.y = 0.0f;
 
                 float distToWp = glm::length(toTarget);
-                if (distToWp < 0.45f)
+                if (distToWp < 0.65f)
                 {
-                    // Waypoint alcanzado, avanzar al siguiente
+                    // Waypoint alcanzado, avanzar al siguiente con radio flexible para umbrales
                     ag.currentWaypointIndex++;
                     if (ag.currentWaypointIndex < ag.path.size())
                     {
@@ -358,16 +374,24 @@ void CrowdSimulator::update(float deltaTime)
                 SFM::resolveCircleAABBHardCollision(ag.position, ag.velocity, ag.radius, wall);
             }
 
-            // Detección de agentes atrapados / bloqueados
-            if (ag.distanceToExit > 1.0f && currentSpeed < 0.08f)
+            // Detección y maniobra activa de desatasco (Anti-Stuck Controller estilo AAA)
+            if (ag.distanceToExit > 1.0f && currentSpeed < 0.12f)
             {
                 ag.trappedTimer += dt;
-                if (ag.trappedTimer > 3.0f) ag.isTrapped = true;
+                if (ag.trappedTimer > 0.5f)
+                {
+                    // Maniobra activa de desvío tangencial perpendicular hacia el espacio abierto
+                    float sign = ((ag.id % 2 == 0) ? 1.0f : -1.0f);
+                    glm::vec3 tangentDir(-ag.desiredDirection.z * sign, 0.0f, ag.desiredDirection.x * sign);
+                    ag.position += tangentDir * (ag.desiredSpeed * 0.45f * dt);
+                    ag.velocity = (ag.desiredDirection + tangentDir * 0.6f) * ag.desiredSpeed;
+                }
+                if (ag.trappedTimer > 2.5f) ag.isTrapped = true;
             }
             else
             {
                 ag.trappedTimer = std::max(0.0f, ag.trappedTimer - dt * 0.5f);
-                if (ag.trappedTimer < 1.0f) ag.isTrapped = false;
+                if (ag.trappedTimer < 0.8f) ag.isTrapped = false;
             }
 
             // Puntaje dinámico de riesgo (Fase 5)

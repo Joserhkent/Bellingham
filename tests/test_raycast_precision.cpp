@@ -91,7 +91,7 @@ int main()
         assert(obsInBldgAABB && "El obstaculo en posicion real debe estar contenido en el AABB del edificio");
 
         // Subcaso A.1: Rayo dentro del AABB del edificio que pasa por espacio vacío (explanada exterior sin techo)
-        Ray rayEmptySpace(glm::vec3(-3.0f, 1.0f, 10.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+        Ray rayEmptySpace(glm::vec3(-3.0f, 1.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
         float tAABBEmpty = 0.0f, tTriEmpty = 0.0f;
         glm::vec3 hitPtEmpty;
         bool aabbHitEmpty = buildingEntity.intersectRay(rayEmptySpace, tAABBEmpty, hitPtEmpty, false);

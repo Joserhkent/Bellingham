@@ -109,14 +109,21 @@ int main()
     }
 
     // -------------------------------------------------------------
-    // Test 3: Integración en clase Avatar y etiqueta [PLACEHOLDER]
+    // Test 3: Integración en clase Avatar y etiqueta [PLACEHOLDER] / Real
     // -------------------------------------------------------------
-    std::cout << "\n[Test 3] Validacion de clase Avatar y etiqueta [PLACEHOLDER]...\n";
+    std::cout << "\n[Test 3] Validacion de clase Avatar y etiqueta [PLACEHOLDER] / Real...\n";
     {
         Avatar av("Joserh Kent (Líder)", glm::vec3(0.1f), 3.0f, 0.5f);
-        assert(av.isPlaceholder == true);
-        assert(av.getDisplayName().find("[PLACEHOLDER]") != std::string::npos);
-        std::cout << "  Nombre en pantalla: \"" << av.getDisplayName() << "\" -> CORRECTO\n";
+        if (av.isPlaceholder)
+        {
+            assert(av.getDisplayName().find("[PLACEHOLDER]") != std::string::npos);
+            std::cout << "  Nombre en pantalla: \"" << av.getDisplayName() << "\" -> CORRECTO ([PLACEHOLDER])\n";
+        }
+        else
+        {
+            assert(av.getDisplayName().find("[PLACEHOLDER]") == std::string::npos);
+            std::cout << "  Nombre en pantalla: \"" << av.getDisplayName() << "\" -> CORRECTO (Modelo Real Personalizado Activo)\n";
+        }
 
         // Cambio de clips en runtime
         av.setAnimationState(AvatarAnimState::Walk);
