@@ -13,6 +13,18 @@ namespace
         glm::quat qRoll  = glm::angleAxis(glm::radians(rollDeg),  glm::vec3(0.0f, 0.0f, 1.0f));
         return glm::normalize(qYaw * qPitch * qRoll);
     }
+
+    inline std::string cleanBoneName(const std::string& str)
+    {
+        std::string res;
+        res.reserve(str.size());
+        for (char c : str)
+        {
+            if (c != '_' && c != '.' && c != '-' && c != ' ')
+                res.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
+        }
+        return res;
+    }
 }
 
 Animation::Animation(const std::string& name, float duration, float ticksPerSecond,
@@ -57,6 +69,11 @@ const Bone* Animation::findBone(const std::string& name) const
     {
         if (bone.getBoneName() == name) return &bone;
     }
+    std::string target = cleanBoneName(name);
+    for (const auto& bone : m_Bones)
+    {
+        if (cleanBoneName(bone.getBoneName()) == target) return &bone;
+    }
     return nullptr;
 }
 
@@ -65,6 +82,11 @@ Bone* Animation::findBone(const std::string& name)
     for (auto& bone : m_Bones)
     {
         if (bone.getBoneName() == name) return &bone;
+    }
+    std::string target = cleanBoneName(name);
+    for (auto& bone : m_Bones)
+    {
+        if (cleanBoneName(bone.getBoneName()) == target) return &bone;
     }
     return nullptr;
 }

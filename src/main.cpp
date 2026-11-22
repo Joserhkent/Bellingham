@@ -2,6 +2,8 @@
 #include <GLFW/glfw3.h>
 #include <glm/glm.hpp>
 #include <iostream>
+#include <fstream>
+#include <sstream>
 #include <vector>
 #include <memory>
 #include <cmath>
@@ -121,6 +123,84 @@ bool showAABB = false;        // F2: Cajas AABB ocultas por defecto para estetic
 // Controlador de colisiones físicas de jugador y locomoción arquitectónica
 static PlayerCollision g_PlayerCollision;
 static Entity* g_pBuildingEntity = nullptr;
+
+struct SeatInfo {
+    std::string name;
+    std::string type;
+    glm::vec3 pos{0.0f};
+    float yaw{0.0f};
+    float seatHeight{0.45f};
+};
+static std::vector<SeatInfo> g_Seats;
+static std::string g_seatNotification = "";
+static float g_seatNotificationTimer = 0.0f;
+
+static void loadSeats(const std::string& path)
+{
+    g_Seats.clear();
+    std::ifstream f(path);
+    if (!f.is_open()) f.open("../" + path);
+    if (!f.is_open()) return;
+
+    std::stringstream buffer;
+    buffer << f.rdbuf();
+    std::string content = buffer.str();
+
+    size_t pos = 0;
+    while ((pos = content.find('{', pos)) != std::string::npos)
+    {
+        size_t endObj = content.find('}', pos);
+        if (endObj == std::string::npos) break;
+        std::string objStr = content.substr(pos, endObj - pos + 1);
+
+        SeatInfo seat;
+        size_t nPos = objStr.find("\"name\":");
+        if (nPos != std::string::npos)
+        {
+            size_t q1 = objStr.find('"', nPos + 7);
+            if (q1 != std::string::npos)
+            {
+                size_t q2 = objStr.find('"', q1 + 1);
+                if (q2 != std::string::npos) seat.name = objStr.substr(q1 + 1, q2 - q1 - 1);
+            }
+        }
+        size_t tPos = objStr.find("\"type\":");
+        if (tPos != std::string::npos)
+        {
+            size_t q1 = objStr.find('"', tPos + 7);
+            if (q1 != std::string::npos)
+            {
+                size_t q2 = objStr.find('"', q1 + 1);
+                if (q2 != std::string::npos) seat.type = objStr.substr(q1 + 1, q2 - q1 - 1);
+            }
+        }
+        size_t yPos = objStr.find("\"yaw\":");
+        if (yPos != std::string::npos)
+        {
+            seat.yaw = static_cast<float>(std::atof(objStr.c_str() + yPos + 6));
+        }
+        size_t pPos = objStr.find("\"pos\":");
+        if (pPos != std::string::npos)
+        {
+            size_t bOpen = objStr.find('[', pPos);
+            size_t bClose = objStr.find(']', bOpen);
+            if (bOpen != std::string::npos && bClose != std::string::npos)
+            {
+                std::string arr = objStr.substr(bOpen + 1, bClose - bOpen - 1);
+                for (char& c : arr) if (c == ',' || c == '\n' || c == '\r') c = ' ';
+                std::stringstream ss(arr);
+                float px = 0.0f, py = 0.0f, pz = 0.0f;
+                if (ss >> px >> py >> pz)
+                {
+                    seat.pos = glm::vec3(px, py, pz);
+                    if (!seat.name.empty()) g_Seats.push_back(seat);
+                }
+            }
+        }
+        pos = endObj + 1;
+    }
+    std::cout << "[Seats] Cargados " << g_Seats.size() << " asientos interactivos (bancas y carpetas).\n";
+}
 
 // Control de animación
 bool autoRotate = false;
@@ -685,7 +765,44 @@ static void renderGameHUD(GLFWwindow* window, int winW, int winH, float fps, Eme
             ImGui::SameLine();
             if (ImGui::Button("Alerta")) av.setAnimationState(AvatarAnimState::Alert);
             ImGui::SameLine();
-            if (ImGui::Button(av.isSitting ? "Levantarse [Q]" : "Sentarse [Q]")) av.toggleSit();
+            if (ImGui::Button(av.isSitting ? "Levantarse [Q]" : "Sentarse [Q]"))
+            {
+                if (av.isSitting)
+                {
+                    av.standUp();
+                }
+                else
+                {
+                    float bestDist = 2.0f;
+                    int bestSeat = -1;
+                    for (size_t s = 0; s < g_Seats.size(); ++s)
+                    {
+                        float d = glm::distance(av.transform.Position, g_Seats[s].pos);
+                        if (d < bestDist)
+                        {
+                            bestDist = d;
+                            bestSeat = static_cast<int>(s);
+                        }
+                    }
+                    if (bestSeat >= 0)
+                    {
+                        av.sitOnSeat(g_Seats[bestSeat].pos, g_Seats[bestSeat].yaw);
+                        g_seatNotification = "Sentado en: " + g_Seats[bestSeat].name;
+                        g_seatNotificationTimer = 2.5f;
+                    }
+                    else
+                    {
+                        g_seatNotification = "No hay sillas o carpetas cercanas (< 2.0 m). Acercate a un asiento.";
+                        g_seatNotificationTimer = 3.5f;
+                    }
+                }
+            }
+
+            if (g_seatNotificationTimer > 0.0f)
+            {
+                g_seatNotificationTimer -= deltaTime;
+                ImGui::TextColored(ImVec4(1.0f, 0.40f, 0.20f, 1.0f), "[AVISO] %s", g_seatNotification.c_str());
+            }
 
             ImGui::Separator();
             ImGui::TextColored(ImVec4(0.85f, 0.90f, 0.95f, 1.0f), "Seleccionar Integrante ([5]-[9] o [X]):");
@@ -907,7 +1024,7 @@ int main()
         obstacleEntity.material.hasDiffuseMap = true;
         obstacleEntity.material.normalMap = tileNormalMap;
         obstacleEntity.material.hasNormalMap = true;
-        entities.push_back(&obstacleEntity);
+        // NOTA: No se añade obstacleEntity a entities para no obstruir el pasillo en modo normal
 
         // Cubo de Calibración ubicado en pedestal de pruebas exterior (fuera de pasillos interiores)
         Entity calibrationCube(2, "Cubo de Calibración 3D", &cubeMesh, cubeAABB);
@@ -945,6 +1062,9 @@ int main()
         DoorSystem doorSystem;
         doorSystem.init("assets/data/doors.json", "assets/data/rooms.json");
         g_pDoorSystem = &doorSystem;
+
+        // Cargar asientos arquitectónicos interactivos (bancas de pasillo y carpetas de aulas)
+        loadSeats("assets/data/seats.json");
 
         // Inicializar Sistema de Partículas Ambientales y de Emergencia (Polvo atmosférico, chispas y humo)
         ParticleSystem particleSystem;
@@ -1052,14 +1172,18 @@ int main()
             glfwPollEvents();
             processInput(window);
 
-            // Actualización dinámica del grafo con AABB del obstáculo inflado (r = 0.35 m, ancho = 2.0 m)
+            // Replanning dinámico para la multitud de 5 avatares individuales
+            bool emergencyActive = (emergency.state == EmergencyState::EVACUACION);
+            AABB dynamicObstacleAABB = emergencyActive ? obstacleEntity.getWorldAABB() : AABB(glm::vec3(-999.0f), glm::vec3(-999.0f));
+
+            // Actualización dinámica del grafo con AABB del obstáculo solo si hay emergencia activa
             static std::vector<bool> previousEdgeBlocks;
             if (previousEdgeBlocks.empty())
             {
                 previousEdgeBlocks.resize(navGraph.edges.size(), false);
             }
 
-            navGraph.updateDynamicObstacle(obstacleEntity.getWorldAABB(), 0.35f, 2.0f);
+            navGraph.updateDynamicObstacle(dynamicObstacleAABB, 0.35f, 2.0f);
             bool blockChanged = false;
             for (size_t i = 0; i < navGraph.edges.size(); ++i)
             {
@@ -1072,8 +1196,6 @@ int main()
 
             activePath = navGraph.findPathAStar(19, 35);
 
-            // Replanning dinámico para la multitud de 5 avatares individuales
-            bool emergencyActive = (emergency.state == EmergencyState::EVACUACION);
             if (emergencyActive)
             {
                 if (blockChanged)
@@ -1083,7 +1205,7 @@ int main()
                         auto& av = avatars[i];
                         if (av.isMoving && !av.isEvacuated)
                         {
-                            int closestNode = navGraph.findClosestReachableNode(av.transform.Position, obstacleEntity.getWorldAABB(), 0.35f);
+                            int closestNode = navGraph.findClosestReachableNode(av.transform.Position, dynamicObstacleAABB, 0.35f);
                             if (closestNode >= 0)
                             {
                                 std::vector<int> replannedNodePath = navGraph.findPathAStar(closestNode, av.goalNodeId);
@@ -1110,6 +1232,38 @@ int main()
                     if (!av.isManualControlled)
                     {
                         av.update(deltaTime, false, &buildingEntity);
+                    }
+                }
+            }
+
+            // Prevención de solapamiento físico entre los 5 integrantes del equipo (repulsión elástica entre cápsulas)
+            for (size_t i = 0; i < avatars.size(); ++i)
+            {
+                for (size_t j = i + 1; j < avatars.size(); ++j)
+                {
+                    glm::vec3 diff = avatars[i].transform.Position - avatars[j].transform.Position;
+                    diff.y = 0.0f; // Exclusión estricta en el plano horizontal
+                    float dist = glm::length(diff);
+                    const float minClearance = 0.85f; // Radio combinado de 0.425m por avatar
+                    if (dist < minClearance)
+                    {
+                        float push = minClearance - dist;
+                        glm::vec3 pushDir = (dist > 1e-4f) ? (diff / dist) : glm::vec3(1.0f, 0.0f, 0.0f);
+                        if (avatars[i].isManualControlled)
+                        {
+                            avatars[i].transform.Position += pushDir * (push * 0.70f);
+                            avatars[j].transform.Position -= pushDir * (push * 0.30f);
+                        }
+                        else if (avatars[j].isManualControlled)
+                        {
+                            avatars[i].transform.Position += pushDir * (push * 0.30f);
+                            avatars[j].transform.Position -= pushDir * (push * 0.70f);
+                        }
+                        else
+                        {
+                            avatars[i].transform.Position += pushDir * (push * 0.50f);
+                            avatars[j].transform.Position -= pushDir * (push * 0.50f);
+                        }
                     }
                 }
             }
@@ -1747,9 +1901,12 @@ void mouse_button_callback(GLFWwindow* w, int button, int action, int mods)
                 }
                 else if (navMode == NavMode::Idle && !lmbDragging)
                 {
-                    double x, y;
-                    glfwGetCursorPos(w, &x, &y);
-                    doSelection(w, x, y);
+                    if (camera.mode != CameraMode::SEGUIMIENTO)
+                    {
+                        double x, y;
+                        glfwGetCursorPos(w, &x, &y);
+                        doSelection(w, x, y);
+                    }
                 }
             }
             lmbDown = lmbDragging = false;
@@ -1900,7 +2057,7 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
         return;
     }
 
-    // Q: Sentarse / Levantarse en carpetas y sillas de aulas y laboratorios
+    // Q: Sentarse / Levantarse en carpetas, sillas y bancas de pasillo con ajuste inteligente de proximidad
     if (key == GLFW_KEY_Q)
     {
         if (camera.mode == CameraMode::SEGUIMIENTO && g_pAvatars && !g_pAvatars->empty())
@@ -1908,8 +2065,40 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
             int fIdx = camera.followAvatarIndex;
             if (fIdx >= 0 && fIdx < static_cast<int>(g_pAvatars->size()))
             {
-                (*g_pAvatars)[fIdx].toggleSit();
-                std::cout << "[Avatar] Postura: " << ((*g_pAvatars)[fIdx].isSitting ? "SENTADO EN CARPETA" : "DE PIE") << std::endl;
+                auto& av = (*g_pAvatars)[fIdx];
+                if (av.isSitting)
+                {
+                    av.standUp();
+                    std::cout << "[Avatar] Se ha levantado de la silla/banca\n";
+                }
+                else
+                {
+                    float bestDist = 2.0f;
+                    int bestSeat = -1;
+                    for (size_t s = 0; s < g_Seats.size(); ++s)
+                    {
+                        float d = glm::distance(av.transform.Position, g_Seats[s].pos);
+                        if (d < bestDist)
+                        {
+                            bestDist = d;
+                            bestSeat = static_cast<int>(s);
+                        }
+                    }
+                    if (bestSeat >= 0)
+                    {
+                        av.sitOnSeat(g_Seats[bestSeat].pos, g_Seats[bestSeat].yaw);
+                        g_seatNotification = "Sentado en: " + g_Seats[bestSeat].name;
+                        g_seatNotificationTimer = 2.5f;
+                        std::cout << "[Avatar] Sentado exitosamente en: " << g_Seats[bestSeat].name
+                                  << " (" << g_Seats[bestSeat].type << ")\n";
+                    }
+                    else
+                    {
+                        g_seatNotification = "No hay sillas o carpetas cercanas (< 2.0 m). Acercate a un asiento.";
+                        g_seatNotificationTimer = 3.5f;
+                        std::cout << "[AVISO] No hay ninguna silla o banca cerca para sentarse (< 2.0 m)\n";
+                    }
+                }
             }
         }
     }

@@ -63,9 +63,13 @@ public:
     void applyManualLocomotion(const glm::vec3& resolvedDisplacement, float dt, const glm::vec3& intendedDir);
     void applyManualLocomotion(const glm::vec3& moveDir, float dt, const Entity* buildingEntity = nullptr);
 
-    // Control y estado de animación esquelética
+    // Control y estado de animación esquelética y postura
     void setAnimationState(AvatarAnimState newState, float blendDuration = 0.20f);
     void toggleSit();
+    void sitOnSeat(const glm::vec3& seatPos, float seatYaw);
+    void standUp();
+    glm::vec3 preSitPosition{0.0f};
+    float preSitYaw{0.0f};
     AvatarAnimState getAnimationState() const { return animState; }
     const Animator& getAnimator() const { return animator; }
     Animator& getAnimator() { return animator; }

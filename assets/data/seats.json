@@ -1,0 +1,8461 @@
+[
+  {
+    "name": "P3_LAB_C_CARPETA_CENTRAL",
+    "type": "desk",
+    "pos": [
+      20.58,
+      8.0,
+      -16.475
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_LAB_C_CARPETA_CENTRAL.001",
+    "type": "desk",
+    "pos": [
+      20.58,
+      8.0,
+      -18.275
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_LAB_C_CARPETA_CENTRAL.002",
+    "type": "desk",
+    "pos": [
+      22.08,
+      8.0,
+      -16.475
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_LAB_C_CARPETA_CENTRAL.003",
+    "type": "desk",
+    "pos": [
+      22.08,
+      8.0,
+      -18.275
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_LAB_C_CARPETA_CENTRAL.004",
+    "type": "desk",
+    "pos": [
+      23.58,
+      8.0,
+      -16.475
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_LAB_C_CARPETA_CENTRAL.005",
+    "type": "desk",
+    "pos": [
+      23.58,
+      8.0,
+      -18.275
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_LAB_A_CARPETA_CENTRAL",
+    "type": "desk",
+    "pos": [
+      47.58,
+      8.0,
+      -16.475
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_LAB_A_CARPETA_CENTRAL.001",
+    "type": "desk",
+    "pos": [
+      47.58,
+      8.0,
+      -18.275
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_LAB_A_CARPETA_CENTRAL.002",
+    "type": "desk",
+    "pos": [
+      49.08,
+      8.0,
+      -16.475
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_LAB_A_CARPETA_CENTRAL.003",
+    "type": "desk",
+    "pos": [
+      49.08,
+      8.0,
+      -18.275
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_LAB_A_CARPETA_CENTRAL.004",
+    "type": "desk",
+    "pos": [
+      50.58,
+      8.0,
+      -16.475
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_LAB_A_CARPETA_CENTRAL.005",
+    "type": "desk",
+    "pos": [
+      50.58,
+      8.0,
+      -18.275
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_LAB_B_MODULAR_CARPETA_CENTRAL",
+    "type": "desk",
+    "pos": [
+      62.58,
+      8.0,
+      -16.475
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_LAB_B_MODULAR_CARPETA_CENTRAL.001",
+    "type": "desk",
+    "pos": [
+      62.58,
+      8.0,
+      -18.275
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_LAB_B_MODULAR_CARPETA_CENTRAL.002",
+    "type": "desk",
+    "pos": [
+      64.08,
+      8.0,
+      -16.475
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_LAB_B_MODULAR_CARPETA_CENTRAL.003",
+    "type": "desk",
+    "pos": [
+      64.08,
+      8.0,
+      -18.275
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_LAB_B_MODULAR_CARPETA_CENTRAL.004",
+    "type": "desk",
+    "pos": [
+      65.58,
+      8.0,
+      -16.475
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_LAB_B_MODULAR_CARPETA_CENTRAL.005",
+    "type": "desk",
+    "pos": [
+      65.58,
+      8.0,
+      -18.275
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_01_1",
+    "type": "desk",
+    "pos": [
+      35.88,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_01_2",
+    "type": "desk",
+    "pos": [
+      35.88,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_01_3",
+    "type": "desk",
+    "pos": [
+      35.88,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_01_4",
+    "type": "desk",
+    "pos": [
+      35.88,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_01_5",
+    "type": "desk",
+    "pos": [
+      35.88,
+      8.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_02_1",
+    "type": "desk",
+    "pos": [
+      37.18,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_02_2",
+    "type": "desk",
+    "pos": [
+      37.18,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_02_3",
+    "type": "desk",
+    "pos": [
+      37.18,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_02_4",
+    "type": "desk",
+    "pos": [
+      37.18,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_03_1",
+    "type": "desk",
+    "pos": [
+      38.48,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_03_2",
+    "type": "desk",
+    "pos": [
+      38.48,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_03_3",
+    "type": "desk",
+    "pos": [
+      38.48,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_03_4",
+    "type": "desk",
+    "pos": [
+      38.48,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_04_1",
+    "type": "desk",
+    "pos": [
+      39.78,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_04_2",
+    "type": "desk",
+    "pos": [
+      39.78,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_04_3",
+    "type": "desk",
+    "pos": [
+      39.78,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_04_4",
+    "type": "desk",
+    "pos": [
+      39.78,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_05_1",
+    "type": "desk",
+    "pos": [
+      41.08,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_05_2",
+    "type": "desk",
+    "pos": [
+      41.08,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_05_3",
+    "type": "desk",
+    "pos": [
+      41.08,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_05_4",
+    "type": "desk",
+    "pos": [
+      41.08,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_06_1",
+    "type": "desk",
+    "pos": [
+      42.38,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_06_2",
+    "type": "desk",
+    "pos": [
+      42.38,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_06_3",
+    "type": "desk",
+    "pos": [
+      42.38,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_06_4",
+    "type": "desk",
+    "pos": [
+      42.38,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_2_CARPETA_06_5",
+    "type": "desk",
+    "pos": [
+      42.38,
+      8.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_01_1",
+    "type": "desk",
+    "pos": [
+      47.88,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_01_2",
+    "type": "desk",
+    "pos": [
+      47.88,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_01_3",
+    "type": "desk",
+    "pos": [
+      47.88,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_01_4",
+    "type": "desk",
+    "pos": [
+      47.88,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_01_5",
+    "type": "desk",
+    "pos": [
+      47.88,
+      8.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_02_1",
+    "type": "desk",
+    "pos": [
+      49.18,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_02_2",
+    "type": "desk",
+    "pos": [
+      49.18,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_02_3",
+    "type": "desk",
+    "pos": [
+      49.18,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_02_4",
+    "type": "desk",
+    "pos": [
+      49.18,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_03_1",
+    "type": "desk",
+    "pos": [
+      50.48,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_03_2",
+    "type": "desk",
+    "pos": [
+      50.48,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_03_3",
+    "type": "desk",
+    "pos": [
+      50.48,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_03_4",
+    "type": "desk",
+    "pos": [
+      50.48,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_04_1",
+    "type": "desk",
+    "pos": [
+      51.78,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_04_2",
+    "type": "desk",
+    "pos": [
+      51.78,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_04_3",
+    "type": "desk",
+    "pos": [
+      51.78,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_04_4",
+    "type": "desk",
+    "pos": [
+      51.78,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_04_5",
+    "type": "desk",
+    "pos": [
+      51.78,
+      8.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_05_1",
+    "type": "desk",
+    "pos": [
+      53.08,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_05_2",
+    "type": "desk",
+    "pos": [
+      53.08,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_05_3",
+    "type": "desk",
+    "pos": [
+      53.08,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_05_4",
+    "type": "desk",
+    "pos": [
+      53.08,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_05_5",
+    "type": "desk",
+    "pos": [
+      53.08,
+      8.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_06_1",
+    "type": "desk",
+    "pos": [
+      54.38,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_06_2",
+    "type": "desk",
+    "pos": [
+      54.38,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_06_3",
+    "type": "desk",
+    "pos": [
+      54.38,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_06_4",
+    "type": "desk",
+    "pos": [
+      54.38,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_06_5",
+    "type": "desk",
+    "pos": [
+      54.38,
+      8.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_07_1",
+    "type": "desk",
+    "pos": [
+      55.68,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_07_2",
+    "type": "desk",
+    "pos": [
+      55.68,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_07_3",
+    "type": "desk",
+    "pos": [
+      55.68,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_07_4",
+    "type": "desk",
+    "pos": [
+      55.68,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_INFO_3_CARPETA_07_5",
+    "type": "desk",
+    "pos": [
+      55.68,
+      8.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_01_1",
+    "type": "desk",
+    "pos": [
+      61.88,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_01_2",
+    "type": "desk",
+    "pos": [
+      61.88,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_01_3",
+    "type": "desk",
+    "pos": [
+      61.88,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_01_4",
+    "type": "desk",
+    "pos": [
+      61.88,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_02_1",
+    "type": "desk",
+    "pos": [
+      63.18,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_02_2",
+    "type": "desk",
+    "pos": [
+      63.18,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_02_3",
+    "type": "desk",
+    "pos": [
+      63.18,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_02_4",
+    "type": "desk",
+    "pos": [
+      63.18,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_03_1",
+    "type": "desk",
+    "pos": [
+      64.48,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_03_2",
+    "type": "desk",
+    "pos": [
+      64.48,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_03_3",
+    "type": "desk",
+    "pos": [
+      64.48,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_03_4",
+    "type": "desk",
+    "pos": [
+      64.48,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_03_5",
+    "type": "desk",
+    "pos": [
+      64.48,
+      8.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_04_1",
+    "type": "desk",
+    "pos": [
+      65.78,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_04_2",
+    "type": "desk",
+    "pos": [
+      65.78,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_04_3",
+    "type": "desk",
+    "pos": [
+      65.78,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_04_4",
+    "type": "desk",
+    "pos": [
+      65.78,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_04_5",
+    "type": "desk",
+    "pos": [
+      65.78,
+      8.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_05_1",
+    "type": "desk",
+    "pos": [
+      67.08,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_05_2",
+    "type": "desk",
+    "pos": [
+      67.08,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_05_3",
+    "type": "desk",
+    "pos": [
+      67.08,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_05_4",
+    "type": "desk",
+    "pos": [
+      67.08,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_05_5",
+    "type": "desk",
+    "pos": [
+      67.08,
+      8.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_06_1",
+    "type": "desk",
+    "pos": [
+      68.38,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_06_2",
+    "type": "desk",
+    "pos": [
+      68.38,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_06_3",
+    "type": "desk",
+    "pos": [
+      68.38,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_06_4",
+    "type": "desk",
+    "pos": [
+      68.38,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_06_5",
+    "type": "desk",
+    "pos": [
+      68.38,
+      8.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_07_1",
+    "type": "desk",
+    "pos": [
+      69.68,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_07_2",
+    "type": "desk",
+    "pos": [
+      69.68,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_07_3",
+    "type": "desk",
+    "pos": [
+      69.68,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_07_4",
+    "type": "desk",
+    "pos": [
+      69.68,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_07_5",
+    "type": "desk",
+    "pos": [
+      69.68,
+      8.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_08_1",
+    "type": "desk",
+    "pos": [
+      70.98,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_08_2",
+    "type": "desk",
+    "pos": [
+      70.98,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_08_3",
+    "type": "desk",
+    "pos": [
+      70.98,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_08_4",
+    "type": "desk",
+    "pos": [
+      70.98,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_08_5",
+    "type": "desk",
+    "pos": [
+      70.98,
+      8.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_09_1",
+    "type": "desk",
+    "pos": [
+      72.28,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_09_2",
+    "type": "desk",
+    "pos": [
+      72.28,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_09_3",
+    "type": "desk",
+    "pos": [
+      72.28,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_09_4",
+    "type": "desk",
+    "pos": [
+      72.28,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_5_CARPETA_09_5",
+    "type": "desk",
+    "pos": [
+      72.28,
+      8.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_01_1",
+    "type": "desk",
+    "pos": [
+      77.88,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_01_2",
+    "type": "desk",
+    "pos": [
+      77.88,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_01_3",
+    "type": "desk",
+    "pos": [
+      77.88,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_01_4",
+    "type": "desk",
+    "pos": [
+      77.88,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_01_5",
+    "type": "desk",
+    "pos": [
+      77.88,
+      8.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_02_1",
+    "type": "desk",
+    "pos": [
+      79.18,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_02_2",
+    "type": "desk",
+    "pos": [
+      79.18,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_02_3",
+    "type": "desk",
+    "pos": [
+      79.18,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_02_4",
+    "type": "desk",
+    "pos": [
+      79.18,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_02_5",
+    "type": "desk",
+    "pos": [
+      79.18,
+      8.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_03_1",
+    "type": "desk",
+    "pos": [
+      80.48,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_03_2",
+    "type": "desk",
+    "pos": [
+      80.48,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_03_3",
+    "type": "desk",
+    "pos": [
+      80.48,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_03_4",
+    "type": "desk",
+    "pos": [
+      80.48,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_03_5",
+    "type": "desk",
+    "pos": [
+      80.48,
+      8.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_04_1",
+    "type": "desk",
+    "pos": [
+      81.78,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_04_2",
+    "type": "desk",
+    "pos": [
+      81.78,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_04_3",
+    "type": "desk",
+    "pos": [
+      81.78,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_04_4",
+    "type": "desk",
+    "pos": [
+      81.78,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_04_5",
+    "type": "desk",
+    "pos": [
+      81.78,
+      8.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_05_1",
+    "type": "desk",
+    "pos": [
+      83.08,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_05_2",
+    "type": "desk",
+    "pos": [
+      83.08,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_05_3",
+    "type": "desk",
+    "pos": [
+      83.08,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_05_4",
+    "type": "desk",
+    "pos": [
+      83.08,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_05_5",
+    "type": "desk",
+    "pos": [
+      83.08,
+      8.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_06_1",
+    "type": "desk",
+    "pos": [
+      84.38,
+      8.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_06_2",
+    "type": "desk",
+    "pos": [
+      84.38,
+      8.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_06_3",
+    "type": "desk",
+    "pos": [
+      84.38,
+      8.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_06_4",
+    "type": "desk",
+    "pos": [
+      84.38,
+      8.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P3_AULA_INFO_6_CARPETA_06_5",
+    "type": "desk",
+    "pos": [
+      84.38,
+      8.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_1_CARPETA_01_1",
+    "type": "desk",
+    "pos": [
+      7.88,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_1_CARPETA_01_2",
+    "type": "desk",
+    "pos": [
+      7.88,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_1_CARPETA_01_3",
+    "type": "desk",
+    "pos": [
+      7.88,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_1_CARPETA_01_4",
+    "type": "desk",
+    "pos": [
+      7.88,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_1_CARPETA_01_5",
+    "type": "desk",
+    "pos": [
+      7.88,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_1_CARPETA_02_1",
+    "type": "desk",
+    "pos": [
+      9.18,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_1_CARPETA_02_2",
+    "type": "desk",
+    "pos": [
+      9.18,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_1_CARPETA_02_3",
+    "type": "desk",
+    "pos": [
+      9.18,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_1_CARPETA_02_4",
+    "type": "desk",
+    "pos": [
+      9.18,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_1_CARPETA_02_5",
+    "type": "desk",
+    "pos": [
+      9.18,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_1_CARPETA_03_1",
+    "type": "desk",
+    "pos": [
+      10.48,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_1_CARPETA_03_2",
+    "type": "desk",
+    "pos": [
+      10.48,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_1_CARPETA_03_3",
+    "type": "desk",
+    "pos": [
+      10.48,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_1_CARPETA_03_4",
+    "type": "desk",
+    "pos": [
+      10.48,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_1_CARPETA_03_5",
+    "type": "desk",
+    "pos": [
+      10.48,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_01_1",
+    "type": "desk",
+    "pos": [
+      16.88,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_01_2",
+    "type": "desk",
+    "pos": [
+      16.88,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_01_3",
+    "type": "desk",
+    "pos": [
+      16.88,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_01_4",
+    "type": "desk",
+    "pos": [
+      16.88,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_01_5",
+    "type": "desk",
+    "pos": [
+      16.88,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_02_1",
+    "type": "desk",
+    "pos": [
+      18.18,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_02_2",
+    "type": "desk",
+    "pos": [
+      18.18,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_02_3",
+    "type": "desk",
+    "pos": [
+      18.18,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_02_4",
+    "type": "desk",
+    "pos": [
+      18.18,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_02_5",
+    "type": "desk",
+    "pos": [
+      18.18,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_03_1",
+    "type": "desk",
+    "pos": [
+      19.48,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_03_2",
+    "type": "desk",
+    "pos": [
+      19.48,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_03_3",
+    "type": "desk",
+    "pos": [
+      19.48,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_03_4",
+    "type": "desk",
+    "pos": [
+      19.48,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_03_5",
+    "type": "desk",
+    "pos": [
+      19.48,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_04_1",
+    "type": "desk",
+    "pos": [
+      20.78,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_04_2",
+    "type": "desk",
+    "pos": [
+      20.78,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_04_3",
+    "type": "desk",
+    "pos": [
+      20.78,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_04_4",
+    "type": "desk",
+    "pos": [
+      20.78,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_04_5",
+    "type": "desk",
+    "pos": [
+      20.78,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_05_1",
+    "type": "desk",
+    "pos": [
+      22.08,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_05_2",
+    "type": "desk",
+    "pos": [
+      22.08,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_05_3",
+    "type": "desk",
+    "pos": [
+      22.08,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_05_4",
+    "type": "desk",
+    "pos": [
+      22.08,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_05_5",
+    "type": "desk",
+    "pos": [
+      22.08,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_06_1",
+    "type": "desk",
+    "pos": [
+      23.38,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_06_2",
+    "type": "desk",
+    "pos": [
+      23.38,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_06_3",
+    "type": "desk",
+    "pos": [
+      23.38,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_06_4",
+    "type": "desk",
+    "pos": [
+      23.38,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_06_5",
+    "type": "desk",
+    "pos": [
+      23.38,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_07_1",
+    "type": "desk",
+    "pos": [
+      24.68,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_07_2",
+    "type": "desk",
+    "pos": [
+      24.68,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_07_3",
+    "type": "desk",
+    "pos": [
+      24.68,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_07_4",
+    "type": "desk",
+    "pos": [
+      24.68,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_2_CARPETA_07_5",
+    "type": "desk",
+    "pos": [
+      24.68,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_01_1",
+    "type": "desk",
+    "pos": [
+      30.88,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_01_2",
+    "type": "desk",
+    "pos": [
+      30.88,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_01_3",
+    "type": "desk",
+    "pos": [
+      30.88,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_01_4",
+    "type": "desk",
+    "pos": [
+      30.88,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_01_5",
+    "type": "desk",
+    "pos": [
+      30.88,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_02_1",
+    "type": "desk",
+    "pos": [
+      32.18,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_02_2",
+    "type": "desk",
+    "pos": [
+      32.18,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_02_3",
+    "type": "desk",
+    "pos": [
+      32.18,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_02_4",
+    "type": "desk",
+    "pos": [
+      32.18,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_02_5",
+    "type": "desk",
+    "pos": [
+      32.18,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_03_1",
+    "type": "desk",
+    "pos": [
+      33.48,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_03_2",
+    "type": "desk",
+    "pos": [
+      33.48,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_03_3",
+    "type": "desk",
+    "pos": [
+      33.48,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_03_4",
+    "type": "desk",
+    "pos": [
+      33.48,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_03_5",
+    "type": "desk",
+    "pos": [
+      33.48,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_04_1",
+    "type": "desk",
+    "pos": [
+      34.78,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_04_2",
+    "type": "desk",
+    "pos": [
+      34.78,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_04_3",
+    "type": "desk",
+    "pos": [
+      34.78,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_04_4",
+    "type": "desk",
+    "pos": [
+      34.78,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_04_5",
+    "type": "desk",
+    "pos": [
+      34.78,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_05_1",
+    "type": "desk",
+    "pos": [
+      36.08,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_05_2",
+    "type": "desk",
+    "pos": [
+      36.08,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_05_3",
+    "type": "desk",
+    "pos": [
+      36.08,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_05_4",
+    "type": "desk",
+    "pos": [
+      36.08,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_05_5",
+    "type": "desk",
+    "pos": [
+      36.08,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_06_1",
+    "type": "desk",
+    "pos": [
+      37.38,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_06_2",
+    "type": "desk",
+    "pos": [
+      37.38,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_06_3",
+    "type": "desk",
+    "pos": [
+      37.38,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_06_4",
+    "type": "desk",
+    "pos": [
+      37.38,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_06_5",
+    "type": "desk",
+    "pos": [
+      37.38,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_07_1",
+    "type": "desk",
+    "pos": [
+      38.68,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_07_2",
+    "type": "desk",
+    "pos": [
+      38.68,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_07_3",
+    "type": "desk",
+    "pos": [
+      38.68,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_07_4",
+    "type": "desk",
+    "pos": [
+      38.68,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_3_CARPETA_07_5",
+    "type": "desk",
+    "pos": [
+      38.68,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_01_1",
+    "type": "desk",
+    "pos": [
+      50.88,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_01_2",
+    "type": "desk",
+    "pos": [
+      50.88,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_01_3",
+    "type": "desk",
+    "pos": [
+      50.88,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_01_4",
+    "type": "desk",
+    "pos": [
+      50.88,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_02_1",
+    "type": "desk",
+    "pos": [
+      52.18,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_02_2",
+    "type": "desk",
+    "pos": [
+      52.18,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_02_3",
+    "type": "desk",
+    "pos": [
+      52.18,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_02_4",
+    "type": "desk",
+    "pos": [
+      52.18,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_03_1",
+    "type": "desk",
+    "pos": [
+      53.48,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_03_2",
+    "type": "desk",
+    "pos": [
+      53.48,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_03_3",
+    "type": "desk",
+    "pos": [
+      53.48,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_03_4",
+    "type": "desk",
+    "pos": [
+      53.48,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_03_5",
+    "type": "desk",
+    "pos": [
+      53.48,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_04_1",
+    "type": "desk",
+    "pos": [
+      54.78,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_04_2",
+    "type": "desk",
+    "pos": [
+      54.78,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_04_3",
+    "type": "desk",
+    "pos": [
+      54.78,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_04_4",
+    "type": "desk",
+    "pos": [
+      54.78,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_04_5",
+    "type": "desk",
+    "pos": [
+      54.78,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_05_1",
+    "type": "desk",
+    "pos": [
+      56.08,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_05_2",
+    "type": "desk",
+    "pos": [
+      56.08,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_05_3",
+    "type": "desk",
+    "pos": [
+      56.08,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_05_4",
+    "type": "desk",
+    "pos": [
+      56.08,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_05_5",
+    "type": "desk",
+    "pos": [
+      56.08,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_06_1",
+    "type": "desk",
+    "pos": [
+      57.38,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_06_2",
+    "type": "desk",
+    "pos": [
+      57.38,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_06_3",
+    "type": "desk",
+    "pos": [
+      57.38,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_06_4",
+    "type": "desk",
+    "pos": [
+      57.38,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_06_5",
+    "type": "desk",
+    "pos": [
+      57.38,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_07_1",
+    "type": "desk",
+    "pos": [
+      58.68,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_07_2",
+    "type": "desk",
+    "pos": [
+      58.68,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_07_3",
+    "type": "desk",
+    "pos": [
+      58.68,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_07_4",
+    "type": "desk",
+    "pos": [
+      58.68,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_4_CARPETA_07_5",
+    "type": "desk",
+    "pos": [
+      58.68,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_01_1",
+    "type": "desk",
+    "pos": [
+      64.88,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_01_2",
+    "type": "desk",
+    "pos": [
+      64.88,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_01_3",
+    "type": "desk",
+    "pos": [
+      64.88,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_01_4",
+    "type": "desk",
+    "pos": [
+      64.88,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_01_5",
+    "type": "desk",
+    "pos": [
+      64.88,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_02_1",
+    "type": "desk",
+    "pos": [
+      66.18,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_02_2",
+    "type": "desk",
+    "pos": [
+      66.18,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_02_3",
+    "type": "desk",
+    "pos": [
+      66.18,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_02_4",
+    "type": "desk",
+    "pos": [
+      66.18,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_02_5",
+    "type": "desk",
+    "pos": [
+      66.18,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_03_1",
+    "type": "desk",
+    "pos": [
+      67.48,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_03_2",
+    "type": "desk",
+    "pos": [
+      67.48,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_03_3",
+    "type": "desk",
+    "pos": [
+      67.48,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_03_4",
+    "type": "desk",
+    "pos": [
+      67.48,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_03_5",
+    "type": "desk",
+    "pos": [
+      67.48,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_04_1",
+    "type": "desk",
+    "pos": [
+      68.78,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_04_2",
+    "type": "desk",
+    "pos": [
+      68.78,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_04_3",
+    "type": "desk",
+    "pos": [
+      68.78,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_04_4",
+    "type": "desk",
+    "pos": [
+      68.78,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_04_5",
+    "type": "desk",
+    "pos": [
+      68.78,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_05_1",
+    "type": "desk",
+    "pos": [
+      70.08,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_05_2",
+    "type": "desk",
+    "pos": [
+      70.08,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_05_3",
+    "type": "desk",
+    "pos": [
+      70.08,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_05_4",
+    "type": "desk",
+    "pos": [
+      70.08,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_05_5",
+    "type": "desk",
+    "pos": [
+      70.08,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_06_1",
+    "type": "desk",
+    "pos": [
+      71.38,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_06_2",
+    "type": "desk",
+    "pos": [
+      71.38,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_06_3",
+    "type": "desk",
+    "pos": [
+      71.38,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_06_4",
+    "type": "desk",
+    "pos": [
+      71.38,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_06_5",
+    "type": "desk",
+    "pos": [
+      71.38,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_07_1",
+    "type": "desk",
+    "pos": [
+      72.68,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_07_2",
+    "type": "desk",
+    "pos": [
+      72.68,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_07_3",
+    "type": "desk",
+    "pos": [
+      72.68,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_07_4",
+    "type": "desk",
+    "pos": [
+      72.68,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_5_CARPETA_07_5",
+    "type": "desk",
+    "pos": [
+      72.68,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_01_1",
+    "type": "desk",
+    "pos": [
+      78.88,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_01_2",
+    "type": "desk",
+    "pos": [
+      78.88,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_01_3",
+    "type": "desk",
+    "pos": [
+      78.88,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_01_4",
+    "type": "desk",
+    "pos": [
+      78.88,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_01_5",
+    "type": "desk",
+    "pos": [
+      78.88,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_02_1",
+    "type": "desk",
+    "pos": [
+      80.18,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_02_2",
+    "type": "desk",
+    "pos": [
+      80.18,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_02_3",
+    "type": "desk",
+    "pos": [
+      80.18,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_02_4",
+    "type": "desk",
+    "pos": [
+      80.18,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_02_5",
+    "type": "desk",
+    "pos": [
+      80.18,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_03_1",
+    "type": "desk",
+    "pos": [
+      81.48,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_03_2",
+    "type": "desk",
+    "pos": [
+      81.48,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_03_3",
+    "type": "desk",
+    "pos": [
+      81.48,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_03_4",
+    "type": "desk",
+    "pos": [
+      81.48,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_03_5",
+    "type": "desk",
+    "pos": [
+      81.48,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_04_1",
+    "type": "desk",
+    "pos": [
+      82.78,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_04_2",
+    "type": "desk",
+    "pos": [
+      82.78,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_04_3",
+    "type": "desk",
+    "pos": [
+      82.78,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_04_4",
+    "type": "desk",
+    "pos": [
+      82.78,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_04_5",
+    "type": "desk",
+    "pos": [
+      82.78,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_05_1",
+    "type": "desk",
+    "pos": [
+      84.08,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_05_2",
+    "type": "desk",
+    "pos": [
+      84.08,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_05_3",
+    "type": "desk",
+    "pos": [
+      84.08,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_05_4",
+    "type": "desk",
+    "pos": [
+      84.08,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_05_5",
+    "type": "desk",
+    "pos": [
+      84.08,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_06_1",
+    "type": "desk",
+    "pos": [
+      85.38,
+      0.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_06_2",
+    "type": "desk",
+    "pos": [
+      85.38,
+      0.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_06_3",
+    "type": "desk",
+    "pos": [
+      85.38,
+      0.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_06_4",
+    "type": "desk",
+    "pos": [
+      85.38,
+      0.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_DER_6_CARPETA_06_5",
+    "type": "desk",
+    "pos": [
+      85.38,
+      0.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_01_1",
+    "type": "desk",
+    "pos": [
+      16.88,
+      0.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_01_2",
+    "type": "desk",
+    "pos": [
+      16.88,
+      0.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_01_3",
+    "type": "desk",
+    "pos": [
+      16.88,
+      0.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_01_4",
+    "type": "desk",
+    "pos": [
+      16.88,
+      0.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_01_5",
+    "type": "desk",
+    "pos": [
+      16.88,
+      0.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_02_1",
+    "type": "desk",
+    "pos": [
+      18.18,
+      0.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_02_2",
+    "type": "desk",
+    "pos": [
+      18.18,
+      0.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_02_3",
+    "type": "desk",
+    "pos": [
+      18.18,
+      0.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_02_4",
+    "type": "desk",
+    "pos": [
+      18.18,
+      0.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_02_5",
+    "type": "desk",
+    "pos": [
+      18.18,
+      0.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_03_1",
+    "type": "desk",
+    "pos": [
+      19.48,
+      0.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_03_2",
+    "type": "desk",
+    "pos": [
+      19.48,
+      0.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_03_3",
+    "type": "desk",
+    "pos": [
+      19.48,
+      0.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_03_4",
+    "type": "desk",
+    "pos": [
+      19.48,
+      0.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_03_5",
+    "type": "desk",
+    "pos": [
+      19.48,
+      0.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_04_1",
+    "type": "desk",
+    "pos": [
+      20.78,
+      0.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_04_2",
+    "type": "desk",
+    "pos": [
+      20.78,
+      0.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_04_3",
+    "type": "desk",
+    "pos": [
+      20.78,
+      0.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_04_4",
+    "type": "desk",
+    "pos": [
+      20.78,
+      0.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_04_5",
+    "type": "desk",
+    "pos": [
+      20.78,
+      0.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_05_1",
+    "type": "desk",
+    "pos": [
+      22.08,
+      0.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_05_2",
+    "type": "desk",
+    "pos": [
+      22.08,
+      0.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_05_3",
+    "type": "desk",
+    "pos": [
+      22.08,
+      0.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_05_4",
+    "type": "desk",
+    "pos": [
+      22.08,
+      0.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_05_5",
+    "type": "desk",
+    "pos": [
+      22.08,
+      0.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_06_1",
+    "type": "desk",
+    "pos": [
+      23.38,
+      0.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_06_2",
+    "type": "desk",
+    "pos": [
+      23.38,
+      0.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_06_3",
+    "type": "desk",
+    "pos": [
+      23.38,
+      0.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_06_4",
+    "type": "desk",
+    "pos": [
+      23.38,
+      0.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_06_5",
+    "type": "desk",
+    "pos": [
+      23.38,
+      0.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_07_1",
+    "type": "desk",
+    "pos": [
+      24.68,
+      0.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_07_2",
+    "type": "desk",
+    "pos": [
+      24.68,
+      0.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_07_3",
+    "type": "desk",
+    "pos": [
+      24.68,
+      0.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_07_4",
+    "type": "desk",
+    "pos": [
+      24.68,
+      0.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_1_CARPETA_07_5",
+    "type": "desk",
+    "pos": [
+      24.68,
+      0.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_01_1",
+    "type": "desk",
+    "pos": [
+      30.88,
+      0.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_01_2",
+    "type": "desk",
+    "pos": [
+      30.88,
+      0.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_01_3",
+    "type": "desk",
+    "pos": [
+      30.88,
+      0.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_01_4",
+    "type": "desk",
+    "pos": [
+      30.88,
+      0.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_01_5",
+    "type": "desk",
+    "pos": [
+      30.88,
+      0.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_02_1",
+    "type": "desk",
+    "pos": [
+      32.18,
+      0.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_02_2",
+    "type": "desk",
+    "pos": [
+      32.18,
+      0.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_02_3",
+    "type": "desk",
+    "pos": [
+      32.18,
+      0.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_02_4",
+    "type": "desk",
+    "pos": [
+      32.18,
+      0.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_02_5",
+    "type": "desk",
+    "pos": [
+      32.18,
+      0.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_03_1",
+    "type": "desk",
+    "pos": [
+      33.48,
+      0.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_03_2",
+    "type": "desk",
+    "pos": [
+      33.48,
+      0.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_03_3",
+    "type": "desk",
+    "pos": [
+      33.48,
+      0.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_03_4",
+    "type": "desk",
+    "pos": [
+      33.48,
+      0.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_03_5",
+    "type": "desk",
+    "pos": [
+      33.48,
+      0.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_04_1",
+    "type": "desk",
+    "pos": [
+      34.78,
+      0.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_04_2",
+    "type": "desk",
+    "pos": [
+      34.78,
+      0.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_04_3",
+    "type": "desk",
+    "pos": [
+      34.78,
+      0.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_04_4",
+    "type": "desk",
+    "pos": [
+      34.78,
+      0.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_04_5",
+    "type": "desk",
+    "pos": [
+      34.78,
+      0.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_05_1",
+    "type": "desk",
+    "pos": [
+      36.08,
+      0.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_05_2",
+    "type": "desk",
+    "pos": [
+      36.08,
+      0.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_05_3",
+    "type": "desk",
+    "pos": [
+      36.08,
+      0.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_05_4",
+    "type": "desk",
+    "pos": [
+      36.08,
+      0.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_05_5",
+    "type": "desk",
+    "pos": [
+      36.08,
+      0.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_06_1",
+    "type": "desk",
+    "pos": [
+      37.38,
+      0.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_06_2",
+    "type": "desk",
+    "pos": [
+      37.38,
+      0.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_06_3",
+    "type": "desk",
+    "pos": [
+      37.38,
+      0.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_06_4",
+    "type": "desk",
+    "pos": [
+      37.38,
+      0.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_06_5",
+    "type": "desk",
+    "pos": [
+      37.38,
+      0.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_07_1",
+    "type": "desk",
+    "pos": [
+      38.68,
+      0.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_07_2",
+    "type": "desk",
+    "pos": [
+      38.68,
+      0.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_07_3",
+    "type": "desk",
+    "pos": [
+      38.68,
+      0.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_07_4",
+    "type": "desk",
+    "pos": [
+      38.68,
+      0.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_2_CARPETA_07_5",
+    "type": "desk",
+    "pos": [
+      38.68,
+      0.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_01_1",
+    "type": "desk",
+    "pos": [
+      64.88,
+      0.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_01_2",
+    "type": "desk",
+    "pos": [
+      64.88,
+      0.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_01_3",
+    "type": "desk",
+    "pos": [
+      64.88,
+      0.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_01_4",
+    "type": "desk",
+    "pos": [
+      64.88,
+      0.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_01_5",
+    "type": "desk",
+    "pos": [
+      64.88,
+      0.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_02_1",
+    "type": "desk",
+    "pos": [
+      66.18,
+      0.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_02_2",
+    "type": "desk",
+    "pos": [
+      66.18,
+      0.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_02_3",
+    "type": "desk",
+    "pos": [
+      66.18,
+      0.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_02_4",
+    "type": "desk",
+    "pos": [
+      66.18,
+      0.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_02_5",
+    "type": "desk",
+    "pos": [
+      66.18,
+      0.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_03_1",
+    "type": "desk",
+    "pos": [
+      67.48,
+      0.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_03_2",
+    "type": "desk",
+    "pos": [
+      67.48,
+      0.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_03_3",
+    "type": "desk",
+    "pos": [
+      67.48,
+      0.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_03_4",
+    "type": "desk",
+    "pos": [
+      67.48,
+      0.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_03_5",
+    "type": "desk",
+    "pos": [
+      67.48,
+      0.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_04_1",
+    "type": "desk",
+    "pos": [
+      68.78,
+      0.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_04_2",
+    "type": "desk",
+    "pos": [
+      68.78,
+      0.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_04_3",
+    "type": "desk",
+    "pos": [
+      68.78,
+      0.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_04_4",
+    "type": "desk",
+    "pos": [
+      68.78,
+      0.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_04_5",
+    "type": "desk",
+    "pos": [
+      68.78,
+      0.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_05_1",
+    "type": "desk",
+    "pos": [
+      70.08,
+      0.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_05_2",
+    "type": "desk",
+    "pos": [
+      70.08,
+      0.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_05_3",
+    "type": "desk",
+    "pos": [
+      70.08,
+      0.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_05_4",
+    "type": "desk",
+    "pos": [
+      70.08,
+      0.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_05_5",
+    "type": "desk",
+    "pos": [
+      70.08,
+      0.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_06_1",
+    "type": "desk",
+    "pos": [
+      71.38,
+      0.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_06_2",
+    "type": "desk",
+    "pos": [
+      71.38,
+      0.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_06_3",
+    "type": "desk",
+    "pos": [
+      71.38,
+      0.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_06_4",
+    "type": "desk",
+    "pos": [
+      71.38,
+      0.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_06_5",
+    "type": "desk",
+    "pos": [
+      71.38,
+      0.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_07_1",
+    "type": "desk",
+    "pos": [
+      72.68,
+      0.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_07_2",
+    "type": "desk",
+    "pos": [
+      72.68,
+      0.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_07_3",
+    "type": "desk",
+    "pos": [
+      72.68,
+      0.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_07_4",
+    "type": "desk",
+    "pos": [
+      72.68,
+      0.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_FISICA_IZQ_4_CARPETA_07_5",
+    "type": "desk",
+    "pos": [
+      72.68,
+      0.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_1_CARPETA_01_1",
+    "type": "desk",
+    "pos": [
+      7.88,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_1_CARPETA_01_2",
+    "type": "desk",
+    "pos": [
+      7.88,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_1_CARPETA_01_3",
+    "type": "desk",
+    "pos": [
+      7.88,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_1_CARPETA_01_4",
+    "type": "desk",
+    "pos": [
+      7.88,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_1_CARPETA_01_5",
+    "type": "desk",
+    "pos": [
+      7.88,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_1_CARPETA_02_1",
+    "type": "desk",
+    "pos": [
+      9.18,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_1_CARPETA_02_2",
+    "type": "desk",
+    "pos": [
+      9.18,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_1_CARPETA_02_3",
+    "type": "desk",
+    "pos": [
+      9.18,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_1_CARPETA_02_4",
+    "type": "desk",
+    "pos": [
+      9.18,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_1_CARPETA_02_5",
+    "type": "desk",
+    "pos": [
+      9.18,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_1_CARPETA_03_1",
+    "type": "desk",
+    "pos": [
+      10.48,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_1_CARPETA_03_2",
+    "type": "desk",
+    "pos": [
+      10.48,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_1_CARPETA_03_3",
+    "type": "desk",
+    "pos": [
+      10.48,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_1_CARPETA_03_4",
+    "type": "desk",
+    "pos": [
+      10.48,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_1_CARPETA_03_5",
+    "type": "desk",
+    "pos": [
+      10.48,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_01_1",
+    "type": "desk",
+    "pos": [
+      16.88,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_01_2",
+    "type": "desk",
+    "pos": [
+      16.88,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_01_3",
+    "type": "desk",
+    "pos": [
+      16.88,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_01_4",
+    "type": "desk",
+    "pos": [
+      16.88,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_01_5",
+    "type": "desk",
+    "pos": [
+      16.88,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_02_1",
+    "type": "desk",
+    "pos": [
+      18.18,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_02_2",
+    "type": "desk",
+    "pos": [
+      18.18,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_02_3",
+    "type": "desk",
+    "pos": [
+      18.18,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_02_4",
+    "type": "desk",
+    "pos": [
+      18.18,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_02_5",
+    "type": "desk",
+    "pos": [
+      18.18,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_03_1",
+    "type": "desk",
+    "pos": [
+      19.48,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_03_2",
+    "type": "desk",
+    "pos": [
+      19.48,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_03_3",
+    "type": "desk",
+    "pos": [
+      19.48,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_03_4",
+    "type": "desk",
+    "pos": [
+      19.48,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_03_5",
+    "type": "desk",
+    "pos": [
+      19.48,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_04_1",
+    "type": "desk",
+    "pos": [
+      20.78,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_04_2",
+    "type": "desk",
+    "pos": [
+      20.78,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_04_3",
+    "type": "desk",
+    "pos": [
+      20.78,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_04_4",
+    "type": "desk",
+    "pos": [
+      20.78,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_04_5",
+    "type": "desk",
+    "pos": [
+      20.78,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_05_1",
+    "type": "desk",
+    "pos": [
+      22.08,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_05_2",
+    "type": "desk",
+    "pos": [
+      22.08,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_05_3",
+    "type": "desk",
+    "pos": [
+      22.08,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_05_4",
+    "type": "desk",
+    "pos": [
+      22.08,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_05_5",
+    "type": "desk",
+    "pos": [
+      22.08,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_06_1",
+    "type": "desk",
+    "pos": [
+      23.38,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_06_2",
+    "type": "desk",
+    "pos": [
+      23.38,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_06_3",
+    "type": "desk",
+    "pos": [
+      23.38,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_06_4",
+    "type": "desk",
+    "pos": [
+      23.38,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_06_5",
+    "type": "desk",
+    "pos": [
+      23.38,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_07_1",
+    "type": "desk",
+    "pos": [
+      24.68,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_07_2",
+    "type": "desk",
+    "pos": [
+      24.68,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_07_3",
+    "type": "desk",
+    "pos": [
+      24.68,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_07_4",
+    "type": "desk",
+    "pos": [
+      24.68,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_2_CARPETA_07_5",
+    "type": "desk",
+    "pos": [
+      24.68,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_01_1",
+    "type": "desk",
+    "pos": [
+      30.88,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_01_2",
+    "type": "desk",
+    "pos": [
+      30.88,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_01_3",
+    "type": "desk",
+    "pos": [
+      30.88,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_01_4",
+    "type": "desk",
+    "pos": [
+      30.88,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_01_5",
+    "type": "desk",
+    "pos": [
+      30.88,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_02_1",
+    "type": "desk",
+    "pos": [
+      32.18,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_02_2",
+    "type": "desk",
+    "pos": [
+      32.18,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_02_3",
+    "type": "desk",
+    "pos": [
+      32.18,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_02_4",
+    "type": "desk",
+    "pos": [
+      32.18,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_02_5",
+    "type": "desk",
+    "pos": [
+      32.18,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_03_1",
+    "type": "desk",
+    "pos": [
+      33.48,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_03_2",
+    "type": "desk",
+    "pos": [
+      33.48,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_03_3",
+    "type": "desk",
+    "pos": [
+      33.48,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_03_4",
+    "type": "desk",
+    "pos": [
+      33.48,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_03_5",
+    "type": "desk",
+    "pos": [
+      33.48,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_04_1",
+    "type": "desk",
+    "pos": [
+      34.78,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_04_2",
+    "type": "desk",
+    "pos": [
+      34.78,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_04_3",
+    "type": "desk",
+    "pos": [
+      34.78,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_04_4",
+    "type": "desk",
+    "pos": [
+      34.78,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_04_5",
+    "type": "desk",
+    "pos": [
+      34.78,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_05_1",
+    "type": "desk",
+    "pos": [
+      36.08,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_05_2",
+    "type": "desk",
+    "pos": [
+      36.08,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_05_3",
+    "type": "desk",
+    "pos": [
+      36.08,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_05_4",
+    "type": "desk",
+    "pos": [
+      36.08,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_05_5",
+    "type": "desk",
+    "pos": [
+      36.08,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_06_1",
+    "type": "desk",
+    "pos": [
+      37.38,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_06_2",
+    "type": "desk",
+    "pos": [
+      37.38,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_06_3",
+    "type": "desk",
+    "pos": [
+      37.38,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_06_4",
+    "type": "desk",
+    "pos": [
+      37.38,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_06_5",
+    "type": "desk",
+    "pos": [
+      37.38,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_07_1",
+    "type": "desk",
+    "pos": [
+      38.68,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_07_2",
+    "type": "desk",
+    "pos": [
+      38.68,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_07_3",
+    "type": "desk",
+    "pos": [
+      38.68,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_07_4",
+    "type": "desk",
+    "pos": [
+      38.68,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_3_CARPETA_07_5",
+    "type": "desk",
+    "pos": [
+      38.68,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_01_1",
+    "type": "desk",
+    "pos": [
+      50.88,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_01_2",
+    "type": "desk",
+    "pos": [
+      50.88,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_01_3",
+    "type": "desk",
+    "pos": [
+      50.88,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_01_4",
+    "type": "desk",
+    "pos": [
+      50.88,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_02_1",
+    "type": "desk",
+    "pos": [
+      52.18,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_02_2",
+    "type": "desk",
+    "pos": [
+      52.18,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_02_3",
+    "type": "desk",
+    "pos": [
+      52.18,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_02_4",
+    "type": "desk",
+    "pos": [
+      52.18,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_03_1",
+    "type": "desk",
+    "pos": [
+      53.48,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_03_2",
+    "type": "desk",
+    "pos": [
+      53.48,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_03_3",
+    "type": "desk",
+    "pos": [
+      53.48,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_03_4",
+    "type": "desk",
+    "pos": [
+      53.48,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_03_5",
+    "type": "desk",
+    "pos": [
+      53.48,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_04_1",
+    "type": "desk",
+    "pos": [
+      54.78,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_04_2",
+    "type": "desk",
+    "pos": [
+      54.78,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_04_3",
+    "type": "desk",
+    "pos": [
+      54.78,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_04_4",
+    "type": "desk",
+    "pos": [
+      54.78,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_04_5",
+    "type": "desk",
+    "pos": [
+      54.78,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_05_1",
+    "type": "desk",
+    "pos": [
+      56.08,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_05_2",
+    "type": "desk",
+    "pos": [
+      56.08,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_05_3",
+    "type": "desk",
+    "pos": [
+      56.08,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_05_4",
+    "type": "desk",
+    "pos": [
+      56.08,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_05_5",
+    "type": "desk",
+    "pos": [
+      56.08,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_06_1",
+    "type": "desk",
+    "pos": [
+      57.38,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_06_2",
+    "type": "desk",
+    "pos": [
+      57.38,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_06_3",
+    "type": "desk",
+    "pos": [
+      57.38,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_06_4",
+    "type": "desk",
+    "pos": [
+      57.38,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_06_5",
+    "type": "desk",
+    "pos": [
+      57.38,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_07_1",
+    "type": "desk",
+    "pos": [
+      58.68,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_07_2",
+    "type": "desk",
+    "pos": [
+      58.68,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_07_3",
+    "type": "desk",
+    "pos": [
+      58.68,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_07_4",
+    "type": "desk",
+    "pos": [
+      58.68,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_4_CARPETA_07_5",
+    "type": "desk",
+    "pos": [
+      58.68,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_01_1",
+    "type": "desk",
+    "pos": [
+      64.88,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_01_2",
+    "type": "desk",
+    "pos": [
+      64.88,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_01_3",
+    "type": "desk",
+    "pos": [
+      64.88,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_01_4",
+    "type": "desk",
+    "pos": [
+      64.88,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_01_5",
+    "type": "desk",
+    "pos": [
+      64.88,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_02_1",
+    "type": "desk",
+    "pos": [
+      66.18,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_02_2",
+    "type": "desk",
+    "pos": [
+      66.18,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_02_3",
+    "type": "desk",
+    "pos": [
+      66.18,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_02_4",
+    "type": "desk",
+    "pos": [
+      66.18,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_02_5",
+    "type": "desk",
+    "pos": [
+      66.18,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_03_1",
+    "type": "desk",
+    "pos": [
+      67.48,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_03_2",
+    "type": "desk",
+    "pos": [
+      67.48,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_03_3",
+    "type": "desk",
+    "pos": [
+      67.48,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_03_4",
+    "type": "desk",
+    "pos": [
+      67.48,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_03_5",
+    "type": "desk",
+    "pos": [
+      67.48,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_04_1",
+    "type": "desk",
+    "pos": [
+      68.78,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_04_2",
+    "type": "desk",
+    "pos": [
+      68.78,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_04_3",
+    "type": "desk",
+    "pos": [
+      68.78,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_04_4",
+    "type": "desk",
+    "pos": [
+      68.78,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_04_5",
+    "type": "desk",
+    "pos": [
+      68.78,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_05_1",
+    "type": "desk",
+    "pos": [
+      70.08,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_05_2",
+    "type": "desk",
+    "pos": [
+      70.08,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_05_3",
+    "type": "desk",
+    "pos": [
+      70.08,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_05_4",
+    "type": "desk",
+    "pos": [
+      70.08,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_05_5",
+    "type": "desk",
+    "pos": [
+      70.08,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_06_1",
+    "type": "desk",
+    "pos": [
+      71.38,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_06_2",
+    "type": "desk",
+    "pos": [
+      71.38,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_06_3",
+    "type": "desk",
+    "pos": [
+      71.38,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_06_4",
+    "type": "desk",
+    "pos": [
+      71.38,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_06_5",
+    "type": "desk",
+    "pos": [
+      71.38,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_07_1",
+    "type": "desk",
+    "pos": [
+      72.68,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_07_2",
+    "type": "desk",
+    "pos": [
+      72.68,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_07_3",
+    "type": "desk",
+    "pos": [
+      72.68,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_07_4",
+    "type": "desk",
+    "pos": [
+      72.68,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_5_CARPETA_07_5",
+    "type": "desk",
+    "pos": [
+      72.68,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_01_1",
+    "type": "desk",
+    "pos": [
+      78.88,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_01_2",
+    "type": "desk",
+    "pos": [
+      78.88,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_01_3",
+    "type": "desk",
+    "pos": [
+      78.88,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_01_4",
+    "type": "desk",
+    "pos": [
+      78.88,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_01_5",
+    "type": "desk",
+    "pos": [
+      78.88,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_02_1",
+    "type": "desk",
+    "pos": [
+      80.18,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_02_2",
+    "type": "desk",
+    "pos": [
+      80.18,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_02_3",
+    "type": "desk",
+    "pos": [
+      80.18,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_02_4",
+    "type": "desk",
+    "pos": [
+      80.18,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_02_5",
+    "type": "desk",
+    "pos": [
+      80.18,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_03_1",
+    "type": "desk",
+    "pos": [
+      81.48,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_03_2",
+    "type": "desk",
+    "pos": [
+      81.48,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_03_3",
+    "type": "desk",
+    "pos": [
+      81.48,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_03_4",
+    "type": "desk",
+    "pos": [
+      81.48,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_03_5",
+    "type": "desk",
+    "pos": [
+      81.48,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_04_1",
+    "type": "desk",
+    "pos": [
+      82.78,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_04_2",
+    "type": "desk",
+    "pos": [
+      82.78,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_04_3",
+    "type": "desk",
+    "pos": [
+      82.78,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_04_4",
+    "type": "desk",
+    "pos": [
+      82.78,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_04_5",
+    "type": "desk",
+    "pos": [
+      82.78,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_05_1",
+    "type": "desk",
+    "pos": [
+      84.08,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_05_2",
+    "type": "desk",
+    "pos": [
+      84.08,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_05_3",
+    "type": "desk",
+    "pos": [
+      84.08,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_05_4",
+    "type": "desk",
+    "pos": [
+      84.08,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_05_5",
+    "type": "desk",
+    "pos": [
+      84.08,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_06_1",
+    "type": "desk",
+    "pos": [
+      85.38,
+      4.0,
+      -1.385
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_06_2",
+    "type": "desk",
+    "pos": [
+      85.38,
+      4.0,
+      -3.005
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_06_3",
+    "type": "desk",
+    "pos": [
+      85.38,
+      4.0,
+      -4.625
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_06_4",
+    "type": "desk",
+    "pos": [
+      85.38,
+      4.0,
+      -6.245
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_DER_6_CARPETA_06_5",
+    "type": "desk",
+    "pos": [
+      85.38,
+      4.0,
+      -7.865
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_01_1",
+    "type": "desk",
+    "pos": [
+      16.88,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_01_2",
+    "type": "desk",
+    "pos": [
+      16.88,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_01_3",
+    "type": "desk",
+    "pos": [
+      16.88,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_01_4",
+    "type": "desk",
+    "pos": [
+      16.88,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_01_5",
+    "type": "desk",
+    "pos": [
+      16.88,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_02_1",
+    "type": "desk",
+    "pos": [
+      18.18,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_02_2",
+    "type": "desk",
+    "pos": [
+      18.18,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_02_3",
+    "type": "desk",
+    "pos": [
+      18.18,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_02_4",
+    "type": "desk",
+    "pos": [
+      18.18,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_02_5",
+    "type": "desk",
+    "pos": [
+      18.18,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_03_1",
+    "type": "desk",
+    "pos": [
+      19.48,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_03_2",
+    "type": "desk",
+    "pos": [
+      19.48,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_03_3",
+    "type": "desk",
+    "pos": [
+      19.48,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_03_4",
+    "type": "desk",
+    "pos": [
+      19.48,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_03_5",
+    "type": "desk",
+    "pos": [
+      19.48,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_04_1",
+    "type": "desk",
+    "pos": [
+      20.78,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_04_2",
+    "type": "desk",
+    "pos": [
+      20.78,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_04_3",
+    "type": "desk",
+    "pos": [
+      20.78,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_04_4",
+    "type": "desk",
+    "pos": [
+      20.78,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_04_5",
+    "type": "desk",
+    "pos": [
+      20.78,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_05_1",
+    "type": "desk",
+    "pos": [
+      22.08,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_05_2",
+    "type": "desk",
+    "pos": [
+      22.08,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_05_3",
+    "type": "desk",
+    "pos": [
+      22.08,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_05_4",
+    "type": "desk",
+    "pos": [
+      22.08,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_05_5",
+    "type": "desk",
+    "pos": [
+      22.08,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_06_1",
+    "type": "desk",
+    "pos": [
+      23.38,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_06_2",
+    "type": "desk",
+    "pos": [
+      23.38,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_06_3",
+    "type": "desk",
+    "pos": [
+      23.38,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_06_4",
+    "type": "desk",
+    "pos": [
+      23.38,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_06_5",
+    "type": "desk",
+    "pos": [
+      23.38,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_07_1",
+    "type": "desk",
+    "pos": [
+      24.68,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_07_2",
+    "type": "desk",
+    "pos": [
+      24.68,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_07_3",
+    "type": "desk",
+    "pos": [
+      24.68,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_07_4",
+    "type": "desk",
+    "pos": [
+      24.68,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_1_CARPETA_07_5",
+    "type": "desk",
+    "pos": [
+      24.68,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_01_1",
+    "type": "desk",
+    "pos": [
+      30.88,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_01_2",
+    "type": "desk",
+    "pos": [
+      30.88,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_01_3",
+    "type": "desk",
+    "pos": [
+      30.88,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_01_4",
+    "type": "desk",
+    "pos": [
+      30.88,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_01_5",
+    "type": "desk",
+    "pos": [
+      30.88,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_02_1",
+    "type": "desk",
+    "pos": [
+      32.18,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_02_2",
+    "type": "desk",
+    "pos": [
+      32.18,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_02_3",
+    "type": "desk",
+    "pos": [
+      32.18,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_02_4",
+    "type": "desk",
+    "pos": [
+      32.18,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_02_5",
+    "type": "desk",
+    "pos": [
+      32.18,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_03_1",
+    "type": "desk",
+    "pos": [
+      33.48,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_03_2",
+    "type": "desk",
+    "pos": [
+      33.48,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_03_3",
+    "type": "desk",
+    "pos": [
+      33.48,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_03_4",
+    "type": "desk",
+    "pos": [
+      33.48,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_03_5",
+    "type": "desk",
+    "pos": [
+      33.48,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_04_1",
+    "type": "desk",
+    "pos": [
+      34.78,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_04_2",
+    "type": "desk",
+    "pos": [
+      34.78,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_04_3",
+    "type": "desk",
+    "pos": [
+      34.78,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_04_4",
+    "type": "desk",
+    "pos": [
+      34.78,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_04_5",
+    "type": "desk",
+    "pos": [
+      34.78,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_05_1",
+    "type": "desk",
+    "pos": [
+      36.08,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_05_2",
+    "type": "desk",
+    "pos": [
+      36.08,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_05_3",
+    "type": "desk",
+    "pos": [
+      36.08,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_05_4",
+    "type": "desk",
+    "pos": [
+      36.08,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_05_5",
+    "type": "desk",
+    "pos": [
+      36.08,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_06_1",
+    "type": "desk",
+    "pos": [
+      37.38,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_06_2",
+    "type": "desk",
+    "pos": [
+      37.38,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_06_3",
+    "type": "desk",
+    "pos": [
+      37.38,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_06_4",
+    "type": "desk",
+    "pos": [
+      37.38,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_06_5",
+    "type": "desk",
+    "pos": [
+      37.38,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_07_1",
+    "type": "desk",
+    "pos": [
+      38.68,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_07_2",
+    "type": "desk",
+    "pos": [
+      38.68,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_07_3",
+    "type": "desk",
+    "pos": [
+      38.68,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_07_4",
+    "type": "desk",
+    "pos": [
+      38.68,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_2_CARPETA_07_5",
+    "type": "desk",
+    "pos": [
+      38.68,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_01_2",
+    "type": "desk",
+    "pos": [
+      50.88,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_01_3",
+    "type": "desk",
+    "pos": [
+      50.88,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_01_4",
+    "type": "desk",
+    "pos": [
+      50.88,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_01_5",
+    "type": "desk",
+    "pos": [
+      50.88,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_02_2",
+    "type": "desk",
+    "pos": [
+      52.18,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_02_3",
+    "type": "desk",
+    "pos": [
+      52.18,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_02_4",
+    "type": "desk",
+    "pos": [
+      52.18,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_02_5",
+    "type": "desk",
+    "pos": [
+      52.18,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_03_1",
+    "type": "desk",
+    "pos": [
+      53.48,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_03_2",
+    "type": "desk",
+    "pos": [
+      53.48,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_03_3",
+    "type": "desk",
+    "pos": [
+      53.48,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_03_4",
+    "type": "desk",
+    "pos": [
+      53.48,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_03_5",
+    "type": "desk",
+    "pos": [
+      53.48,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_04_1",
+    "type": "desk",
+    "pos": [
+      54.78,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_04_2",
+    "type": "desk",
+    "pos": [
+      54.78,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_04_3",
+    "type": "desk",
+    "pos": [
+      54.78,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_04_4",
+    "type": "desk",
+    "pos": [
+      54.78,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_04_5",
+    "type": "desk",
+    "pos": [
+      54.78,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_05_1",
+    "type": "desk",
+    "pos": [
+      56.08,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_05_2",
+    "type": "desk",
+    "pos": [
+      56.08,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_05_3",
+    "type": "desk",
+    "pos": [
+      56.08,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_05_4",
+    "type": "desk",
+    "pos": [
+      56.08,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_05_5",
+    "type": "desk",
+    "pos": [
+      56.08,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_06_1",
+    "type": "desk",
+    "pos": [
+      57.38,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_06_2",
+    "type": "desk",
+    "pos": [
+      57.38,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_06_3",
+    "type": "desk",
+    "pos": [
+      57.38,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_06_4",
+    "type": "desk",
+    "pos": [
+      57.38,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_06_5",
+    "type": "desk",
+    "pos": [
+      57.38,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_07_1",
+    "type": "desk",
+    "pos": [
+      58.68,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_07_2",
+    "type": "desk",
+    "pos": [
+      58.68,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_07_3",
+    "type": "desk",
+    "pos": [
+      58.68,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_07_4",
+    "type": "desk",
+    "pos": [
+      58.68,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_3_CARPETA_07_5",
+    "type": "desk",
+    "pos": [
+      58.68,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_01_1",
+    "type": "desk",
+    "pos": [
+      64.88,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_01_2",
+    "type": "desk",
+    "pos": [
+      64.88,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_01_3",
+    "type": "desk",
+    "pos": [
+      64.88,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_01_4",
+    "type": "desk",
+    "pos": [
+      64.88,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_01_5",
+    "type": "desk",
+    "pos": [
+      64.88,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_02_1",
+    "type": "desk",
+    "pos": [
+      66.18,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_02_2",
+    "type": "desk",
+    "pos": [
+      66.18,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_02_3",
+    "type": "desk",
+    "pos": [
+      66.18,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_02_4",
+    "type": "desk",
+    "pos": [
+      66.18,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_02_5",
+    "type": "desk",
+    "pos": [
+      66.18,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_03_1",
+    "type": "desk",
+    "pos": [
+      67.48,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_03_2",
+    "type": "desk",
+    "pos": [
+      67.48,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_03_3",
+    "type": "desk",
+    "pos": [
+      67.48,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_03_4",
+    "type": "desk",
+    "pos": [
+      67.48,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_03_5",
+    "type": "desk",
+    "pos": [
+      67.48,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_04_1",
+    "type": "desk",
+    "pos": [
+      68.78,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_04_2",
+    "type": "desk",
+    "pos": [
+      68.78,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_04_3",
+    "type": "desk",
+    "pos": [
+      68.78,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_04_4",
+    "type": "desk",
+    "pos": [
+      68.78,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_04_5",
+    "type": "desk",
+    "pos": [
+      68.78,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_05_1",
+    "type": "desk",
+    "pos": [
+      70.08,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_05_2",
+    "type": "desk",
+    "pos": [
+      70.08,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_05_3",
+    "type": "desk",
+    "pos": [
+      70.08,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_05_4",
+    "type": "desk",
+    "pos": [
+      70.08,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_05_5",
+    "type": "desk",
+    "pos": [
+      70.08,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_06_1",
+    "type": "desk",
+    "pos": [
+      71.38,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_06_2",
+    "type": "desk",
+    "pos": [
+      71.38,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_06_3",
+    "type": "desk",
+    "pos": [
+      71.38,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_06_4",
+    "type": "desk",
+    "pos": [
+      71.38,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_06_5",
+    "type": "desk",
+    "pos": [
+      71.38,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_07_1",
+    "type": "desk",
+    "pos": [
+      72.68,
+      4.0,
+      -14.135
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_07_2",
+    "type": "desk",
+    "pos": [
+      72.68,
+      4.0,
+      -15.755
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_07_3",
+    "type": "desk",
+    "pos": [
+      72.68,
+      4.0,
+      -17.375
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_07_4",
+    "type": "desk",
+    "pos": [
+      72.68,
+      4.0,
+      -18.995
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P2_FISICA_IZQ_4_CARPETA_07_5",
+    "type": "desk",
+    "pos": [
+      72.68,
+      4.0,
+      -20.615
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.45
+  },
+  {
+    "name": "P1_BANCA_24",
+    "type": "bench",
+    "pos": [
+      24.0,
+      0.0,
+      -12.35
+    ],
+    "yaw": 180.0,
+    "seat_height": 0.5
+  },
+  {
+    "name": "P1_BANCA_33",
+    "type": "bench",
+    "pos": [
+      33.0,
+      0.0,
+      -12.35
+    ],
+    "yaw": 180.0,
+    "seat_height": 0.5
+  },
+  {
+    "name": "P1_BANCA_70",
+    "type": "bench",
+    "pos": [
+      70.0,
+      0.0,
+      -12.35
+    ],
+    "yaw": 180.0,
+    "seat_height": 0.5
+  },
+  {
+    "name": "P2_BANCA_24",
+    "type": "bench",
+    "pos": [
+      24.0,
+      4.0,
+      -12.35
+    ],
+    "yaw": 180.0,
+    "seat_height": 0.5
+  },
+  {
+    "name": "P2_BANCA_33",
+    "type": "bench",
+    "pos": [
+      33.0,
+      4.0,
+      -12.35
+    ],
+    "yaw": 180.0,
+    "seat_height": 0.5
+  },
+  {
+    "name": "P2_BANCA_70",
+    "type": "bench",
+    "pos": [
+      70.0,
+      4.0,
+      -12.35
+    ],
+    "yaw": 180.0,
+    "seat_height": 0.5
+  },
+  {
+    "name": "P3_BANCA_24",
+    "type": "bench",
+    "pos": [
+      24.0,
+      8.0,
+      -12.35
+    ],
+    "yaw": 180.0,
+    "seat_height": 0.5
+  },
+  {
+    "name": "P3_BANCA_70",
+    "type": "bench",
+    "pos": [
+      70.0,
+      8.0,
+      -12.35
+    ],
+    "yaw": 180.0,
+    "seat_height": 0.5
+  },
+  {
+    "name": "P1_BANCA_COBERTIZO",
+    "type": "bench",
+    "pos": [
+      1.7,
+      0.0,
+      -2.2
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.5
+  },
+  {
+    "name": "P1_BANCA_COBERTIZO.001",
+    "type": "bench",
+    "pos": [
+      1.7,
+      0.0,
+      -6.7
+    ],
+    "yaw": 90.0,
+    "seat_height": 0.5
+  }
+]

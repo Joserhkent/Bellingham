@@ -137,18 +137,39 @@ void Avatar::setAnimationState(AvatarAnimState newState, float blendDuration)
     }
 }
 
+void Avatar::sitOnSeat(const glm::vec3& seatPos, float seatYaw)
+{
+    if (isSitting) return;
+    preSitPosition = transform.Position;
+    preSitYaw = transform.Rotation.y;
+    isSitting = true;
+    transform.Position = seatPos;
+    transform.Rotation.y = seatYaw;
+    isMoving = false;
+    setAnimationState(AvatarAnimState::Sit, 0.20f);
+}
+
+void Avatar::standUp()
+{
+    if (!isSitting) return;
+    isSitting = false;
+    transform.Position = preSitPosition;
+    transform.Rotation.y = preSitYaw;
+    setAnimationState(AvatarAnimState::Idle, 0.20f);
+}
+
 void Avatar::toggleSit()
 {
-    isSitting = !isSitting;
     if (isSitting)
     {
-        setAnimationState(AvatarAnimState::Sit, 0.25f);
-        transform.Position.y -= 0.40f;
+        standUp();
     }
     else
     {
-        transform.Position.y += 0.40f;
-        setAnimationState(AvatarAnimState::Idle, 0.25f);
+        isSitting = true;
+        preSitPosition = transform.Position;
+        preSitYaw = transform.Rotation.y;
+        setAnimationState(AvatarAnimState::Sit, 0.25f);
     }
 }
 
@@ -228,10 +249,11 @@ void Avatar::applyManualLocomotion(const glm::vec3& resolvedDisplacement, float 
     {
         if (glm::length(glm::vec2(intendedDir.x, intendedDir.z)) > 0.001f)
         {
-            toggleSit();
+            standUp();
         }
         else
         {
+            animator.updateAnimation(dt);
             return;
         }
     }
