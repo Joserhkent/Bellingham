@@ -28,6 +28,7 @@ struct DoorLeaf
     float sign{1.0f};           // +1.0 o -1.0 según la hoja
     float width{0.938f};
     float height{2.55f};
+    float initialYaw{0.0f};     // 0.0 para puertas en eje X, 1.570796f para puertas en eje Z
     bool isDouble{false};
 };
 

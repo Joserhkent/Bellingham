@@ -1,4 +1,5 @@
 #include "DoorSystem.h"
+#include <glad/gl.h>
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -107,6 +108,41 @@ bool DoorSystem::init(const std::string& doorsJsonPath, const std::string& rooms
         glm::vec3 curHinge(0.0f);
         bool hasHinge = false;
 
+        float curWidth = 0.938f;
+        float curHeight = 2.55f;
+        float curInitialYaw = 0.0f;
+        float curSign = 1.0f;
+        bool hasSign = false;
+
+        // width
+        size_t widthPos = objStr.find("\"width\":");
+        if (widthPos != std::string::npos)
+        {
+            curWidth = static_cast<float>(std::atof(objStr.c_str() + widthPos + 8));
+        }
+
+        // height
+        size_t heightPos = objStr.find("\"height\":");
+        if (heightPos != std::string::npos)
+        {
+            curHeight = static_cast<float>(std::atof(objStr.c_str() + heightPos + 9));
+        }
+
+        // initial_yaw
+        size_t yawPos = objStr.find("\"initial_yaw\":");
+        if (yawPos != std::string::npos)
+        {
+            curInitialYaw = static_cast<float>(std::atof(objStr.c_str() + yawPos + 14));
+        }
+
+        // sign
+        size_t signPos = objStr.find("\"sign\":");
+        if (signPos != std::string::npos)
+        {
+            curSign = static_cast<float>(std::atof(objStr.c_str() + signPos + 7));
+            hasSign = true;
+        }
+
         // name
         size_t namePos = objStr.find("\"name\":");
         if (namePos != std::string::npos)
@@ -176,11 +212,17 @@ bool DoorSystem::init(const std::string& doorsJsonPath, const std::string& rooms
             leaf.hinge = curHinge;
             leaf.targetOpenAngle = curRotZ;
             leaf.currentAngle = 0.0f; // CERRADA POR DEFECTO
-            leaf.width = 0.938f;
-            leaf.height = 2.55f;
+            leaf.width = (curWidth > 0.05f) ? curWidth : 0.938f;
+            leaf.height = (curHeight > 0.05f) ? curHeight : 2.55f;
+            leaf.initialYaw = curInitialYaw;
 
             // Determinar orientación / reflejo de la hoja
-            if (curName.find("HOJA_2") != std::string::npos)
+            if (hasSign)
+            {
+                leaf.sign = curSign;
+                leaf.isDouble = (curName.find("HOJA_1") != std::string::npos || curName.find("HOJA_2") != std::string::npos || curName.find("REJA") != std::string::npos);
+            }
+            else if (curName.find("HOJA_2") != std::string::npos)
             {
                 leaf.sign = -1.0f;
                 leaf.isDouble = true;
@@ -257,12 +299,24 @@ bool DoorSystem::init(const std::string& doorsJsonPath, const std::string& rooms
         for (size_t lIdx : p.leafIndices)
         {
             const auto& l = leaves[lIdx];
-            minX = std::min(minX, l.hinge.x - l.width);
-            maxX = std::max(maxX, l.hinge.x + l.width);
-            minY = std::min(minY, l.hinge.y);
-            maxY = std::max(maxY, l.hinge.y + l.height);
-            minZ = std::min(minZ, l.hinge.z - 0.20f);
-            maxZ = std::max(maxZ, l.hinge.z + 0.20f);
+            if (l.initialYaw > 1.0f) // Puerta orientada en eje Z
+            {
+                minX = std::min(minX, l.hinge.x - 0.25f);
+                maxX = std::max(maxX, l.hinge.x + 0.25f);
+                minY = std::min(minY, l.hinge.y);
+                maxY = std::max(maxY, l.hinge.y + l.height);
+                minZ = std::min(minZ, l.hinge.z - l.width);
+                maxZ = std::max(maxZ, l.hinge.z + l.width);
+            }
+            else // Puerta orientada en eje X
+            {
+                minX = std::min(minX, l.hinge.x - l.width);
+                maxX = std::max(maxX, l.hinge.x + l.width);
+                minY = std::min(minY, l.hinge.y);
+                maxY = std::max(maxY, l.hinge.y + l.height);
+                minZ = std::min(minZ, l.hinge.z - 0.25f);
+                maxZ = std::max(maxZ, l.hinge.z + 0.25f);
+            }
         }
         p.closedMin = glm::vec3(minX, minY, minZ);
         p.closedMax = glm::vec3(maxX, maxY, maxZ);
@@ -346,11 +400,30 @@ void DoorSystem::updateDynamicColliders(PlayerCollision& playerCollision) const
     playerCollision.clearDynamicColliders();
     for (const auto& p : portals)
     {
-        // Solo las puertas CERRADAS bloquean el paso físico del jugador
+        // Si el portal está CERRADO, bloquea el vano completo de pared a pared
         if (p.state == DoorState::CLOSED)
         {
             playerCollision.addDynamicCollider(p.closedMin, p.closedMax);
         }
+        else if (p.state == DoorState::OPEN)
+        {
+            // Puerta ABIERTA: El vano central queda COMPLETAMENTE DESPEJADO para permitir
+            // el paso fluido del jugador y los 40 agentes sin quedar atrapados.
+            // Se coloca un colisionador fino (0.05m) plegado contra la pared para la hoja abatida.
+            for (size_t lIdx : p.leafIndices)
+            {
+                const auto& l = leaves[lIdx];
+                float totalAngle = l.initialYaw + l.currentAngle;
+                glm::vec3 dir = glm::vec3(std::cos(totalAngle) * l.sign, 0.0f, -std::sin(totalAngle) * l.sign);
+                glm::vec3 tip = l.hinge + dir * l.width;
+
+                glm::vec3 cMin = glm::min(l.hinge, tip) - glm::vec3(0.04f, 0.0f, 0.04f);
+                glm::vec3 cMax = glm::max(l.hinge, tip) + glm::vec3(0.04f, l.height, 0.04f);
+                playerCollision.addDynamicCollider(cMin, cMax);
+            }
+        }
+        // En transición (OPENING / CLOSING): no generamos cajas AABB diagonales sobredimensionadas
+        // que atrapen al jugador en su posición al interactuar con [E].
     }
 }
 
@@ -412,12 +485,13 @@ void DoorSystem::draw(const Shader& shader) const
     shader.setBool("hasRoughnessMap", false);
     shader.setBool("isSelected", false);
 
+    glDisable(GL_CULL_FACE);
     for (const auto& leaf : leaves)
     {
-        // 1. Matriz de modelo con pivote exacto en la bisagra
+        // 1. Matriz de modelo con pivote exacto en la bisagra y orientación inicial (eje X o eje Z)
         glm::mat4 m(1.0f);
         m = glm::translate(m, leaf.hinge);
-        m = glm::rotate(m, leaf.currentAngle, glm::vec3(0.0f, 1.0f, 0.0f));
+        m = glm::rotate(m, leaf.initialYaw + leaf.currentAngle, glm::vec3(0.0f, 1.0f, 0.0f));
 
         // Reflejo en X para la segunda hoja de puertas dobles
         if (leaf.sign < 0.0f)
@@ -425,9 +499,13 @@ void DoorSystem::draw(const Shader& shader) const
             m = glm::scale(m, glm::vec3(-1.0f, 1.0f, 1.0f));
         }
 
+        // Escalar la malla paramétricamente al ancho y alto exacto del marco
+        m = glm::scale(m, glm::vec3(leaf.width / 0.938f, leaf.height / 2.55f, 1.0f));
+
         shader.setMat4("model", m);
         doorModel->draw(shader);
     }
+    glEnable(GL_CULL_FACE);
 }
 
 void DoorSystem::drawShadow(const Shader& shadowShader) const
@@ -435,18 +513,22 @@ void DoorSystem::drawShadow(const Shader& shadowShader) const
     if (!doorModel || leaves.empty())
         return;
 
+    glDisable(GL_CULL_FACE);
     for (const auto& leaf : leaves)
     {
         glm::mat4 m(1.0f);
         m = glm::translate(m, leaf.hinge);
-        m = glm::rotate(m, leaf.currentAngle, glm::vec3(0.0f, 1.0f, 0.0f));
+        m = glm::rotate(m, leaf.initialYaw + leaf.currentAngle, glm::vec3(0.0f, 1.0f, 0.0f));
 
         if (leaf.sign < 0.0f)
         {
             m = glm::scale(m, glm::vec3(-1.0f, 1.0f, 1.0f));
         }
 
+        m = glm::scale(m, glm::vec3(leaf.width / 0.938f, leaf.height / 2.55f, 1.0f));
+
         shadowShader.setMat4("model", m);
         doorModel->draw(shadowShader);
     }
+    glEnable(GL_CULL_FACE);
 }
