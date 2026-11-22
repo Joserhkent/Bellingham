@@ -57,7 +57,7 @@ public:
     const std::string& getLastResponse() const { return m_lastResponse; }
 
 private:
-    void synthesizeSpeech(const std::string& text, const std::string& memberKey);
+    void synthesizeSpeech(const std::string& text, const std::string& memberKey, const std::string& intentName = "");
     std::vector<VisemeKeyframe> generateVisemeTimeline(const std::string& text);
 
     std::string m_lastTranscript;

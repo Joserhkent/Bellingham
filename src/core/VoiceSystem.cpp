@@ -113,14 +113,54 @@ std::vector<VisemeKeyframe> VoiceSystem::generateVisemeTimeline(const std::strin
     return timeline;
 }
 
-void VoiceSystem::synthesizeSpeech(const std::string& text, const std::string& memberKey)
+void VoiceSystem::synthesizeSpeech(const std::string& text, const std::string& memberKey, const std::string& intentName)
 {
     m_lastMemberKey = memberKey;
     m_currentTimeline = generateVisemeTimeline(text);
     m_playbackElapsedMs = 0.0f;
     m_isPlaying = true;
 
-    // Asignación de tonalidad vocal según el avatar activo
+    // 1. Verificar si existe audio original pregrabado por los integrantes del equipo
+    if (!intentName.empty())
+    {
+        std::vector<std::string> candidatePaths = {
+            "assets/audio/voices/" + memberKey + "/" + intentName + ".wav",
+            "../assets/audio/voices/" + memberKey + "/" + intentName + ".wav",
+            "assets/audio/voices/" + memberKey + "_" + intentName + ".wav",
+            "../assets/audio/voices/" + memberKey + "_" + intentName + ".wav"
+        };
+
+        for (const auto& path : candidatePaths)
+        {
+            FILE* fp = fopen(path.c_str(), "rb");
+            if (fp)
+            {
+                // Leer encabezado WAV para obtener duración exacta si es posible
+                fseek(fp, 28, SEEK_SET);
+                uint32_t byteRate = 0;
+                size_t readBr = fread(&byteRate, 4, 1, fp);
+                fseek(fp, 40, SEEK_SET);
+                uint32_t dataSize = 0;
+                size_t readDs = fread(&dataSize, 4, 1, fp);
+                fclose(fp);
+
+                if (readBr == 1 && readDs == 1 && byteRate > 0)
+                {
+                    m_totalAudioDurationMs = (static_cast<float>(dataSize) / static_cast<float>(byteRate)) * 1000.0f;
+                }
+
+                std::cout << "[VoiceSystem] Reproduciendo audio original de voz: " << path
+                          << " (Duracion: " << m_totalAudioDurationMs << " ms)" << std::endl;
+
+                std::ostringstream cmd;
+                cmd << "(paplay \"" << path << "\" >/dev/null 2>&1 || aplay -q \"" << path << "\" >/dev/null 2>&1) &";
+                std::system(cmd.str().c_str());
+                return;
+            }
+        }
+    }
+
+    // 2. Fallback a Síntesis TTS offline (espeak-ng con modulación formántica)
     std::string voiceTone = "es-la+m3"; // Kent (Líder)
     if (memberKey == "arnold") voiceTone = "es-la+m1"; // Arnold (Grave)
     else if (memberKey == "jean") voiceTone = "es-la+m2"; // Jean Pierre (Firme)
@@ -316,7 +356,7 @@ IntentResult VoiceSystem::processCommand(const std::string& transcript, Avatar* 
     m_lastIntent = result.intentName;
     m_lastResponse = result.speechResponse;
 
-    synthesizeSpeech(result.speechResponse, memberKey);
+    synthesizeSpeech(result.speechResponse, memberKey, result.intentName);
     return result;
 }
 
@@ -331,7 +371,7 @@ void VoiceSystem::repeatLastResponse(Avatar* speaker)
         else if (avName.find("alex") != std::string::npos) memberKey = "alex";
         else if (avName.find("joaquin") != std::string::npos) memberKey = "joaquin";
     }
-    synthesizeSpeech(m_lastResponse, memberKey);
+    synthesizeSpeech(m_lastResponse, memberKey, m_lastIntent);
 }
 
 void VoiceSystem::renderImGui(Avatar* speaker, CrowdSimulator* pCrowd, DoorSystem* pDoors,

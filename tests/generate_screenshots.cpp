@@ -22,6 +22,7 @@
 #include "../src/nav/NavGraph.h"
 #include "../src/nav/Avatar.h"
 #include "../src/ui/Gizmo.h"
+#include "../src/core/DoorSystem.h"
 
 static void savePNG(const std::string& path, int width, int height)
 {
@@ -215,6 +216,9 @@ int main()
             teamAvatars[i].transform.Position.z += (i % 2 == 0 ? 0.2f : -0.2f);
         }
 
+        DoorSystem doorSystem;
+        doorSystem.init("assets/data/doors.json", "");
+
         Camera cam(glm::vec3(43.0f, 28.0f, 35.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, -25.0f);
         float aspect = static_cast<float>(W) / static_cast<float>(H);
 
@@ -242,6 +246,7 @@ int main()
                 shadowDepthShader.use();
                 shadowDepthShader.setMat4("lightSpaceMatrix", lsm);
                 building.draw(shadowDepthShader);
+                doorSystem.drawShadow(shadowDepthShader);
                 obstacle.draw(shadowDepthShader);
                 cube.draw(shadowDepthShader);
                 for (const auto& av : teamAvatars) av.draw(shadowDepthShader);
@@ -307,6 +312,7 @@ int main()
             cube.isSelected = (selectedIndex == 2);
 
             building.draw(modelShader);
+            doorSystem.draw(modelShader);
             obstacle.draw(modelShader);
             cube.draw(modelShader);
             for (const auto& av : teamAvatars) av.draw(modelShader);
@@ -474,6 +480,46 @@ int main()
         navGraph.draw(cam.getViewMatrix(), cam.getProjectionMatrix(aspect), lineShader, activePath);
         glFlush();
         savePNG("screenshots/12_modo_blackout_corte_energia.png", W, H);
+
+        // =====================================================================
+        // CAPTURAS DE VERIFICACIÓN DE BUGS (ENTREGA FORMAL DE BUGS 1, 2, 3, 4)
+        // =====================================================================
+
+        // BUG 1 (DESPUÉS): Puertas de doble hoja CERRADAS sin ranuras ni paneles invertidos
+        // Ubicación idéntica a la captura del usuario: Terraza Piso 3 frente a DOOR_P3_INGRESO
+        for (auto& leaf : doorSystem.leaves) leaf.currentAngle = 0.0f;
+        teamAvatars[0].transform.Position = glm::vec3(9.8f, 8.0f, -11.0f);
+        teamAvatars[0].transform.Rotation.y = 90.0f;
+        cam.reset(glm::vec3(7.2f, 9.35f, -11.0f), 0.0f, -4.0f);
+        renderScene(LightingModel::BLINN_PHONG, false, -1);
+        savePNG("screenshots/bug1_after_puertas_cerradas.png", W, H);
+
+        // BUG 2 (DESPUÉS): Puertas de doble hoja al ABRIRSE (hojas sólidas girando sobre bisagras exteriores)
+        for (auto& leaf : doorSystem.leaves)
+        {
+            if (leaf.name.find("INGRESO") != std::string::npos || leaf.name.find("LAB_C") != std::string::npos)
+            {
+                leaf.currentAngle = leaf.targetOpenAngle;
+            }
+        }
+        cam.reset(glm::vec3(7.2f, 9.35f, -11.0f), 0.0f, -4.0f);
+        renderScene(LightingModel::BLINN_PHONG, false, -1);
+        savePNG("screenshots/bug2_after_puertas_abiertas.png", W, H);
+
+        // BUG 3 (DESPUÉS): Avatar sentado en carpeta/silla de aula (cadera en asiento, muslos horizontales, 90° de flexión)
+        for (auto& leaf : doorSystem.leaves) leaf.currentAngle = 0.0f;
+        teamAvatars[0].sitOnSeat(glm::vec3(20.58f, 8.0f, -16.475f), 90.0f);
+        teamAvatars[0].applyManualLocomotion(glm::vec3(0.0f), 0.5f, glm::vec3(0.0f));
+        cam.reset(glm::vec3(22.6f, 9.25f, -15.5f), -155.0f, -18.0f);
+        renderScene(LightingModel::BLINN_PHONG, false, -1);
+        savePNG("screenshots/bug3_after_avatar_sentado.png", W, H);
+
+        // BUG 4 (DESPUÉS): Tramo de pared completado en Piso 3 hacia la Escuela Profesional
+        teamAvatars[0].transform.Position = glm::vec3(10.5f, 8.0f, -10.5f);
+        teamAvatars[0].transform.Rotation.y = 0.0f;
+        cam.reset(glm::vec3(10.5f, 9.2f, -12.2f), 90.0f, -8.0f);
+        renderScene(LightingModel::BLINN_PHONG, false, -1);
+        savePNG("screenshots/bug4_after_pared_piso3.png", W, H);
 
         glDeleteTextures(1, &floorTex);
         glDeleteTextures(1, &hazardTex);
