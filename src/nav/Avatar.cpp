@@ -478,7 +478,7 @@ void Avatar::draw(const Shader& shader) const
     shader.setVec3("material.diffuse", glm::vec3(0.85f));
     shader.setVec3("material.specular", glm::vec3(0.40f));
     shader.setFloat("material.shininess", 32.0f);
-    shader.setBool("hasTexture", false);
+    // Nota: hasTexture se conmuta de manera adaptativa por cada sub-malla en Mesh::draw
     shader.setBool("hasSpecularMap", false);
     shader.setBool("hasNormalMap", false);
     shader.setBool("hasRoughnessMap", false);

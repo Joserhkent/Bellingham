@@ -276,6 +276,14 @@ Mesh Model::processMesh(aiMesh* mesh, const aiScene* scene)
         {
             defaultColor = glm::vec3(diffuseColor.r, diffuseColor.g, diffuseColor.b);
         }
+        else
+        {
+            aiColor4D baseColor(0.85f, 0.85f, 0.88f, 1.0f);
+            if (material->Get(AI_MATKEY_BASE_COLOR, baseColor) == AI_SUCCESS)
+            {
+                defaultColor = glm::vec3(baseColor.r, baseColor.g, baseColor.b);
+            }
+        }
     }
 
     // 1. Procesar vértices
@@ -325,7 +333,18 @@ Mesh Model::processMesh(aiMesh* mesh, const aiScene* scene)
         // Color de vértice
         if (mesh->HasVertexColors(0))
         {
-            vertex.Color = glm::vec3(mesh->mColors[0][i].r, mesh->mColors[0][i].g, mesh->mColors[0][i].b);
+            glm::vec3 vCol(mesh->mColors[0][i].r, mesh->mColors[0][i].g, mesh->mColors[0][i].b);
+            // Si el color de vértice es blanco puro o casi blanco (común en exportadores de Blender cuando no se pinta color),
+            // respetar el color del material (defaultColor).
+            // Si es un color intencional pintado (como barbas o detalles), modular con defaultColor.
+            if (vCol.r > 0.95f && vCol.g > 0.95f && vCol.b > 0.95f)
+            {
+                vertex.Color = defaultColor;
+            }
+            else
+            {
+                vertex.Color = defaultColor * vCol;
+            }
         }
         else
         {
@@ -371,12 +390,17 @@ Mesh Model::processMesh(aiMesh* mesh, const aiScene* scene)
     {
         aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
 
-        // Mapas difusos
-        std::vector<Texture> diffuseMaps = loadMaterialTextures(material, aiTextureType_DIFFUSE, "texture_diffuse");
+        // Mapas difusos / base color (glTF PBR)
+        std::vector<Texture> diffuseMaps = loadMaterialTextures(material, aiTextureType_DIFFUSE, "texture_diffuse", scene);
         textures.insert(textures.end(), diffuseMaps.begin(), diffuseMaps.end());
+        if (diffuseMaps.empty())
+        {
+            std::vector<Texture> baseColorMaps = loadMaterialTextures(material, aiTextureType_BASE_COLOR, "texture_diffuse", scene);
+            textures.insert(textures.end(), baseColorMaps.begin(), baseColorMaps.end());
+        }
 
         // Mapas especulares
-        std::vector<Texture> specularMaps = loadMaterialTextures(material, aiTextureType_SPECULAR, "texture_specular");
+        std::vector<Texture> specularMaps = loadMaterialTextures(material, aiTextureType_SPECULAR, "texture_specular", scene);
         textures.insert(textures.end(), specularMaps.begin(), specularMaps.end());
     }
 
@@ -516,7 +540,7 @@ void Model::resetVisemes()
     }
 }
 
-std::vector<Texture> Model::loadMaterialTextures(aiMaterial* mat, aiTextureType type, const std::string& typeName)
+std::vector<Texture> Model::loadMaterialTextures(aiMaterial* mat, aiTextureType type, const std::string& typeName, const aiScene* scene)
 {
     std::vector<Texture> textures;
     unsigned int count = mat->GetTextureCount(type);
@@ -540,15 +564,85 @@ std::vector<Texture> Model::loadMaterialTextures(aiMaterial* mat, aiTextureType 
         if (!skip)
         {
             Texture texture;
-            texture.id = TextureFromFile(str.C_Str(), directory);
-            texture.type = typeName;
-            texture.path = str.C_Str();
-            textures.push_back(texture);
-            textures_loaded.push_back(texture);
+            if (str.C_Str()[0] == '*' && scene)
+            {
+                const aiTexture* embedded = scene->GetEmbeddedTexture(str.C_Str());
+                texture.id = TextureFromAssimp(embedded);
+            }
+            else
+            {
+                texture.id = TextureFromFile(str.C_Str(), directory);
+            }
+
+            if (texture.id != 0)
+            {
+                texture.type = typeName;
+                texture.path = str.C_Str();
+                textures.push_back(texture);
+                textures_loaded.push_back(texture);
+            }
         }
     }
 
     return textures;
+}
+
+unsigned int Model::TextureFromAssimp(const aiTexture* embeddedTex)
+{
+    if (!embeddedTex) return 0;
+
+    unsigned int textureID = 0;
+    glGenTextures(1, &textureID);
+
+    int width = 0, height = 0, nrComponents = 0;
+    stbi_set_flip_vertically_on_load(false);
+
+    unsigned char* data = nullptr;
+    bool isCompressed = (embeddedTex->mHeight == 0);
+
+    if (isCompressed)
+    {
+        data = stbi_load_from_memory(reinterpret_cast<const unsigned char*>(embeddedTex->pcData),
+                                     embeddedTex->mWidth, &width, &height, &nrComponents, 0);
+    }
+    else
+    {
+        width = embeddedTex->mWidth;
+        height = embeddedTex->mHeight;
+        nrComponents = 4;
+        data = reinterpret_cast<unsigned char*>(embeddedTex->pcData);
+    }
+
+    if (data)
+    {
+        GLenum format = GL_RGBA;
+        if (nrComponents == 1)
+            format = GL_RED;
+        else if (nrComponents == 3)
+            format = GL_RGB;
+        else if (nrComponents == 4)
+            format = GL_RGBA;
+
+        glBindTexture(GL_TEXTURE_2D, textureID);
+        glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, data);
+        glGenerateMipmap(GL_TEXTURE_2D);
+
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+        if (isCompressed)
+        {
+            stbi_image_free(data);
+        }
+    }
+    else
+    {
+        std::cerr << "[Model Texture ERROR] No se pudo decodificar textura embebida glTF en memoria." << std::endl;
+    }
+
+    return textureID;
 }
 
 unsigned int Model::TextureFromFile(const char* path, const std::string& directory)
