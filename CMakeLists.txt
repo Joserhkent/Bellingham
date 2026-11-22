@@ -32,6 +32,7 @@ set(SOURCES
     src/core/stb_image.cpp
     src/core/DoorSystem.cpp
     src/core/ParticleSystem.cpp
+    src/core/VoiceSystem.cpp
     src/nav/NavGraph.cpp
     src/nav/Avatar.cpp
     src/anim/Bone.cpp

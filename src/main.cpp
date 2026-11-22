@@ -29,6 +29,7 @@
 #include "core/PlayerCollision.h"
 #include "core/DoorSystem.h"
 #include "core/ParticleSystem.h"
+#include "core/VoiceSystem.h"
 
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include <stb/stb_image_write.h>
@@ -52,6 +53,7 @@ static CrowdSimulator* g_pCrowdSim = nullptr;
 static NavGraph* g_pNavGraph = nullptr;
 static DoorSystem* g_pDoorSystem = nullptr;
 static ParticleSystem* g_pParticleSystem = nullptr;
+static VoiceSystem* g_pVoiceSystem = nullptr;
 static GLFWwindow* g_Window = nullptr;
 
 // Opciones de visualización y depuración de la Fase 2
@@ -1027,6 +1029,11 @@ int main()
         crowdSim.init(&navGraph, 35);
         g_pCrowdSim = &crowdSim;
 
+        // Inicializar Sistema Multimodal de Voz (Fase 6 - STT, NLU, TTS espeak-ng, 8 Visemas)
+        VoiceSystem voiceSystem;
+        voiceSystem.init();
+        g_pVoiceSystem = &voiceSystem;
+
         // Inicializar tiempo
         lastFrame = static_cast<float>(glfwGetTime());
 
@@ -1175,6 +1182,18 @@ int main()
 
             // Actualizar Sistema de Partículas Ambientales y de Emergencia (Polvo en suspensión, chispas y humo)
             particleSystem.update(deltaTime, emergency.active, glm::vec3(35.0f, 8.2f, -11.0f));
+
+            // Actualizar Sistema Multimodal de Voz y animación de visemas faciales
+            Avatar* pActiveSpeaker = nullptr;
+            if (camera.followAvatarIndex >= 0 && camera.followAvatarIndex < static_cast<int>(avatars.size()))
+            {
+                pActiveSpeaker = &avatars[camera.followAvatarIndex];
+            }
+            else if (!avatars.empty())
+            {
+                pActiveSpeaker = &avatars[0];
+            }
+            voiceSystem.update(deltaTime, pActiveSpeaker);
 
             // =====================================================================
             // PASE 1: RENDERIZADO DEL MAPA DE PROFUNDIDAD PARA SOMBRAS DINÁMICAS
@@ -1475,6 +1494,7 @@ int main()
                 renderGameHUD(window, win_w, win_h, fps, emergency,
                               hideRoof, showNavGraph, enableBlackout, showInspector,
                               activeFloorView, navMode, &avatars, &doorSystem);
+                voiceSystem.renderImGui(pActiveSpeaker, &crowdSim, &doorSystem, emergency.active, enableBlackout);
             }
 
             // El Inspector Gráfico Técnico solo se dibuja si el usuario o docente lo activa explícitamente con F1
@@ -1512,6 +1532,7 @@ int main()
         g_pNavGraph = nullptr;
         g_pDoorSystem = nullptr;
         g_pParticleSystem = nullptr;
+        g_pVoiceSystem = nullptr;
         Avatar::cleanupStaticBuffers();
         gizmo.cleanup();
         inspector.shutdown();
@@ -1891,6 +1912,16 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
                 std::cout << "[Avatar] Postura: " << ((*g_pAvatars)[fIdx].isSitting ? "SENTADO EN CARPETA" : "DE PIE") << std::endl;
             }
         }
+    }
+
+    // R: Repetir última respuesta vocal (exigido por Rúbrica 9.3)
+    if (key == GLFW_KEY_R && g_pVoiceSystem && g_pAvatars && !g_pAvatars->empty())
+    {
+        int fIdx = camera.followAvatarIndex;
+        if (fIdx < 0 || fIdx >= static_cast<int>(g_pAvatars->size())) fIdx = 0;
+        g_pVoiceSystem->repeatLastResponse(&(*g_pAvatars)[fIdx]);
+        std::cout << "[VoiceSystem] Repetición vocal solicitada con tecla [R]" << std::endl;
+        return;
     }
 
     // Teclas 1, 2, 3: Entrar inmediatamente a Piso 1, Piso 2 o Piso 3 (modo FPS interior en Facultad UNT)
