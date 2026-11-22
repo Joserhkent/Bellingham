@@ -18,7 +18,8 @@ enum class AvatarAnimState
     Idle,
     Walk,
     Turn,
-    Alert
+    Alert,
+    Sit
 };
 
 class Avatar
@@ -38,6 +39,7 @@ public:
     bool reachedDestination{false};
     bool isEvacuated{false};
     bool isManualControlled{false};
+    bool isSitting{false};
     bool isPlaceholder{true};
 
     Avatar();
@@ -63,6 +65,7 @@ public:
 
     // Control y estado de animación esquelética
     void setAnimationState(AvatarAnimState newState, float blendDuration = 0.20f);
+    void toggleSit();
     AvatarAnimState getAnimationState() const { return animState; }
     const Animator& getAnimator() const { return animator; }
     Animator& getAnimator() { return animator; }
@@ -94,5 +97,6 @@ private:
     static std::shared_ptr<Animation> s_walkAnim;
     static std::shared_ptr<Animation> s_turnAnim;
     static std::shared_ptr<Animation> s_alertAnim;
+    static std::shared_ptr<Animation> s_sitAnim;
     static bool s_animationsInitialized;
 };

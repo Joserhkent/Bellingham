@@ -149,14 +149,22 @@ def build_actions(arm_obj):
         return None
 
     pb_chest = get_pb("chest", "Chest", "spine")
+    pb_spine = get_pb("spine", "Spine")
+    pb_neck = get_pb("neck", "Neck")
     pb_head = get_pb("head", "Head")
     pb_uarm_l = get_pb("upper_arm.L", "UpperArm_L", "arm.L")
     pb_uarm_r = get_pb("upper_arm.R", "UpperArm_R", "arm.R")
+    pb_farm_l = get_pb("forearm.L", "Forearm_L")
+    pb_farm_r = get_pb("forearm.R", "Forearm_R")
     pb_pelvis = get_pb("pelvis", "Pelvis", "root")
     pb_thigh_l = get_pb("thigh.L", "Thigh_L")
     pb_thigh_r = get_pb("thigh.R", "Thigh_R")
     pb_shin_l = get_pb("shin.L", "Shin_L")
     pb_shin_r = get_pb("shin.R", "Shin_R")
+    pb_foot_l = get_pb("foot.L", "Foot_L")
+    pb_foot_r = get_pb("foot.R", "Foot_R")
+
+    q_identity = Quaternion((1.0, 0.0, 0.0, 0.0))
 
     # 1. IDLE
     act_idle = bpy.data.actions.new(name="idle")
@@ -169,16 +177,48 @@ def build_actions(arm_obj):
         if pb_chest:
             pb_chest.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), pitch)
             pb_chest.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_spine:
+            pb_spine.rotation_quaternion = q_identity
+            pb_spine.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_neck:
+            pb_neck.rotation_quaternion = q_identity
+            pb_neck.keyframe_insert(data_path="rotation_quaternion", frame=frame)
         if pb_head:
-            yaw = math.sin(t * 2.0 * math.pi) * math.radians(1.5)
-            pb_head.rotation_quaternion = Quaternion((0.0, 0.0, 1.0), yaw)
+            pb_head.rotation_quaternion = q_identity
             pb_head.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_pelvis:
+            pb_pelvis.rotation_quaternion = q_identity
+            pb_pelvis.keyframe_insert(data_path="rotation_quaternion", frame=frame)
         if pb_uarm_l:
             pb_uarm_l.rotation_quaternion = Quaternion((0.0, 1.0, 0.0), math.radians(2.0 * math.sin(t * math.pi)))
             pb_uarm_l.keyframe_insert(data_path="rotation_quaternion", frame=frame)
         if pb_uarm_r:
             pb_uarm_r.rotation_quaternion = Quaternion((0.0, 1.0, 0.0), math.radians(-2.0 * math.sin(t * math.pi)))
             pb_uarm_r.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_farm_l:
+            pb_farm_l.rotation_quaternion = q_identity
+            pb_farm_l.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_farm_r:
+            pb_farm_r.rotation_quaternion = q_identity
+            pb_farm_r.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_thigh_l:
+            pb_thigh_l.rotation_quaternion = q_identity
+            pb_thigh_l.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_thigh_r:
+            pb_thigh_r.rotation_quaternion = q_identity
+            pb_thigh_r.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_shin_l:
+            pb_shin_l.rotation_quaternion = q_identity
+            pb_shin_l.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_shin_r:
+            pb_shin_r.rotation_quaternion = q_identity
+            pb_shin_r.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_foot_l:
+            pb_foot_l.rotation_quaternion = q_identity
+            pb_foot_l.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_foot_r:
+            pb_foot_r.rotation_quaternion = q_identity
+            pb_foot_r.keyframe_insert(data_path="rotation_quaternion", frame=frame)
 
     # 2. WALK
     act_walk = bpy.data.actions.new(name="walk")
@@ -189,6 +229,24 @@ def build_actions(arm_obj):
         phase = (frame - 1) / 29.0 * 2.0 * math.pi
         thigh_l_pitch = math.sin(phase) * math.radians(25.0)
         thigh_r_pitch = -thigh_l_pitch
+
+        # Cabeza y cuello se mantienen mirando AL FRENTE con estabilidad biomecánica
+        if pb_head:
+            pb_head.rotation_quaternion = q_identity
+            pb_head.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_neck:
+            pb_neck.rotation_quaternion = q_identity
+            pb_neck.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_chest:
+            pb_chest.rotation_quaternion = Quaternion((0.0, 0.0, 1.0), math.radians(1.5) * math.sin(phase))
+            pb_chest.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_spine:
+            pb_spine.rotation_quaternion = q_identity
+            pb_spine.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_pelvis:
+            pb_pelvis.rotation_quaternion = q_identity
+            pb_pelvis.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+
         if pb_thigh_l:
             pb_thigh_l.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), thigh_l_pitch)
             pb_thigh_l.keyframe_insert(data_path="rotation_quaternion", frame=frame)
@@ -203,12 +261,24 @@ def build_actions(arm_obj):
             shin_r_pitch = max(0.0, -math.sin(phase - 0.5) * math.radians(45.0))
             pb_shin_r.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), shin_r_pitch)
             pb_shin_r.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_foot_l:
+            pb_foot_l.rotation_quaternion = q_identity
+            pb_foot_l.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_foot_r:
+            pb_foot_r.rotation_quaternion = q_identity
+            pb_foot_r.keyframe_insert(data_path="rotation_quaternion", frame=frame)
         if pb_uarm_l:
-            pb_uarm_l.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), -thigh_l_pitch * 0.8)
+            pb_uarm_l.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), -thigh_l_pitch * 0.75)
             pb_uarm_l.keyframe_insert(data_path="rotation_quaternion", frame=frame)
         if pb_uarm_r:
-            pb_uarm_r.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), -thigh_r_pitch * 0.8)
+            pb_uarm_r.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), -thigh_r_pitch * 0.75)
             pb_uarm_r.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_farm_l:
+            pb_farm_l.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), math.radians(12.0))
+            pb_farm_l.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_farm_r:
+            pb_farm_r.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), math.radians(12.0))
+            pb_farm_r.keyframe_insert(data_path="rotation_quaternion", frame=frame)
 
     # 3. TURN
     act_turn = bpy.data.actions.new(name="turn")
@@ -224,9 +294,42 @@ def build_actions(arm_obj):
         if pb_chest:
             pb_chest.rotation_quaternion = Quaternion((0.0, 0.0, 1.0), yaw_body * 0.5)
             pb_chest.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_neck:
+            pb_neck.rotation_quaternion = q_identity
+            pb_neck.keyframe_insert(data_path="rotation_quaternion", frame=frame)
         if pb_head:
-            pb_head.rotation_quaternion = Quaternion((0.0, 0.0, 1.0), yaw_body)
+            pb_head.rotation_quaternion = Quaternion((0.0, 0.0, 1.0), yaw_body * 0.7)
             pb_head.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_thigh_l:
+            pb_thigh_l.rotation_quaternion = q_identity
+            pb_thigh_l.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_thigh_r:
+            pb_thigh_r.rotation_quaternion = q_identity
+            pb_thigh_r.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_shin_l:
+            pb_shin_l.rotation_quaternion = q_identity
+            pb_shin_l.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_shin_r:
+            pb_shin_r.rotation_quaternion = q_identity
+            pb_shin_r.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_foot_l:
+            pb_foot_l.rotation_quaternion = q_identity
+            pb_foot_l.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_foot_r:
+            pb_foot_r.rotation_quaternion = q_identity
+            pb_foot_r.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_uarm_l:
+            pb_uarm_l.rotation_quaternion = q_identity
+            pb_uarm_l.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_uarm_r:
+            pb_uarm_r.rotation_quaternion = q_identity
+            pb_uarm_r.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_farm_l:
+            pb_farm_l.rotation_quaternion = q_identity
+            pb_farm_l.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_farm_r:
+            pb_farm_r.rotation_quaternion = q_identity
+            pb_farm_r.keyframe_insert(data_path="rotation_quaternion", frame=frame)
 
     # 4. REACT
     act_react = bpy.data.actions.new(name="react")
@@ -236,9 +339,15 @@ def build_actions(arm_obj):
     for frame in [1, 8, 15, 30]:
         t = min(1.0, (frame - 1) / 14.0)
         pitch_back = -t * math.radians(12.0)
+        if pb_pelvis:
+            pb_pelvis.rotation_quaternion = q_identity
+            pb_pelvis.keyframe_insert(data_path="rotation_quaternion", frame=frame)
         if pb_chest:
             pb_chest.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), pitch_back)
             pb_chest.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_neck:
+            pb_neck.rotation_quaternion = q_identity
+            pb_neck.keyframe_insert(data_path="rotation_quaternion", frame=frame)
         if pb_head:
             pb_head.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), pitch_back * 0.5)
             pb_head.keyframe_insert(data_path="rotation_quaternion", frame=frame)
@@ -248,9 +357,84 @@ def build_actions(arm_obj):
         if pb_uarm_r:
             pb_uarm_r.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), -t * math.radians(55.0))
             pb_uarm_r.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_farm_l:
+            pb_farm_l.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), t * math.radians(45.0))
+            pb_farm_l.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_farm_r:
+            pb_farm_r.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), t * math.radians(45.0))
+            pb_farm_r.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_thigh_l:
+            pb_thigh_l.rotation_quaternion = q_identity
+            pb_thigh_l.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_thigh_r:
+            pb_thigh_r.rotation_quaternion = q_identity
+            pb_thigh_r.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_shin_l:
+            pb_shin_l.rotation_quaternion = q_identity
+            pb_shin_l.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_shin_r:
+            pb_shin_r.rotation_quaternion = q_identity
+            pb_shin_r.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_foot_l:
+            pb_foot_l.rotation_quaternion = q_identity
+            pb_foot_l.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_foot_r:
+            pb_foot_r.rotation_quaternion = q_identity
+            pb_foot_r.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+
+    # 5. SIT (Postura de sentado en silla/carpeta de aula)
+    act_sit = bpy.data.actions.new(name="sit")
+    act_sit.use_fake_user = True
+    arm_obj.animation_data.action = act_sit
+
+    for frame in [1, 10, 20]:
+        t = (frame - 1) / 19.0
+        blend = 1.0 if frame > 1 else 0.8
+        if pb_pelvis:
+            pb_pelvis.rotation_quaternion = q_identity
+            pb_pelvis.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_chest:
+            pb_chest.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), math.radians(6.0))
+            pb_chest.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_neck:
+            pb_neck.rotation_quaternion = q_identity
+            pb_neck.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_head:
+            pb_head.rotation_quaternion = q_identity
+            pb_head.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_thigh_l:
+            pb_thigh_l.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), math.radians(82.0))
+            pb_thigh_l.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_thigh_r:
+            pb_thigh_r.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), math.radians(82.0))
+            pb_thigh_r.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_shin_l:
+            pb_shin_l.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), math.radians(-85.0))
+            pb_shin_l.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_shin_r:
+            pb_shin_r.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), math.radians(-85.0))
+            pb_shin_r.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_foot_l:
+            pb_foot_l.rotation_quaternion = q_identity
+            pb_foot_l.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_foot_r:
+            pb_foot_r.rotation_quaternion = q_identity
+            pb_foot_r.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_uarm_l:
+            pb_uarm_l.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), math.radians(-25.0))
+            pb_uarm_l.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_uarm_r:
+            pb_uarm_r.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), math.radians(-25.0))
+            pb_uarm_r.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_farm_l:
+            pb_farm_l.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), math.radians(35.0))
+            pb_farm_l.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+        if pb_farm_r:
+            pb_farm_r.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), math.radians(35.0))
+            pb_farm_r.keyframe_insert(data_path="rotation_quaternion", frame=frame)
 
     arm_obj.animation_data.action = act_idle
-    return [act_idle, act_walk, act_turn, act_react]
+    return [act_idle, act_walk, act_turn, act_react, act_sit]
 
 
 def export_member(spec):
@@ -271,10 +455,10 @@ def export_member(spec):
         print(f"ERROR: Armadura {spec['armature']} no encontrada!")
         return False
 
-    # 1. Centrar armadura y mallas en el origen (0, 0, 0)
-    print(f"Centrando armadura {spec['armature']} a (0, 0, 0)")
+    # 1. Centrar armadura y mallas en el origen (0, 0, 0) y orientar al frente canónico (+Y en Blender -> -Z en glTF)
+    print(f"Centrando armadura {spec['armature']} a (0, 0, 0) y orientando al frente canónico (-Z)")
     arm_obj.location = Vector((0.0, 0.0, 0.0))
-    arm_obj.rotation_euler = Vector((0.0, 0.0, 0.0))
+    arm_obj.rotation_euler = Vector((0.0, 0.0, math.pi))
     for o in col.objects:
         if o != arm_obj and o.parent == arm_obj:
             o.location = Vector((0.0, 0.0, 0.0))
@@ -361,7 +545,7 @@ def export_member(spec):
         "bones_count": bone_count,
         "has_jaw_bone": True,
         "clips_count": len(actions),
-        "clips": ["idle", "walk", "turn", "react"],
+        "clips": [a.name for a in actions],
         "shape_keys_count": 8,
         "geometry": {
             "has_uvs": True,

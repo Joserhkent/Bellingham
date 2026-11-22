@@ -52,6 +52,7 @@ static CrowdSimulator* g_pCrowdSim = nullptr;
 static NavGraph* g_pNavGraph = nullptr;
 static DoorSystem* g_pDoorSystem = nullptr;
 static ParticleSystem* g_pParticleSystem = nullptr;
+static GLFWwindow* g_Window = nullptr;
 
 // Opciones de visualización y depuración de la Fase 2
 bool showSecondaryViewport = true;
@@ -398,6 +399,10 @@ static void switchActiveAvatar(int newIdx, std::vector<Avatar>& avatars, Camera&
     };
     cam.updateFollow(avatars[newIdx].transform.Position, 3.5f, 2.0f, obsQuery, 0.016f);
 
+    cursorCaptured = true;
+    if (g_Window) setCursorMode(g_Window, true);
+    firstMouse = true;
+
     std::cout << "[Avatar] Control transferido a integrante: " << avatars[newIdx].name
               << " (" << (newIdx + 1) << "/5) - Meta de evacuacion: " << avatars[newIdx].exitName << std::endl;
 }
@@ -570,7 +575,7 @@ static void renderGameHUD(GLFWwindow* window, int winW, int winH, float fps, Eme
     if (ImGui::Begin("GameHUD_BottomBar", nullptr, btmFlags))
     {
         ImGui::TextColored(ImVec4(0.92f, 0.92f, 0.95f, 1.0f),
-            "[WASD] Caminar  |  [ESPACIO] Saltar  |  [CTRL] Agacharse  |  [SHIFT] Correr  |  [E] Abrir/Cerrar Puertas  |  [L] Linterna  |  [RMB] Zoom  |  [C] Manual/Auto  |  [5-9]/[X] Integrantes  |  [1-3] Pisos  |  [4] Exterior  |  [T] Techo  |  [F] Alarma  |  [F1] Inspector");
+            "[WASD] Caminar  |  [ESPACIO] Saltar  |  [Q] Sentarse/Levantarse  |  [CTRL] Agacharse  |  [SHIFT] Correr  |  [E] Puertas  |  [TAB] Liberar Raton  |  [C] Manual/Auto  |  [5-9]/[X] Integrantes  |  [1-3] Pisos  |  [4] Exterior  |  [T] Techo  |  [F] Alarma  |  [F1] Inspector");
     }
     ImGui::End();
     ImGui::PopStyleColor(2);
@@ -606,7 +611,8 @@ static void renderGameHUD(GLFWwindow* window, int winW, int winH, float fps, Eme
             ImGui::SameLine();
             const char* clipName = (av.getAnimationState() == AvatarAnimState::Idle) ? "Idle (Reposo)" :
                                    (av.getAnimationState() == AvatarAnimState::Walk) ? "Walk (Marcha)" :
-                                   (av.getAnimationState() == AvatarAnimState::Turn) ? "Turn (Giro)" : "Alert (Reaccion)";
+                                   (av.getAnimationState() == AvatarAnimState::Turn) ? "Turn (Giro)" :
+                                   (av.getAnimationState() == AvatarAnimState::Alert) ? "Alert (Reaccion)" : "Sit (Sentado)";
             ImGui::TextColored(ImVec4(0.95f, 0.85f, 0.20f, 1.0f), "%s", clipName);
 
             ImGui::Text("Modo: ");
@@ -645,6 +651,9 @@ static void renderGameHUD(GLFWwindow* window, int winW, int winH, float fps, Eme
                     av.pauseNavigation();
                     camera.mode = CameraMode::SEGUIMIENTO;
                     camera.followAvatarIndex = pIdx;
+                    cursorCaptured = true;
+                    if (g_Window) setCursorMode(g_Window, true);
+                    firstMouse = true;
                 }
             }
 
@@ -659,6 +668,9 @@ static void renderGameHUD(GLFWwindow* window, int winW, int winH, float fps, Eme
                 {
                     camera.mode = CameraMode::SEGUIMIENTO;
                     camera.followAvatarIndex = pIdx;
+                    cursorCaptured = true;
+                    if (g_Window) setCursorMode(g_Window, true);
+                    firstMouse = true;
                 }
             }
 
@@ -670,6 +682,8 @@ static void renderGameHUD(GLFWwindow* window, int winW, int winH, float fps, Eme
             if (ImGui::Button("Giro")) av.setAnimationState(AvatarAnimState::Turn);
             ImGui::SameLine();
             if (ImGui::Button("Alerta")) av.setAnimationState(AvatarAnimState::Alert);
+            ImGui::SameLine();
+            if (ImGui::Button(av.isSitting ? "Levantarse [Q]" : "Sentarse [Q]")) av.toggleSit();
 
             ImGui::Separator();
             ImGui::TextColored(ImVec4(0.85f, 0.90f, 0.95f, 1.0f), "Seleccionar Integrante ([5]-[9] o [X]):");
@@ -790,6 +804,7 @@ int main()
         glfwTerminate();
         return -1;
     }
+    g_Window = window;
 
     // 3. Activar contexto OpenGL y sincronización vertical (vsync)
     glfwMakeContextCurrent(window);
@@ -996,6 +1011,9 @@ int main()
         camera.mode = CameraMode::SEGUIMIENTO;
         camera.followAvatarIndex = 0;
         avatars[0].isManualControlled = true;
+        cursorCaptured = true;
+        setCursorMode(window, true);
+        firstMouse = true;
         camera.Yaw = -90.0f;
         camera.Pitch = -15.0f;
         auto initialObsQuery = [&buildingEntity](const Ray& ray, float& tHit, glm::vec3& hitPt) -> bool {
@@ -1631,13 +1649,6 @@ void mouse_button_callback(GLFWwindow* w, int button, int action, int mods)
 
     if (action == GLFW_PRESS)
     {
-        // Interacción directa con puerta al hacer clic izquierdo frente a ella
-        if (button == GLFW_MOUSE_BUTTON_LEFT && g_pDoorSystem && g_pDoorSystem->hasHoveredPortal())
-        {
-            g_pDoorSystem->toggleNearestPortal();
-            return;
-        }
-
         if (navMode == NavMode::FPS)
         {
             // En modo FPS, no seleccionar entidades al hacer clic para no tapar la vista con cuadros amarillos
@@ -1646,6 +1657,18 @@ void mouse_button_callback(GLFWwindow* w, int button, int action, int mods)
 
         if (io.WantCaptureMouse)
             return;
+
+        // Si hacemos clic en la pantalla de juego y el cursor estaba liberado, recapturar el cursor para control de cámara estilo juego
+        if (button == GLFW_MOUSE_BUTTON_LEFT && (camera.mode == CameraMode::SEGUIMIENTO || navMode == NavMode::FPS))
+        {
+            if (!cursorCaptured)
+            {
+                cursorCaptured = true;
+                setCursorMode(w, true);
+                firstMouse = true;
+                return;
+            }
+        }
 
         if (button == GLFW_MOUSE_BUTTON_LEFT)
         {
@@ -1738,6 +1761,28 @@ void mouse_callback(GLFWwindow* w, double x, double y)
         return;
     }
 
+    if (firstMouse)
+    {
+        lastX = static_cast<float>(x);
+        lastY = static_cast<float>(y);
+        firstMouse = false;
+        return;
+    }
+
+    float dx = static_cast<float>(x) - lastX;
+    float dy = lastY - static_cast<float>(y);
+    lastX = static_cast<float>(x);
+    lastY = static_cast<float>(y);
+
+    // MODO VIDEOJUEGO / 3RA PERSONA AUTOMÁTICA (Estilo GTA / Vice City):
+    // Cuando el cursor está capturado o se controla al avatar en 3ra persona (sin menús ImGui),
+    // el ratón orienta directamente la cámara en tiempo real sin requerir clics sostenidos.
+    if (cursorCaptured || (camera.mode == CameraMode::SEGUIMIENTO && !ImGui::GetIO().WantCaptureMouse))
+    {
+        camera.processMouseMovement(dx, dy);
+        return;
+    }
+
     if (navMode == NavMode::Idle)
     {
         // Actualizar eje hovered en el gizmo si el ratón pasa por encima
@@ -1760,19 +1805,6 @@ void mouse_callback(GLFWwindow* w, double x, double y)
         }
         return;
     }
-
-    if (firstMouse)
-    {
-        lastX = static_cast<float>(x);
-        lastY = static_cast<float>(y);
-        firstMouse = false;
-        return;
-    }
-
-    float dx = static_cast<float>(x) - lastX;
-    float dy = lastY - static_cast<float>(y);
-    lastX = static_cast<float>(x);
-    lastY = static_cast<float>(y);
 
     switch (navMode)
     {
@@ -1825,20 +1857,40 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
     if (io.WantTextInput)
         return;
 
-    // Esc: si navMode != Idle, vuelve a Idle y libera el cursor. Ya NO cierra la aplicación.
+    // Esc: si navMode != Idle o el cursor está capturado, libera el cursor y vuelve a Idle.
     if (key == GLFW_KEY_ESCAPE)
     {
         selectedEntityIndex = -1;
         for (auto* e : g_Entities) if (e) e->isSelected = false;
         if (gizmo.isDragging) gizmo.resetInteraction();
+        cursorCaptured = false;
+        setCursorMode(window, false);
         setNavMode(window, NavMode::Idle);
         return;
     }
 
-    // TAB: alterna modo FPS (cursor capturado, mira al centro)
+    // TAB: alterna captura de cursor (Modo Juego estilo GTA con mouse orientado vs Cursor Libre para interfaz)
     if (key == GLFW_KEY_TAB)
     {
-        setNavMode(window, (navMode == NavMode::FPS) ? NavMode::Idle : NavMode::FPS);
+        cursorCaptured = !cursorCaptured;
+        setCursorMode(window, cursorCaptured);
+        firstMouse = true;
+        std::cout << "[Controles] Modo Cursor: " << (cursorCaptured ? "CAPTURADO (Orientacion automatica de camara)" : "LIBERADO (Puntero libre para interfaz)") << std::endl;
+        return;
+    }
+
+    // Q: Sentarse / Levantarse en carpetas y sillas de aulas y laboratorios
+    if (key == GLFW_KEY_Q)
+    {
+        if (camera.mode == CameraMode::SEGUIMIENTO && g_pAvatars && !g_pAvatars->empty())
+        {
+            int fIdx = camera.followAvatarIndex;
+            if (fIdx >= 0 && fIdx < static_cast<int>(g_pAvatars->size()))
+            {
+                (*g_pAvatars)[fIdx].toggleSit();
+                std::cout << "[Avatar] Postura: " << ((*g_pAvatars)[fIdx].isSitting ? "SENTADO EN CARPETA" : "DE PIE") << std::endl;
+            }
+        }
     }
 
     // Teclas 1, 2, 3: Entrar inmediatamente a Piso 1, Piso 2 o Piso 3 (modo FPS interior en Facultad UNT)
@@ -1969,6 +2021,9 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
                 camera.followAvatarIndex = fIdx;
                 av.isManualControlled = true;
                 av.pauseNavigation();
+                cursorCaptured = true;
+                setCursorMode(window, true);
+                firstMouse = true;
                 std::cout << "[Avatar] Control manual en 3ra Persona activado (" << av.name << ")\n";
             }
             else

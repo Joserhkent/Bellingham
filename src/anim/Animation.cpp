@@ -481,3 +481,73 @@ std::shared_ptr<Animation> Animation::createAlertAnimation()
                                        HumanoidRig::createHumanoidHierarchy(),
                                        HumanoidRig::createBoneInfoMap());
 }
+
+std::shared_ptr<Animation> Animation::createSitAnimation()
+{
+    using namespace HumanoidJoints;
+
+    float duration = 1.0f;
+    float tps = 30.0f;
+    float maxTicks = duration * tps; // 30 ticks
+
+    std::vector<Bone> bones;
+    bones.reserve(TOTAL_JOINTS);
+
+    for (int i = 0; i < TOTAL_JOINTS; ++i)
+    {
+        std::string name = HumanoidJoints::getName(i);
+        glm::vec3 restPos = HumanoidRig::getRestLocalPosition(i);
+
+        std::vector<KeyPosition> posKeys;
+        std::vector<KeyRotation> rotKeys;
+        std::vector<KeyScale> scaleKeys = { { glm::vec3(1.0f), 0.0f } };
+
+        if (i == PELVIS)
+        {
+            // Descenso y postura de asiento en carpeta o silla
+            posKeys = { { restPos - glm::vec3(0.0f, 0.40f, 0.0f), 0.0f } };
+            rotKeys = { { quatEuler(0.0f, 0.0f, 0.0f), 0.0f } };
+        }
+        else if (i == THIGH_L || i == THIGH_R)
+        {
+            // Muslos horizontales sobre el asiento de la carpeta
+            rotKeys = { { quatEuler(82.0f, 0.0f, 0.0f), 0.0f } };
+            posKeys = { { restPos, 0.0f } };
+        }
+        else if (i == SHIN_L || i == SHIN_R)
+        {
+            // Pantorrillas verticales descendentes hacia el piso
+            rotKeys = { { quatEuler(-85.0f, 0.0f, 0.0f), 0.0f } };
+            posKeys = { { restPos, 0.0f } };
+        }
+        else if (i == UPPERARM_L || i == UPPERARM_R)
+        {
+            // Brazos descansando sobre el pupitre/carpeta
+            rotKeys = { { quatEuler(-25.0f, 0.0f, 0.0f), 0.0f } };
+            posKeys = { { restPos, 0.0f } };
+        }
+        else if (i == FOREARM_L || i == FOREARM_R)
+        {
+            // Antebrazos flexionados sobre la mesa
+            rotKeys = { { quatEuler(35.0f, 0.0f, 0.0f), 0.0f } };
+            posKeys = { { restPos, 0.0f } };
+        }
+        else if (i == CHEST)
+        {
+            // Torso erguido atento a clase
+            rotKeys = { { quatEuler(6.0f, 0.0f, 0.0f), 0.0f } };
+            posKeys = { { restPos, 0.0f } };
+        }
+        else
+        {
+            posKeys = { { restPos, 0.0f } };
+            rotKeys = { { quatEuler(0.0f, 0.0f, 0.0f), 0.0f } };
+        }
+
+        bones.emplace_back(name, i, posKeys, rotKeys, scaleKeys);
+    }
+
+    return std::make_shared<Animation>("Sit", maxTicks, tps, bones,
+                                       HumanoidRig::createHumanoidHierarchy(),
+                                       HumanoidRig::createBoneInfoMap());
+}

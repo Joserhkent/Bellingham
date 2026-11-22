@@ -44,6 +44,7 @@ public:
     static std::shared_ptr<Animation> createWalkAnimation();
     static std::shared_ptr<Animation> createTurnAnimation();
     static std::shared_ptr<Animation> createAlertAnimation();
+    static std::shared_ptr<Animation> createSitAnimation();
 
 private:
     std::string m_Name{ "Default" };

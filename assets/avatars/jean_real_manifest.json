@@ -3,12 +3,13 @@
   "key": "jean",
   "bones_count": 23,
   "has_jaw_bone": true,
-  "clips_count": 4,
+  "clips_count": 5,
   "clips": [
     "idle",
     "walk",
     "turn",
-    "react"
+    "react",
+    "sit"
   ],
   "shape_keys_count": 8,
   "geometry": {

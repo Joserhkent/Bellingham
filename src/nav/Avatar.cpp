@@ -12,6 +12,7 @@ std::shared_ptr<Animation> Avatar::s_idleAnim = nullptr;
 std::shared_ptr<Animation> Avatar::s_walkAnim = nullptr;
 std::shared_ptr<Animation> Avatar::s_turnAnim = nullptr;
 std::shared_ptr<Animation> Avatar::s_alertAnim = nullptr;
+std::shared_ptr<Animation> Avatar::s_sitAnim = nullptr;
 bool Avatar::s_animationsInitialized = false;
 
 void Avatar::initAnimations()
@@ -22,6 +23,7 @@ void Avatar::initAnimations()
         s_walkAnim = Animation::createWalkAnimation();
         s_turnAnim = Animation::createTurnAnimation();
         s_alertAnim = Animation::createAlertAnimation();
+        s_sitAnim = Animation::createSitAnimation();
         s_animationsInitialized = true;
     }
 }
@@ -126,6 +128,27 @@ void Avatar::setAnimationState(AvatarAnimState newState, float blendDuration)
                 animator.playAnimation(s_alertAnim, blendDuration);
             }
             break;
+        case AvatarAnimState::Sit:
+            if (model && model->hasAnimation("sit"))
+                animator.playAnimation(model->getAnimation("sit"), blendDuration);
+            else
+                animator.playAnimation(s_sitAnim, blendDuration);
+            break;
+    }
+}
+
+void Avatar::toggleSit()
+{
+    isSitting = !isSitting;
+    if (isSitting)
+    {
+        setAnimationState(AvatarAnimState::Sit, 0.25f);
+        transform.Position.y -= 0.40f;
+    }
+    else
+    {
+        transform.Position.y += 0.40f;
+        setAnimationState(AvatarAnimState::Idle, 0.25f);
     }
 }
 
@@ -200,6 +223,18 @@ void Avatar::resetToStart()
 void Avatar::applyManualLocomotion(const glm::vec3& resolvedDisplacement, float dt, const glm::vec3& intendedDir)
 {
     isManualControlled = true;
+
+    if (isSitting)
+    {
+        if (glm::length(glm::vec2(intendedDir.x, intendedDir.z)) > 0.001f)
+        {
+            toggleSit();
+        }
+        else
+        {
+            return;
+        }
+    }
 
     // 1. Aplicar desplazamiento resuelto físicamente por PlayerCollision
     transform.Position += resolvedDisplacement;
@@ -488,6 +523,7 @@ void Avatar::cleanupStaticBuffers()
     s_walkAnim = nullptr;
     s_turnAnim = nullptr;
     s_alertAnim = nullptr;
+    s_sitAnim = nullptr;
     s_animationsInitialized = false;
 }
 
