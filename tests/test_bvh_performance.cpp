@@ -5,6 +5,7 @@
 #include <cmath>
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
+#include "core/Platform.h"
 #include <glm/glm.hpp>
 #include "../src/core/Ray.h"
 #include "../src/core/Model.h"
@@ -16,7 +17,8 @@ int main()
     std::cout << "========================================================\n";
 
     // 1. Inicializar contexto OpenGL headless para creación de buffers VAO/VBO
-    if (!glfwInit())
+    grafik::enterProjectRoot();
+    if (!grafik::initGlfw())
     {
         std::cerr << "Error crítico: no se pudo inicializar GLFW.\n";
         return -1;

@@ -1,4 +1,5 @@
 #pragma once
+#include "../core/Vertex.h"
 
 #include <vector>
 #include <string>
@@ -56,6 +57,8 @@ public:
     void resetToStart();
 
     void update(float deltaTime, bool emergencyActive = true, const Entity* buildingEntity = nullptr);
+    // Modo títere: la posición y el estado vienen del simulador (CrowdAgent); aquí solo se orienta y anima
+    void driveFromAgent(const glm::vec3& position, const glm::vec3& velocity, bool alert, float dt);
     void draw(const Shader& shader) const;
     void drawShadow(const Shader& shadowShader) const;
 
@@ -67,6 +70,8 @@ public:
     void setAnimationState(AvatarAnimState newState, float blendDuration = 0.20f);
     void toggleSit();
     void sitOnSeat(const glm::vec3& seatPos, float seatYaw);
+    // seatSurface: centro de la superficie del asiento (mundo); facingYaw: grados (convención yawForDirection)
+    void sitOnSeatSurface(const glm::vec3& seatSurface, float facingYawDeg, float seatHeight);
     void standUp();
     glm::vec3 preSitPosition{0.0f};
     float preSitYaw{0.0f};
@@ -79,6 +84,18 @@ public:
     void setViseme(const std::string& name, float weight);
     void resetVisemes();
     std::shared_ptr<Model> getModel() const { return getModelForAvatar(name); }
+
+    // Consultas de pose (CPU) con la misma matemática que el skinning del vertex shader
+    bool boneWorldPosition(const std::string& bone, glm::vec3& out) const;      // origen del hueso en mundo
+    glm::vec3 skinnedWorldPosition(const Vertex& v) const;                       // vértice deformado en mundo
+    // Convención de frente de los GLB del equipo (-Z, medida en tests/test_avatar_pose): yaw para mirar hacia 'dir'
+    static float yawForDirection(const glm::vec3& dir);
+    // Altura de la articulación de la cadera en la pose de enlace (del propio GLB)
+    float pelvisRestHeight() const;
+    struct SitMetrics { float pelvisY{0.92f}; float soleY{0.42f}; };   // pose 'sit' en espacio de modelo
+    SitMetrics sitMetrics() const;
+    static void fixSitClip(Model& model);
+    static void relaxArms(Model& model);
 
     static void initAnimations();
     static void cleanupStaticBuffers();

@@ -109,9 +109,9 @@ void Inspector::render(std::vector<Entity*>& entities,
                        SpotLight& spotLight,
                        ShadowMap& shadowMap,
                        EmergencyLighting& emergency,
-                       NavGraph* navGraph,
+                       NavMesh* nav,
                        std::vector<Avatar>* avatars,
-                       const std::vector<int>* activePath,
+                       InspectorSim* simCtx,
                        float* flySpeedScale,
                        const char* navModeStr,
                        bool* showNavGraph,
@@ -132,16 +132,12 @@ void Inspector::render(std::vector<Entity*>& entities,
     ImGui::SetNextWindowPos(ImVec2(10, 10), ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowSize(ImVec2(540, 780), ImGuiCond_FirstUseEver);
 
-    if (ImGui::Begin("Inspector Gráfico - Gemelo Digital (Fase 3b)", nullptr, ImGuiWindowFlags_None))
+    if (ImGui::Begin("Inspector grafico - Gemelo digital", nullptr, ImGuiWindowFlags_None))
     {
-        // Banner de estado provisional obligatorio
-        ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.20f, 1.0f), "[ESTADO DEL MODELO: PROVISIONAL, no entregable]");
-        ImGui::TextDisabled("Construido con cotas estimadas (memoria/mapa). Pendiente de kit de campo.");
-        ImGui::Separator();
         // =========================================================================
         // 1. SISTEMA DE CÁMARAS Y NAVEGACIÓN (FASE 2.b)
         // =========================================================================
-        ImGui::SeparatorText("1. Sistema de Cámaras y Navegación (Fase 2.b)");
+        ImGui::SeparatorText("1. Sistema de Cámaras y Navegación");
         ImGui::TextColored(ImVec4(0.2f, 0.9f, 1.0f, 1.0f), "Modo Interacción: [%s]", navModeStr ? navModeStr : "Libre");
 
         // Selector de Modo de Cámara
@@ -166,35 +162,19 @@ void Inspector::render(std::vector<Entity*>& entities,
             }
         }
 
-        // Si la cámara está en modo seguimiento, selector de avatar a seguir
+        // Si la cámara está en modo seguimiento, selector del integrante a seguir
         if (camera.mode == CameraMode::SEGUIMIENTO && avatars && !avatars->empty())
         {
-            std::vector<std::string> avatarLabels;
-            for (size_t i = 0; i < avatars->size(); ++i)
-            {
-                avatarLabels.push_back(std::to_string(i) + ": " + (*avatars)[i].name);
-            }
-            int followIdx = camera.followAvatarIndex;
-            if (followIdx >= static_cast<int>(avatars->size())) followIdx = 0;
-
-            if (ImGui::BeginCombo("Avatar Objetivo", avatarLabels[followIdx].c_str()))
+            int followIdx = std::clamp(camera.followAvatarIndex, 0, static_cast<int>(avatars->size()) - 1);
+            if (ImGui::BeginCombo("Integrante seguido", (*avatars)[followIdx].name.c_str()))
             {
                 for (int i = 0; i < static_cast<int>(avatars->size()); ++i)
                 {
-                    bool isSelected = (followIdx == i);
-                    if (ImGui::Selectable(avatarLabels[i].c_str(), isSelected))
+                    if (ImGui::Selectable((*avatars)[i].name.c_str(), followIdx == i))
                     {
-                        if (followIdx >= 0 && followIdx < static_cast<int>(avatars->size()))
-                        {
-                            (*avatars)[followIdx].isManualControlled = false;
-                            (*avatars)[followIdx].setAnimationState(AvatarAnimState::Idle);
-                        }
                         camera.followAvatarIndex = i;
-                        (*avatars)[i].isManualControlled = true;
-                        (*avatars)[i].pauseNavigation();
                         camera.currentFollowDistance = 3.5f;
                     }
-                    if (isSelected) ImGui::SetItemDefaultFocus();
                 }
                 ImGui::EndCombo();
             }
@@ -242,7 +222,7 @@ void Inspector::render(std::vector<Entity*>& entities,
         // 2. VISUALIZACIONES DE DEPURACIÓN Y VIEWPORTS (FASE 2.c)
         // =========================================================================
         ImGui::Spacing();
-        ImGui::SeparatorText("2. Visualizaciones y Viewports (Fase 2.c)");
+        ImGui::SeparatorText("2. Visualizaciones y Viewports");
 
         if (showSecondaryViewport)
         {
@@ -288,7 +268,7 @@ void Inspector::render(std::vector<Entity*>& entities,
         if (gizmo)
         {
             ImGui::Spacing();
-            ImGui::SeparatorText("3. Gizmos Propios 3D de Transformación (Fase 2.d)");
+            ImGui::SeparatorText("3. Gizmos Propios 3D de Transformación");
 
             int currentGizmoMode = static_cast<int>(gizmo->type);
             ImGui::Text("Tipo de Gizmo:");
@@ -332,7 +312,7 @@ void Inspector::render(std::vector<Entity*>& entities,
         // 4. SHADERS, NORMAL MAPPING Y ROUGHNESS MAPPING (FASE 2.e)
         // =========================================================================
         ImGui::Spacing();
-        ImGui::SeparatorText("4. Shaders: Normal Mapping y Rugosidad (Fase 2.e)");
+        ImGui::SeparatorText("4. Shaders: Normal Mapping y Rugosidad");
 
         if (enableNormalMapping)
         {
@@ -382,6 +362,22 @@ void Inspector::render(std::vector<Entity*>& entities,
             ImGui::TextColored(ImVec4(0.2f, 1.0f, 0.4f, 1.0f), "[IMPACTO CONFIRMADO]");
             ImGui::Text("Distancia t: %.2f m", lastHitDistance);
             ImGui::Text("Punto Impacto Mundo: (%.2f, %.2f, %.2f)", lastHitPoint.x, lastHitPoint.y, lastHitPoint.z);
+            // Triángulo exacto impactado: la entidad cuyo último impacto coincide con el punto reportado
+            for (const Entity* e : entities)
+            {
+                if (!e || !e->lastHit.valid) continue;
+                const auto& h = e->lastHit;
+                const glm::vec3 p = h.barycentric.x * h.worldVertices[0] + h.barycentric.y * h.worldVertices[1] + h.barycentric.z * h.worldVertices[2];
+                if (glm::distance(p, lastHitPoint) > 0.05f) continue;
+                ImGui::Text("Entidad: %s | malla %d | triangulo #%d", e->name.c_str(), h.mesh, h.triangle);
+                ImGui::Text("Baricentricas (w0, w1, w2): (%.3f, %.3f, %.3f)", h.barycentric.x, h.barycentric.y, h.barycentric.z);
+                for (int k = 0; k < 3; ++k)
+                    ImGui::Text("  v%d = (%.2f, %.2f, %.2f)", k, h.worldVertices[k].x, h.worldVertices[k].y, h.worldVertices[k].z);
+                ImGui::Text("Normal de cara: (%.3f, %.3f, %.3f)", h.worldNormal.x, h.worldNormal.y, h.worldNormal.z);
+                ImGui::TextDisabled("Verificacion: w0*v0 + w1*v1 + w2*v2 = (%.2f, %.2f, %.2f)", p.x, p.y, p.z);
+                if (nav) ImGui::TextDisabled("Ubicacion: %s", nav->describeLocation(lastHitPoint).c_str());
+                break;
+            }
         }
         else
         {
@@ -470,7 +466,7 @@ void Inspector::render(std::vector<Entity*>& entities,
                 }
 
                 // Aceleración Espacial BVH (Fase 3)
-                if (selected->model && ImGui::TreeNodeEx("Aceleración Espacial BVH (Fase 3)", ImGuiTreeNodeFlags_DefaultOpen))
+                if (selected->model && ImGui::TreeNodeEx("Aceleración Espacial BVH", ImGuiTreeNodeFlags_DefaultOpen))
                 {
                     bool bvhEnabled = selected->model->getUseBVH();
                     if (ImGui::Checkbox("Habilitar BVH O(log N) vs Búsqueda Lineal O(N)", &bvhEnabled))
@@ -496,14 +492,14 @@ void Inspector::render(std::vector<Entity*>& entities,
         // 6. INSPECTOR MATEMÁTICO DE VÉRTICES Y PIPELINE (FASE 2.a)
         // =========================================================================
         ImGui::Spacing();
-        ImGui::SeparatorText("6. Inspector de Vértices y Pipeline Gráfico (Fase 2.a)");
+        ImGui::SeparatorText("6. Inspector de Vértices y Pipeline Gráfico");
 
         glm::mat4 activeModel = glm::mat4(1.0f);
         Entity* selectedEntity = nullptr;
         if (selectedEntityIndex >= 0 && selectedEntityIndex < static_cast<int>(entities.size()))
         {
             selectedEntity = entities[selectedEntityIndex];
-            activeModel = selectedEntity->transform.getModelMatrix();
+            activeModel = selectedEntity->getWorldMatrix();   // incluye la jerarquía (grafo de escena)
         }
 
         drawMatrixTable("Matriz Model (M) [Objeto Seleccionado]", activeModel);
@@ -625,7 +621,7 @@ void Inspector::render(std::vector<Entity*>& entities,
         // 7. ILUMINACIÓN Y SOMBRAS (ETAPA 5 / FASE 1)
         // =========================================================================
         ImGui::Spacing();
-        ImGui::SeparatorText("7. Iluminación, Sombras y Emergencia (Fase 1)");
+        ImGui::SeparatorText("7. Iluminación, Sombras y Emergencia");
 
         int currentModel = (lightingModel == LightingModel::PHONG) ? 0 : 1;
         ImGui::Text("Modelo de Iluminación:");
@@ -699,306 +695,219 @@ void Inspector::render(std::vector<Entity*>& entities,
             ImGui::TreePop();
         }
 
-        // Máquina de Estados de Emergencia
-        if (ImGui::TreeNodeEx("Máquina de Estados de Emergencia", ImGuiTreeNodeFlags_DefaultOpen))
+        if (simCtx && ImGui::TreeNode("Salida de color (AgX / gamma)"))
         {
-            const char* stateNames[] = { "NORMAL", "ALERTA", "EVACUACION", "COMPLETADA" };
-            ImVec4 stateColors[] = {
-                ImVec4(0.3f, 0.85f, 0.3f, 1.0f),
-                ImVec4(0.95f, 0.75f, 0.1f, 1.0f),
-                ImVec4(0.95f, 0.35f, 0.1f, 1.0f),
-                ImVec4(0.2f, 0.9f, 0.4f, 1.0f)
-            };
-            int stIdx = static_cast<int>(emergency.state);
-            ImGui::Text("Estado: ");
+            ImGui::RadioButton("AgX (igual que Blender)", &simCtx->toneMap, 1);
             ImGui::SameLine();
-            ImGui::TextColored(stateColors[stIdx], "[%s]", stateNames[stIdx]);
-
-            if (emergency.state == EmergencyState::NORMAL)
-            {
-                if (ImGui::Button("DISPARAR ALERTA (F)", ImVec2(-1, 28)))
-                {
-                    emergency.state = EmergencyState::ALERTA;
-                    emergency.active = true;
-                }
-            }
-            else if (emergency.state == EmergencyState::ALERTA)
-            {
-                if (ImGui::Button("INICIAR EVACUACIÓN (F)", ImVec2(-1, 28)))
-                {
-                    emergency.state = EmergencyState::EVACUACION;
-                    emergency.active = true;
-                    if (avatars) for (auto& av : *avatars) av.startNavigation();
-                }
-            }
-            else
-            {
-                if (ImGui::Button("RESTABLECER / REINICIAR (F)", ImVec2(-1, 28)))
-                {
-                    emergency.state = EmergencyState::NORMAL;
-                    emergency.active = false;
-                    if (avatars) for (auto& av : *avatars) av.resetToStart();
-                }
-            }
-            ImGui::SliderFloat("Frecuencia Estrobo", &emergency.strobeFrequency, 0.2f, 2.0f, "%.1f Hz");
+            ImGui::RadioButton("Gamma 2.2", &simCtx->toneMap, 0);
+            ImGui::SliderFloat("Exposicion (EV)", &simCtx->exposureEV, -2.0f, 3.0f, "%+.1f");
+            ImGui::TextWrapped("Texturas sRGB se linealizan; colores de material (glTF baseColorFactor) ya son lineales. "
+                               "La luz se calcula en lineal y AgX la lleva a la pantalla como el visor de Blender.");
             ImGui::TreePop();
         }
 
+        if (ImGui::TreeNode("Linterna (luz focal)"))
+        {
+            ImGui::Checkbox("Encendida", &spotLight.enabled);
+            ImGui::SliderFloat("Cono interior (grados)", &spotLight.cutOff, 5.0f, 40.0f, "%.1f");
+            ImGui::SliderFloat("Cono exterior (grados)", &spotLight.outerCutOff, spotLight.cutOff + 0.5f, 60.0f, "%.1f");
+            ImGui::SliderFloat("Intensidad", &spotLight.diffuseIntensity, 0.0f, 8.0f, "%.1f");
+            ImGui::TextDisabled("El shader aplica cos(radians(angulo)): los angulos se pasan en grados.");
+            ImGui::TreePop();
+        }
+        ImGui::SliderFloat("Frecuencia estrobo de alarma", &emergency.strobeFrequency, 0.2f, 2.0f, "%.1f Hz");
+        ImGui::TextDisabled("La alarma y el apagon se controlan desde la seccion 8 (escenarios) o por voz.");
+
         // =========================================================================
-        // 8. SIMULACIÓN DE EVACUACIÓN Y AVATARES
+        // 8. ESCENARIOS, MULTITUD Y MÉTRICAS (SECCIÓN 8 DEL ENUNCIADO)
         // =========================================================================
-        if (avatars && !avatars->empty())
+        if (crowdSim && simCtx)
         {
             ImGui::Spacing();
-            if (navGraph && navGraph->nodes.size() > 8)
+            ImGui::SeparatorText("8. Escenarios de emergencia y multitud (fuerzas sociales + A*)");
+            auto& p = simCtx->edit;
+            int type = static_cast<int>(p.type);
+            const char* types[] = { "Normal (sin emergencia)", "Incendio con perdida de visibilidad", "Sismo con rutas bloqueadas",
+                                    "Congestion con obstaculos dinamicos" };
+            if (ImGui::Combo("Escenario", &type, types, IM_ARRAYSIZE(types)))
             {
-                ImGui::SeparatorText("8. Evacuación de Integrantes [PABELLÓN INFORMÁTICA UNT - PISO 3]");
-                ImGui::TextColored(ImVec4(0.2f, 1.0f, 0.4f, 1.0f), "[GRAFO DEFINITIVO: 26 NODOS / 20 VANOS DESPEJADOS]");
-                ImGui::TextWrapped("Todas las aristas validadas con Möller-Trumbore a y = 1.0 m contra vanos de puertas recortados exactamente (0 colisiones con muros). Los 5 avatares evacúan desde aulas y laboratorios hacia las escaleras este y oeste.");
+                const uint32_t seed = p.seed;
+                p = ScenarioParams::defaults(static_cast<ScenarioType>(type));
+                p.seed = seed;
             }
-            else
+            int seed = static_cast<int>(p.seed);
+            if (ImGui::InputInt("Semilla", &seed)) p.seed = static_cast<uint32_t>(std::max(0, seed));
+            ImGui::SliderInt("Agentes de fondo", &p.agentCount, 0, 300);
+            ImGui::SliderFloat("Fraccion movilidad reducida", &p.reducedMobilityFraction, 0.0f, 0.3f, "%.2f");
+            ImGui::SliderFloat("Velocidad media (m/s)", &p.speedMean, 0.8f, 1.6f, "%.2f");
+            ImGui::SliderFloat("Tiempo de reaccion medio (s)", &p.preMovementMean, 0.0f, 60.0f, "%.1f");
+            ImGui::Checkbox("Alarma al cargar", &p.startAlarmImmediately);
+            if (p.type == ScenarioType::Fire && ImGui::TreeNodeEx("Incendio", ImGuiTreeNodeFlags_DefaultOpen))
             {
-                ImGui::SeparatorText("8. Evacuación de Integrantes [GRAFO DE NAVEGACIÓN PROVISIONAL]");
-                ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.2f, 1.0f), "[AVISO: GRAFO PROVISIONAL - MAQUETA]");
-                ImGui::TextWrapped("Las 4 aristas bloqueadas (0->1, 3->7, 0->4, 6->7) fueron detectadas por Möller-Trumbore pero no corregidas en la maqueta inicial; los avatares cruzan esquinas de muros en el edificio provisional. El grafo definitivo sin colisiones con muros se definirá en la Fase 3 con el plano real de Informática UNT.");
-            }
-
-            int evacuatedCount = 0;
-            for (const auto& av : *avatars) if (av.isEvacuated) evacuatedCount++;
-            ImGui::TextColored(ImVec4(0.2f, 1.0f, 0.4f, 1.0f), "Evacuados: %d / %zu", evacuatedCount, avatars->size());
-
-            if (activePath && !activePath->empty())
-            {
-                std::string pathStr = "";
-                for (size_t i = 0; i < activePath->size(); ++i)
+                if (nav && ImGui::BeginCombo("Ambiente de origen", p.fireRoom.c_str()))
                 {
-                    pathStr += std::to_string((*activePath)[i]);
-                    if (i + 1 < activePath->size()) pathStr += " -> ";
+                    for (const auto& r : nav->rooms())
+                        if (ImGui::Selectable((r.id + "  " + r.name).c_str(), r.id == p.fireRoom)) p.fireRoom = r.id;
+                    ImGui::EndCombo();
                 }
-                ImGui::Text("Ruta Activa A*: %s", pathStr.c_str());
+                ImGui::SliderFloat("Crecimiento del fuego (m/s)", &p.fireSpreadRate, 0.0f, 0.2f, "%.3f");
+                ImGui::SliderFloat("Radio maximo del fuego (m)", &p.fireMaxRadius, 1.0f, 12.0f, "%.1f");
+                ImGui::SliderFloat("Frente de humo (m/s)", &p.smokeSpreadRate, 0.05f, 1.5f, "%.2f");
+                ImGui::SliderFloat("Radio maximo del humo (m)", &p.smokeMaxRadius, 5.0f, 80.0f, "%.0f");
+                ImGui::SliderFloat("Invasion vertical (1/s)", &p.smokeVerticalSpread, 0.0f, 0.1f, "%.3f");
+                ImGui::SliderFloat("Factor de velocidad en humo", &p.smokeSpeedFactor, 0.2f, 1.0f, "%.2f");
+                ImGui::SliderFloat("Dosis de incapacitacion", &p.incapacitationDose, 20.0f, 400.0f, "%.0f");
+                ImGui::TreePop();
+            }
+            if (p.type == ScenarioType::Earthquake && ImGui::TreeNodeEx("Sismo", ImGuiTreeNodeFlags_DefaultOpen))
+            {
+                ImGui::SliderFloat("Duracion de la sacudida (s)", &p.shakeDuration, 0.0f, 60.0f, "%.0f");
+                ImGui::SliderFloat("Amplitud de camara (m)", &p.shakeAmplitude, 0.0f, 0.3f, "%.2f");
+                ImGui::Combo("Escalera bloqueada", &p.blockedStair, "Principal\0Posterior\0Aleatoria\0");
+                ImGui::SliderInt("Focos de escombros", &p.debrisCount, 0, 20);
+                ImGui::SliderFloat("Radio de escombros (m)", &p.debrisRadius, 0.5f, 3.0f, "%.1f");
+                ImGui::Checkbox("Corte de energia", &p.powerOutage);
+                ImGui::TreePop();
+            }
+            if (p.type == ScenarioType::Congestion && ImGui::TreeNodeEx("Congestion", ImGuiTreeNodeFlags_DefaultOpen))
+            {
+                ImGui::SliderInt("Obstaculos moviles", &p.dynamicObstacleCount, 0, 12);
+                ImGui::SliderFloat("Velocidad obstaculos (m/s)", &p.obstacleSpeed, 0.1f, 1.5f, "%.2f");
+                ImGui::SliderFloat("Peso de densidad en A*", &p.densityCostWeight, 0.0f, 2.0f, "%.2f");
+                if (nav && ImGui::BeginCombo("Salida cerrada", p.closedExit.empty() ? "(ninguna)" : p.closedExit.c_str()))
+                {
+                    if (ImGui::Selectable("(ninguna)", p.closedExit.empty())) p.closedExit.clear();
+                    for (const auto& e : nav->exits())
+                        if (ImGui::Selectable(e.name.c_str(), e.id == p.closedExit)) p.closedExit = e.id;
+                    ImGui::EndCombo();
+                }
+                ImGui::TreePop();
+            }
+            float hz = 1.0f / std::max(p.fixedDt, 1e-3f);
+            if (ImGui::SliderFloat("Paso fijo de simulacion (Hz)", &hz, 20.0f, 200.0f, "%.0f")) p.fixedDt = 1.0f / hz;
+            ImGui::SliderFloat("Tiempo maximo (s)", &p.maxSimTime, 60.0f, 1800.0f, "%.0f");
+
+            if (ImGui::Button("Cargar escenario", ImVec2(150, 0))) simCtx->requestLoad = true;
+            ImGui::SameLine();
+            ImGui::BeginDisabled(crowdSim->alarmActive());
+            if (ImGui::Button("Disparar alarma", ImVec2(130, 0))) simCtx->requestAlarm = true;
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            if (ImGui::Button("Exportar metricas")) simCtx->requestExport = true;
+            if (ImGui::Button("Guardar parametros")) p.save("results/escenario_" + std::string(scenarioId(p.type)) + ".json");
+            ImGui::SameLine();
+            if (ImGui::Button("Leer parametros")) ScenarioParams::load("results/escenario_" + std::string(scenarioId(p.type)) + ".json", p);
+            if (!simCtx->exportStatus.empty()) ImGui::TextDisabled("%s", simCtx->exportStatus.c_str());
+
+            bool paused = crowdSim->paused();
+            if (ImGui::Checkbox("Pausa", &paused)) crowdSim->setPaused(paused);
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(160);
+            ImGui::SliderFloat("Escala de tiempo", &crowdSim->timeScale, 0.1f, 8.0f, "%.1fx");
+
+            const auto st = crowdSim->stats();
+            const float t = crowdSim->alarmActive() ? crowdSim->simTime() - crowdSim->alarmTime() : 0.0f;
+            ImGui::Text("Escenario activo: %s | t_sim %.1f s | desde alarma %.1f s", scenarioLabel(crowdSim->params().type),
+                        crowdSim->simTime(), t);
+            const float prog = st.total ? static_cast<float>(st.evacuated) / static_cast<float>(st.total) : 0.0f;
+            ImGui::ProgressBar(prog, ImVec2(-1, 0), (std::to_string(st.evacuated) + " / " + std::to_string(st.total) + " evacuados").c_str());
+            ImGui::Text("Reaccionando %d | Evacuando %d | Esperando ruta %d | Incapacitados %d", st.warned, st.evacuating, st.waiting,
+                        st.incapacitated);
+            ImGui::Text("Velocidad media %.2f m/s | Densidad max %.0f p/m2 | Celdas congestionadas %d", st.meanSpeed, st.maxDensity,
+                        st.congestedCells);
+            ImGui::Text("Contactos agente-agente %d | agente-muro %d | Replanificaciones %d", st.agentContacts, st.wallContacts, st.replans);
+            if (nav)
+                ImGui::TextDisabled("Malla: %zu celdas, %zu aristas, %zu ambientes, %zu salidas | escalera principal %s, posterior %s",
+                                    nav->nodeCount(), nav->edgeCount(), nav->rooms().size(), nav->exits().size(),
+                                    nav->isStairBlocked(0) ? "BLOQUEADA" : "libre", nav->isStairBlocked(1) ? "BLOQUEADA" : "libre");
+
+            // Integrantes: estado de la máquina de estados y ruta
+            if (ImGui::BeginTable("Integrantes", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg))
+            {
+                ImGui::TableSetupColumn("Integrante");
+                ImGui::TableSetupColumn("Estado", ImGuiTableColumnFlags_WidthFixed, 80);
+                ImGui::TableSetupColumn("Ubicacion");
+                ImGui::TableSetupColumn("Ruta", ImGuiTableColumnFlags_WidthFixed, 90);
+                ImGui::TableHeadersRow();
+                for (const auto& a : crowdSim->agents())
+                {
+                    if (!a.isTeamMember) continue;
+                    ImGui::TableNextRow();
+                    ImGui::TableSetColumnIndex(0);
+                    ImGui::ColorButton("##c", ImVec4(a.color.r, a.color.g, a.color.b, 1), ImGuiColorEditFlags_NoTooltip, ImVec2(10, 10));
+                    ImGui::SameLine();
+                    ImGui::TextUnformatted(a.name.c_str());
+                    ImGui::TableSetColumnIndex(1); ImGui::TextUnformatted(agentStateName(a.state));
+                    ImGui::TableSetColumnIndex(2); ImGui::TextUnformatted(nav ? nav->describeLocation(a.position).c_str() : "");
+                    ImGui::TableSetColumnIndex(3);
+                    if (a.path.found()) ImGui::Text("%.0f m, %zu wp", a.path.length, a.path.waypoints.size() - std::min(a.waypoint, a.path.waypoints.size()));
+                    else ImGui::TextDisabled("-");
+                }
+                ImGui::EndTable();
             }
 
-            for (size_t i = 0; i < avatars->size(); ++i)
+            // Agentes de mayor riesgo (dosis de humo acumulada)
+            std::vector<const CrowdAgent*> risk;
+            for (const auto& a : crowdSim->agents()) if (a.isActive() && a.riskScore > 1.0f) risk.push_back(&a);
+            std::sort(risk.begin(), risk.end(), [](const CrowdAgent* x, const CrowdAgent* y) { return x->riskScore > y->riskScore; });
+            if (!risk.empty() && ImGui::TreeNode("Agentes en mayor riesgo"))
             {
-                auto& av = (*avatars)[i];
-                ImGui::PushID(static_cast<int>(i));
-                ImGui::ColorButton("##c", ImVec4(av.color.r, av.color.g, av.color.b, 1.0f), ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoInputs, ImVec2(12, 12));
-                ImGui::SameLine();
-                ImGui::Text("%s [%s]", av.getDisplayName().c_str(), av.isEvacuated ? "A SALVO" : (av.isMoving ? "En marcha" : "Espera"));
-                float prog = av.getProgressPercentage() / 100.0f;
-                ImGui::ProgressBar(prog, ImVec2(-1, 0));
-                ImGui::PopID();
+                for (size_t i = 0; i < std::min<size_t>(5, risk.size()); ++i)
+                    ImGui::Text("%s (%s): riesgo %.0f, dosis %.1f, %s", risk[i]->name.c_str(),
+                                risk[i]->mobility == MobilityProfile::REDUCED ? "movilidad reducida" : "normal", risk[i]->riskScore,
+                                risk[i]->smokeExposure, agentStateName(risk[i]->state));
+                ImGui::TreePop();
             }
 
-            if (evacuatedCount == static_cast<int>(avatars->size()) && emergency.state == EmergencyState::EVACUACION)
+            if (ImGui::TreeNode("Parametros del modelo de fuerzas sociales"))
             {
-                emergency.state = EmergencyState::COMPLETADA;
-            }
-
-            // Subpanel de Visemas Faciales y Clips (Fase 4b)
-            if (ImGui::TreeNodeEx("Visemas y Morph Targets (Fase 4b)", ImGuiTreeNodeFlags_None))
-            {
-                ImGui::TextColored(ImVec4(0.2f, 0.9f, 0.5f, 1.0f), "5 Avatares Placeholder GLB cargados (22 huesos + Jaw + 8 Visemas)");
-                static int selectedVisemeAvatar = 0;
-                if (ImGui::Combo("Avatar", &selectedVisemeAvatar, "0: Joserh Kent\0001: Jean Pierre\0002: Joaquin Charcape\0003: Alex Velasquez\0004: Arnold Vasquez\000"))
-                {
-                    if (selectedVisemeAvatar < 0) selectedVisemeAvatar = 0;
-                    if (selectedVisemeAvatar >= static_cast<int>(avatars->size())) selectedVisemeAvatar = static_cast<int>(avatars->size()) - 1;
-                }
-
-                auto& targetAv = (*avatars)[selectedVisemeAvatar];
-                ImGui::Text("Clips disponibles:");
-                if (ImGui::Button("Idle")) targetAv.setAnimationState(AvatarAnimState::Idle);
-                ImGui::SameLine();
-                if (ImGui::Button("Walk")) targetAv.setAnimationState(AvatarAnimState::Walk);
-                ImGui::SameLine();
-                if (ImGui::Button("Turn")) targetAv.setAnimationState(AvatarAnimState::Turn);
-                ImGui::SameLine();
-                if (ImGui::Button("React / Alerta")) targetAv.setAnimationState(AvatarAnimState::Alert);
-
-                ImGui::Spacing();
-                ImGui::Text("Sliders de Visemas Fonéticos:");
-                static float visemeWeights[8] = {0.0f};
-                const char* visemeLabels[8] = {
-                    "viseme_rest", "viseme_A (abierta)", "viseme_E (sonrisa)",
-                    "viseme_I (tensa)", "viseme_O (redondeada)", "viseme_U (labial estrecha)",
-                    "viseme_MBP (bilabial oclusiva)", "viseme_FV (labiodental)"
-                };
-                const char* visemeNames[8] = {
-                    "viseme_rest", "viseme_A", "viseme_E", "viseme_I", "viseme_O", "viseme_U", "viseme_MBP", "viseme_FV"
-                };
-
-                for (int v = 0; v < 8; ++v)
-                {
-                    if (ImGui::SliderFloat(visemeLabels[v], &visemeWeights[v], 0.0f, 1.0f))
-                    {
-                        targetAv.setViseme(visemeNames[v], visemeWeights[v]);
-                    }
-                }
-                if (ImGui::Button("Restablecer Visemas a 0"))
-                {
-                    for (int v = 0; v < 8; ++v) visemeWeights[v] = 0.0f;
-                    targetAv.resetVisemes();
-                }
-
-                ImGui::Spacing();
-                ImGui::TextColored(ImVec4(0.8f, 0.8f, 0.85f, 1.0f), "Mapa de Teclas: [R] Postura Alerta en modo Seguimiento | [Shift+R] Reset Transform");
+                ImGui::SliderFloat("tau (s)", &crowdSim->sfm.tau, 0.2f, 1.0f, "%.2f");
+                ImGui::SliderFloat("A social (N)", &crowdSim->sfm.A, 200.0f, 4000.0f, "%.0f");
+                ImGui::SliderFloat("B social (m)", &crowdSim->sfm.B, 0.02f, 0.5f, "%.2f");
+                ImGui::SliderFloat("lambda (anisotropia)", &crowdSim->sfm.lambda, 0.0f, 1.0f, "%.2f");
+                ImGui::TextDisabled("Helbing, Farkas y Vicsek (2000); paso fijo %.0f Hz con acumulador", 1.0f / crowdSim->params().fixedDt);
                 ImGui::TreePop();
             }
         }
 
-        // =========================================================================
-        // 10. MODELO DE FUERZAS SOCIALES Y SIMULACIÓN DE MULTITUDES (FASE 5)
-        // =========================================================================
-        if (crowdSim)
+        // Visemas y clips (prueba manual de los morph targets del modelo de cada integrante)
+        if (avatars && !avatars->empty() && ImGui::TreeNode("Visemas y clips de animacion"))
         {
-            ImGui::Spacing();
-            ImGui::SeparatorText("10. Simulación de Multitudes - Fuerzas Sociales (Fase 5)");
-            ImGui::TextColored(ImVec4(0.3f, 0.85f, 1.0f, 1.0f), "Helbing-Molnár (1995) & Helbing-Farkas-Vicsek (2000)");
-
-            static int crowdCount = crowdSim->getBackgroundAgentCount();
-            if (ImGui::SliderInt("Agentes de Fondo (N)", &crowdCount, 15, 60))
+            static int sel = 0;
+            sel = std::clamp(sel, 0, static_cast<int>(avatars->size()) - 1);
+            if (ImGui::BeginCombo("Integrante", (*avatars)[sel].name.c_str()))
             {
-                crowdSim->setBackgroundAgentCount(crowdCount);
+                for (int i = 0; i < static_cast<int>(avatars->size()); ++i)
+                    if (ImGui::Selectable((*avatars)[i].name.c_str(), sel == i)) sel = i;
+                ImGui::EndCombo();
             }
-
-            ImGui::Text("Total Agentes: %zu (5 Integrantes + %d Fondo)", crowdSim->getTotalAgents(), crowdCount);
-
-            bool showCrowd = crowdSim->getShowBackgroundCrowd();
-            if (ImGui::Checkbox("Ver Multitud de Fondo en Escena", &showCrowd))
-            {
-                crowdSim->setShowBackgroundCrowd(showCrowd);
-            }
+            auto& av = (*avatars)[sel];
+            if (ImGui::Button("Idle")) av.setAnimationState(AvatarAnimState::Idle);
             ImGui::SameLine();
-            ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1.0f), "(Auto en Evacuacion)");
-
-            if (!crowdSim->isEvacuationActive())
-            {
-                if (ImGui::Button("Iniciar Evacuación de Multitud", ImVec2(-1, 28)))
-                {
-                    crowdSim->startEvacuation();
-                    emergency.state = EmergencyState::EVACUACION;
-                    emergency.active = true;
-                }
-            }
-            else
-            {
-                if (ImGui::Button("Restablecer Simulación de Multitud", ImVec2(-1, 28)))
-                {
-                    crowdSim->resetSimulation();
-                    emergency.state = EmergencyState::NORMAL;
-                    emergency.active = false;
-                }
-            }
-
-            float prog = crowdSim->getEvacuationProgress() / 100.0f;
-            ImGui::ProgressBar(prog, ImVec2(-1, 0), (std::to_string(static_cast<int>(crowdSim->getEvacuationProgress())) + "%% Evacuado").c_str());
-
-            ImGui::Text("Evacuados a Salvo: %zu | En Tránsito: %zu", crowdSim->getEvacuatedCount(), crowdSim->getInTransitCount());
-            ImGui::TextColored(crowdSim->getTrappedCount() > 0 ? ImVec4(1.0f, 0.3f, 0.3f, 1.0f) : ImVec4(0.4f, 1.0f, 0.4f, 1.0f),
-                               "Atrapados / Cuello de Botella: %zu", crowdSim->getTrappedCount());
-            ImGui::Text("Riesgo Promedio Multitud: %.1f / 100 | Tiempo: %.1f s", crowdSim->getAverageRiskScore(), crowdSim->getSimulationTime());
-
-            // Tabla de los 5 agentes con mayor puntaje de riesgo
-            auto topRisk = crowdSim->getTopRiskAgents(5);
-            if (!topRisk.empty())
-            {
-                if (ImGui::TreeNodeEx("Top 5 Agentes en Mayor Riesgo", ImGuiTreeNodeFlags_DefaultOpen))
-                {
-                    if (ImGui::BeginTable("TopRiskTable", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg))
-                    {
-                        ImGui::TableSetupColumn("Nombre", ImGuiTableColumnFlags_WidthStretch);
-                        ImGui::TableSetupColumn("Perfil", ImGuiTableColumnFlags_WidthFixed, 85.0f);
-                        ImGui::TableSetupColumn("Dist Salida", ImGuiTableColumnFlags_WidthFixed, 75.0f);
-                        ImGui::TableSetupColumn("Riesgo", ImGuiTableColumnFlags_WidthFixed, 65.0f);
-                        ImGui::TableHeadersRow();
-
-                        for (const auto* ag : topRisk)
-                        {
-                            ImGui::TableNextRow();
-                            ImGui::TableSetColumnIndex(0);
-                            ImGui::Text("%s", ag->name.c_str());
-
-                            ImGui::TableSetColumnIndex(1);
-                            if (ag->mobility == MobilityProfile::REDUCED)
-                                ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "REDUCIDA");
-                            else
-                                ImGui::Text("NORMAL");
-
-                            ImGui::TableSetColumnIndex(2);
-                            ImGui::Text("%.1f m", ag->distanceToExit);
-
-                            ImGui::TableSetColumnIndex(3);
-                            if (ag->riskScore > 70.0f)
-                                ImGui::TextColored(ImVec4(1.0f, 0.2f, 0.2f, 1.0f), "%.1f", ag->riskScore);
-                            else if (ag->riskScore > 40.0f)
-                                ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.2f, 1.0f), "%.1f", ag->riskScore);
-                            else
-                                ImGui::TextColored(ImVec4(0.4f, 1.0f, 0.4f, 1.0f), "%.1f", ag->riskScore);
-                        }
-                        ImGui::EndTable();
-                    }
-                    ImGui::TreePop();
-                }
-            }
-
-            ImGui::TextDisabled("Colisión dura círculo-AABB (LearnOpenGL) activa: 0 penetración en muros.");
-        }
-
-        // =========================================================================
-        // 9. AUDITORÍA DE FUENTES Y METADATOS DEL PABELLÓN (FASE 3)
-        // =========================================================================
-        ImGui::Spacing();
-        ImGui::SeparatorText("9. Auditoría de Fuentes del Pabellón Piso 3 (Fase 3)");
-
-        if (ImGui::TreeNodeEx("Metadatos y Trazabilidad de Cotas", ImGuiTreeNodeFlags_DefaultOpen))
-        {
-            ImGui::Text("Edificio: Pabellón Informática UNT (Piso 3)");
-            ImGui::Text("Total de Cotas Arquitectónicas: 23");
-            ImGui::TextColored(ImVec4(0.3f, 0.8f, 1.0f, 1.0f), "Cotas Medidas en Campo: 0 (0.0%%)");
-            ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "Cotas Estimadas (Mapa / Memoria): 23 (100.0%%)");
-            ImGui::TextColored(ImVec4(1.0f, 0.35f, 0.35f, 1.0f), "[AVISO: Pendiente calibración física de campo con cinta métrica y distanciómetro láser]");
-
-            if (ImGui::BeginTable("TablaFuentesPabellon", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY, ImVec2(0, 180)))
-            {
-                ImGui::TableSetupColumn("ID", ImGuiTableColumnFlags_WidthFixed, 80.0f);
-                ImGui::TableSetupColumn("Parámetro", ImGuiTableColumnFlags_WidthStretch);
-                ImGui::TableSetupColumn("Valor", ImGuiTableColumnFlags_WidthFixed, 65.0f);
-                ImGui::TableSetupColumn("Fuente", ImGuiTableColumnFlags_WidthFixed, 120.0f);
-                ImGui::TableHeadersRow();
-
-                auto addCotaRow = [](const char* id, const char* param, const char* val, const char* fuente) {
-                    ImGui::TableNextRow();
-                    ImGui::TableSetColumnIndex(0); ImGui::Text("%s", id);
-                    ImGui::TableSetColumnIndex(1); ImGui::Text("%s", param);
-                    ImGui::TableSetColumnIndex(2); ImGui::Text("%s", val);
-                    ImGui::TableSetColumnIndex(3);
-                    ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.2f, 1.0f), "%s", fuente);
-                };
-
-                addCotaRow("P3-EDI-01", "Largo Exterior", "69.28 m", "estimado (mapa)");
-                addCotaRow("P3-EDI-02", "Ancho Exterior", "22.90 m", "estimado (mapa)");
-                addCotaRow("P3-EDI-03", "Orientación Eje Largo", "130.0°", "estimado (mapa)");
-                addCotaRow("P3-ALT-01", "Elevación Piso 3", "+7.00 m", "estimado (memoria)");
-                addCotaRow("P3-ALT-02", "Altura Libre Losa", "2.80 m", "estimado (memoria)");
-                addCotaRow("P3-MUR-01", "Espesor Muro Perimetral", "0.25 m", "estimado (memoria)");
-                addCotaRow("P3-MUR-02", "Espesor Tabique Interior", "0.15 m", "estimado (memoria)");
-                addCotaRow("P3-PAS-01", "Pasillo Longitudinal", "63x2.4 m", "estimado (memoria)");
-                addCotaRow("P3-ESC-01", "Escalera Este (Secundaria)", "1.50 m paso", "estimado (memoria)");
-                addCotaRow("P3-ESC-02", "Escalera Oeste (Principal)", "1.80 m paso", "estimado (memoria)");
-                addCotaRow("P3-AUL-01", "Lab 1 (Sistemas)", "18.0x9.0 m", "estimado (mapa)");
-                addCotaRow("P3-AUL-02", "Lab 2 (Redes)", "20.0x9.0 m", "estimado (mapa)");
-                addCotaRow("P3-AUL-03", "Lab 3 (IA y Gráficos)", "18.0x9.0 m", "estimado (mapa)");
-                addCotaRow("P3-AUL-04", "Servidores / Data Center", "15.0x9.0 m", "estimado (mapa)");
-                addCotaRow("P3-AUL-05", "Sala Profesores", "20.0x9.0 m", "estimado (mapa)");
-                addCotaRow("P3-AUL-06", "Aula Grados y Conf.", "21.0x9.0 m", "estimado (mapa)");
-
-                ImGui::EndTable();
-            }
-
-            ImGui::Text("Ficha de Campo imprimible generada en: docs/campo/guia_medicion.pdf");
+            if (ImGui::Button("Walk")) av.setAnimationState(AvatarAnimState::Walk);
+            ImGui::SameLine();
+            if (ImGui::Button("Turn")) av.setAnimationState(AvatarAnimState::Turn);
+            ImGui::SameLine();
+            if (ImGui::Button("Alerta")) av.setAnimationState(AvatarAnimState::Alert);
+            static float w[7] = {};
+            const char* names[7] = { "viseme_A", "viseme_E", "viseme_I", "viseme_O", "viseme_U", "viseme_MBP", "viseme_FV" };
+            for (int v = 0; v < 7; ++v)
+                if (ImGui::SliderFloat(names[v], &w[v], 0.0f, 1.0f)) av.setViseme(names[v], w[v]);
+            if (ImGui::Button("Visemas a 0")) { for (float& x : w) x = 0.0f; av.resetVisemes(); }
+            ImGui::TextDisabled("Durante el habla los pesos los fija la consola de voz (pista de fonemas).");
             ImGui::TreePop();
         }
+
+        // =========================================================================
+        // 9. PROCEDENCIA DEL MODELO
+        // =========================================================================
+        ImGui::Spacing();
+        ImGui::SeparatorText("9. Procedencia del modelo del edificio");
+        ImGui::TextWrapped("Geometria, ambientes, puertas, asientos, colisionadores y malla de navegacion exportados desde el "
+                           "modelo de Blender del equipo (tools/blender/Facultad_UNT). La aplicacion solo los lee.");
+        if (nav)
+            ImGui::BulletText("navigation_graph.json: %zu celdas de %.2f m, %zu aristas", nav->nodeCount(), nav->cellSize(), nav->edgeCount());
+        ImGui::BulletText("Validacion de rutas contra route_tests.json: ver tests/test_navmesh.cpp");
     }
     ImGui::End();
 }

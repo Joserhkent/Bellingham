@@ -38,6 +38,7 @@ public:
 
     void draw(const Shader& shader) const;
     bool intersectRayTriangles(const Ray& worldRay, const glm::mat4& modelMatrix, float& tHit, glm::vec3& hitPoint, Vertex* outClosestVertex = nullptr) const;
+    mutable int lastHitMesh{-1};   // malla del último impacto (su bvh guarda triángulo y baricéntricas)
 
     const AABB& getAABB() const { return localAABB; }
     size_t getMeshCount() const { return meshes.size(); }

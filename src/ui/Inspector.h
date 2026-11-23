@@ -10,12 +10,29 @@
 #include "../core/Material.h"
 #include "../core/ShadowMap.h"
 #include "../core/Frustum.h"
-#include "../nav/NavGraph.h"
+#include "../nav/NavMesh.h"
 #include "../nav/Avatar.h"
+#include "../sim/Scenario.h"
+
+#include <string>
 
 struct GLFWwindow;
 class Gizmo;
 class CrowdSimulator;
+
+// Estado de la sección de escenarios: el Inspector edita parámetros y emite solicitudes que main aplica
+struct InspectorSim
+{
+    ScenarioParams edit;
+    bool requestLoad{false};
+    bool requestAlarm{false};
+    bool requestExport{false};
+    std::string exportStatus;
+    std::vector<int> teamAgent;     // avatar i -> índice del agente en el simulador
+    // Salida de color (sección 6): 1 = AgX, la transformada de vista con la que se modeló en Blender; 0 = gamma 2.2
+    int toneMap{1};
+    float exposureEV{1.3f};         // exposición en pasos (EV) como el panel Color Management de Blender
+};
 
 class Inspector
 {
@@ -48,9 +65,9 @@ public:
                 SpotLight& spotLight,
                 ShadowMap& shadowMap,
                 EmergencyLighting& emergency,
-                NavGraph* navGraph = nullptr,
+                NavMesh* nav = nullptr,
                 std::vector<Avatar>* avatars = nullptr,
-                const std::vector<int>* activePath = nullptr,
+                InspectorSim* simCtx = nullptr,
                 float* flySpeedScale = nullptr,
                 const char* navModeStr = nullptr,
                 bool* showNavGraph = nullptr,

@@ -18,7 +18,7 @@ flowchart TD
     end
 
     subgraph Nav_Sim ["Capa de Navegación y Evacuación"]
-        NavGraph["Grafo de Navegación A* 3D (NavGraph.cpp)"]
+        NavGraph["Malla de navegación A* (NavMesh.cpp)"]
         Avatars["Multitud de Avatares (Avatar.cpp)"]
         GroundSnap["Ground Snapping por Rayo Descendente"]
     end

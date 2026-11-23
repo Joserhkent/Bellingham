@@ -48,6 +48,15 @@ public:
     glm::vec3 getInterpolatedPosition(float animationTime) const;
     glm::quat getInterpolatedRotation(float animationTime) const;
     glm::vec3 getInterpolatedScale(float animationTime) const;
+    // Refleja las rotaciones adelante/atrás (z -> -z en el espacio del padre): R' = S R S, S = diag(1,1,-1)
+    void premultiplyRotations(const glm::quat& q)
+    {
+        for (auto& k : m_Rotations) k.orientation = glm::normalize(q * k.orientation);
+    }
+    void mirrorRotationsFrontBack()
+    {
+        for (auto& k : m_Rotations) { k.orientation.x = -k.orientation.x; k.orientation.y = -k.orientation.y; }
+    }
 
 private:
     float getScaleFactor(float lastTimeStamp, float nextTimeStamp, float animationTime) const;

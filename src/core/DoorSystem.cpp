@@ -442,6 +442,12 @@ bool DoorSystem::togglePortal(int portalIndex)
         return false;
 
     auto& p = portals[portalIndex];
+    if (p.locked)
+    {
+        std::cout << "[Puerta] " << p.displayName << " esta bloqueada por orden del operador\n";
+        return false;
+    }
+    p.autoOpened = false;
     if (p.state == DoorState::CLOSED || p.state == DoorState::CLOSING)
     {
         p.state = DoorState::OPENING;
@@ -464,8 +470,9 @@ std::string DoorSystem::getHoveredPortalPrompt() const
 
     const auto& p = portals[hoveredPortalIndex];
     bool isOpen = (p.state == DoorState::OPEN || p.state == DoorState::OPENING);
-    std::string action = isOpen ? "Cerrar Puerta" : "Abrir Puerta";
-    return "[ E ]  " + action + "  •  " + p.displayName;
+    if (p.locked) return "Bloqueada  -  " + p.displayName;
+    std::string action = isOpen ? "Cerrar puerta" : "Abrir puerta";
+    return action + "  -  " + p.displayName;
 }
 
 void DoorSystem::draw(const Shader& shader) const
@@ -531,4 +538,49 @@ void DoorSystem::drawShadow(const Shader& shadowShader) const
         doorModel->draw(shadowShader);
     }
     glEnable(GL_CULL_FACE);
+}
+
+int DoorSystem::findPortal(const std::string& portalId) const
+{
+    for (size_t i = 0; i < portals.size(); ++i)
+        if (portals[i].id == portalId) return static_cast<int>(i);
+    return -1;
+}
+
+bool DoorSystem::setPortalLocked(const std::string& portalId, bool locked)
+{
+    const int i = findPortal(portalId);
+    if (i < 0) return false;
+    auto& p = portals[i];
+    p.locked = locked;
+    if (locked && (p.state == DoorState::OPEN || p.state == DoorState::OPENING)) p.state = DoorState::CLOSING;
+    return true;
+}
+
+void DoorSystem::autoOpenForAgents(const std::vector<glm::vec3>& agentPositions, float dt, float radius)
+{
+    for (auto& p : portals)
+    {
+        if (p.locked) continue;
+        bool near = false;
+        for (const auto& a : agentPositions)
+        {
+            const glm::vec3 d = a - p.centerPos;
+            if (std::abs(a.y - (p.centerPos.y - 1.2f)) < 1.6f && d.x * d.x + d.z * d.z < radius * radius) { near = true; break; }
+        }
+        if (near)
+        {
+            p.autoCloseTimer = 3.0f;
+            if (p.state == DoorState::CLOSED || p.state == DoorState::CLOSING)
+            {
+                p.state = DoorState::OPENING;
+                p.autoOpened = true;
+            }
+        }
+        else if (p.autoOpened && (p.state == DoorState::OPEN || p.state == DoorState::OPENING))
+        {
+            p.autoCloseTimer -= dt;
+            if (p.autoCloseTimer <= 0.0f) { p.state = DoorState::CLOSING; p.autoOpened = false; }
+        }
+    }
 }

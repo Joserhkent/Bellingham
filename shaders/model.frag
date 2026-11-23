@@ -93,9 +93,70 @@ uniform float u_EmergencyIntensity;
 uniform float u_Time;
 uniform bool u_Blackout;
 uniform bool u_GammaCorrection;
+uniform int u_ToneMap;        // 0: gamma 2.2; 1: AgX (transformada de vista por defecto de Blender 4.x)
+uniform float u_Exposure;     // EV: el color lineal se multiplica por 2^EV antes de la transformada
 uniform vec2 u_Resolution;
 uniform bool u_VignetteEnabled;
 uniform bool u_HideRoof;
+
+// Luminarias de emergencia autónomas (batería): no dependen de la red eléctrica, sobreviven al apagón
+#define MAX_EMERGENCY_LIGHTS 12
+uniform bool u_EmergencyLightsOn;
+uniform int u_NumEmergencyLights;
+uniform vec3 u_EmergencyLightPos[MAX_EMERGENCY_LIGHTS];
+uniform vec3 u_EmergencyLightColor;
+
+// Humo del incendio: mismo modelo que HazardState::smokeAt (perfil 1 - x² y propagación vertical)
+uniform bool u_SmokeActive;
+uniform vec3 u_SmokeOrigin;
+uniform float u_SmokeRadius;
+uniform float u_SmokeOtherFloors;
+uniform float u_SmokeExtinction;   // coeficiente de extinción a densidad 1 (1/m)
+
+int floorFromHeight(float y) { return y < 2.0 ? 1 : (y < 6.0 ? 2 : 3); }
+
+float smokeAt(vec3 p)
+{
+    if (!u_SmokeActive || u_SmokeRadius <= 0.0) return 0.0;
+    int ff = floorFromHeight(u_SmokeOrigin.y);
+    int pf = floorFromHeight(p.y);
+    // La capa de humo ocupa el volumen del piso (losa a techo, 3.6 m); fuera del edificio no hay humo
+    float floorBase = 4.0 * float(pf - 1);
+    if (p.y < floorBase - 0.3 || p.y > floorBase + 3.6) return 0.0;
+    float vertical = 1.0;
+    if (pf != ff)
+    {
+        vertical = (pf > ff ? 1.0 : 0.4) * u_SmokeOtherFloors / float(abs(pf - ff));
+        if (vertical <= 0.0) return 0.0;
+    }
+    float d = length(p.xz - u_SmokeOrigin.xz);
+    if (d > u_SmokeRadius) return 0.0;
+    float x = d / max(u_SmokeRadius, 0.01);
+    return clamp((1.0 - x * x) * vertical, 0.0, 1.0);
+}
+
+// AgX (aproximación polinómica de Benjamin Wrensch de la transformada de Troy Sobotka usada por Blender)
+vec3 agxContrast(vec3 x)
+{
+    vec3 x2 = x * x;
+    vec3 x4 = x2 * x2;
+    return 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + 0.4298 * x2 + 0.1191 * x - 0.00232;
+}
+vec3 agxDisplay(vec3 c)
+{
+    const mat3 inset = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051,
+                            0.0784335999999992, 0.878468636469772, 0.0784336,
+                            0.0792237451477643, 0.0791661274605434, 0.879142973793104);
+    const mat3 outset = mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438,
+                             -0.0980208811401368, 1.15190312990417, -0.0980434501171241,
+                             -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
+    const float minEv = -12.47393, maxEv = 4.026069;
+    vec3 v = inset * max(c, vec3(1e-10));
+    v = (clamp(log2(v), minEv, maxEv) - minEv) / (maxEv - minEv);
+    return clamp(outset * agxContrast(v), 0.0, 1.0);   // ya codificado para pantalla sRGB
+}
+
+vec3 toLinear(vec3 c) { return u_GammaCorrection ? pow(c, vec3(2.2)) : c; }
 
 // Función para calcular sombras con PCF (Percentage Closer Filtering)
 float CalcShadow(vec4 fragPosLightSpace, vec3 normal, vec3 lightDir)
@@ -252,10 +313,12 @@ void main()
     vec3 viewDir = normalize(viewPos - FragPos);
 
     // Muestreo o cálculo del color difuso
+    // Los colores de material de glTF/MTL (baseColorFactor, Kd) y los colores de vértice ya están en espacio
+    // LINEAL (es el valor de Base Color de Blender); solo las texturas vienen codificadas en sRGB.
     vec3 diffColor = VertexColor;
     if (hasTexture)
     {
-        diffColor = texture(texture_diffuse1, TexCoords).rgb;
+        diffColor = toLinear(texture(texture_diffuse1, TexCoords).rgb);
     }
     diffColor *= tintColor;
 
@@ -287,23 +350,38 @@ void main()
     vec3 dirLightDir = normalize(-dirLight.direction);
     float shadow = CalcShadow(FragPosLightSpace, norm, dirLightDir);
 
-    // Acumulación de iluminación
-    vec3 result = vec3(0.0);
-    result += CalcDirLight(dirLight, norm, viewDir, shadow, diffColor, specColor, currentShininess);
-
+    // Acumulación de iluminación separada por fuente para que el apagón afecte solo a la red eléctrica
+    vec3 daylight = CalcDirLight(dirLight, norm, viewDir, shadow, diffColor, specColor, currentShininess);
+    vec3 mains = vec3(0.0);   // luminarias conectadas a la red
     if (u_NumPointLights > 0)
     {
         for (int i = 0; i < u_NumPointLights && i < MAX_POINT_LIGHTS; ++i)
         {
-            result += CalcPointLight(pointLights[i], norm, FragPos, viewDir, diffColor, specColor, currentShininess);
+            mains += CalcPointLight(pointLights[i], norm, FragPos, viewDir, diffColor, specColor, currentShininess);
         }
     }
     else
     {
-        result += CalcPointLight(pointLight, norm, FragPos, viewDir, diffColor, specColor, currentShininess);
+        mains += CalcPointLight(pointLight, norm, FragPos, viewDir, diffColor, specColor, currentShininess);
     }
+    // Apagón: se corta la red eléctrica; la luz diurna interior cae (fachadas y losas la bloquean)
+    vec3 result = u_Blackout ? daylight * 0.12 : daylight + mains;
 
+    // Linterna (a batería): no la afecta el apagón
     result += CalcSpotLight(spotLight, norm, FragPos, viewDir, diffColor, specColor, currentShininess);
+
+    // Luminarias de emergencia: puntuales, cortas (r = 7 m), mismo piso
+    if (u_EmergencyLightsOn)
+    {
+        for (int i = 0; i < u_NumEmergencyLights && i < MAX_EMERGENCY_LIGHTS; ++i)
+        {
+            vec3 L = u_EmergencyLightPos[i] - FragPos;
+            float d = length(L);
+            if (d > 7.0 || abs(L.y) > 3.2) continue;
+            float att = clamp(1.0 - pow(d / 7.0, 4.0), 0.0, 1.0) / (1.0 + 0.35 * d * d);
+            result += u_EmergencyLightColor * diffColor * max(dot(norm, L / d), 0.0) * att * 2.2;
+        }
+    }
 
     // Iluminación dinámica de emergencia (estroboscópica / alarma)
     if (u_EmergencyActive)
@@ -321,16 +399,23 @@ void main()
         result = mix(result, vec3(1.0, 0.85, 0.25), 0.35) + vec3(0.15, 0.12, 0.03);
     }
 
-    // Modo Blackout (Corte de Energía): atenuación de iluminación ambiental y general
-    if (u_Blackout)
+    // Pérdida de visibilidad por humo: extinción de Beer-Lambert a lo largo del rayo de vista
+    if (u_SmokeActive)
     {
-        result *= 0.18;
+        float dist = length(viewPos - FragPos);
+        float sigma = 0.0;
+        for (int k = 0; k < 6; ++k) sigma += smokeAt(mix(viewPos, FragPos, (float(k) + 0.5) / 6.0));
+        sigma = sigma / 6.0 * u_SmokeExtinction;
+        float transmittance = exp(-sigma * dist);
+        vec3 smokeColor = toLinear(vec3(0.32, 0.31, 0.30)) * (u_Blackout ? 0.25 : 1.0);
+        result = mix(smokeColor, result, transmittance);
     }
 
     // Corrección Gamma 2.2 según LearnOpenGL (Joey de Vries)
+    result *= exp2(u_Exposure);
     if (u_GammaCorrection)
     {
-        result = pow(result, vec3(1.0 / 2.2));
+        result = (u_ToneMap == 1) ? agxDisplay(result) : pow(result, vec3(1.0 / 2.2));
     }
 
     // Efecto de Viñeta Cinemática (oscurecimiento suave perimetral estilo videojuego)

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <fstream>
 #include <glm/gtc/constants.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 std::map<std::string, std::shared_ptr<Model>> Avatar::s_memberModels;
 
@@ -139,14 +140,118 @@ void Avatar::setAnimationState(AvatarAnimState newState, float blendDuration)
 
 void Avatar::sitOnSeat(const glm::vec3& seatPos, float seatYaw)
 {
+    // Compatibilidad: seatPos a nivel del piso, asiento estándar de 0.45 m
+    sitOnSeatSurface(seatPos + glm::vec3(0.0f, 0.45f, 0.0f), seatYaw, 0.45f);
+}
+
+void Avatar::sitOnSeatSurface(const glm::vec3& seatSurface, float facingYawDeg, float seatHeight)
+{
     if (isSitting) return;
     preSitPosition = transform.Position;
     preSitYaw = transform.Rotation.y;
     isSitting = true;
-    transform.Position = seatPos;
-    transform.Rotation.y = seatYaw;
     isMoving = false;
+    // El clip 'sit' dobla caderas y rodillas pero deja la pelvis a la altura de pie (≈0.92 m): se baja la raíz.
+    // Objetivo: articulación de la cadera ~9 cm sobre la superficie (espesor del muslo). Si con eso las suelas
+    // atravesaran el piso (piernas largas / asiento bajo) se sube lo justo para apoyarlas: nunca pies dentro del piso.
+    constexpr float kHipAboveSeat = 0.09f;
+    const SitMetrics m = sitMetrics();
+    const float floorY = seatSurface.y - seatHeight;
+    float rootY = seatSurface.y + kHipAboveSeat - m.pelvisY;
+    // Piernas largas: se reparte el desfase; la suela puede hundirse hasta 3.5 cm (espesor de la suela del zapato)
+    rootY = std::max(rootY, floorY - m.soleY - 0.035f);
+    const float r = glm::radians(facingYawDeg);
+    const glm::vec3 forward(-std::sin(r), 0.0f, -std::cos(r));   // frente del modelo (-Z) girado
+    glm::vec3 root = seatSurface - forward * 0.04f;                // cadera sobre el tercio posterior del asiento
+    root.y = rootY;
+    transform.Position = root;
+    transform.Rotation.y = facingYawDeg;
     setAnimationState(AvatarAnimState::Sit, 0.20f);
+}
+
+Avatar::SitMetrics Avatar::sitMetrics() const
+{
+    static std::map<const Model*, SitMetrics> cache;
+    auto model = getModelForAvatar(name);
+    SitMetrics out;
+    if (!model || !model->hasAnimation("sit")) return out;
+    auto it = cache.find(model.get());
+    if (it != cache.end()) return it->second;
+    // Pose 'sit' sin mezcla, en espacio de modelo
+    Animator tmp;
+    tmp.playAnimation(model->getAnimation("sit"), 0.0f);
+    tmp.updateAnimation(0.0f);
+    const auto& fin = tmp.getFinalBoneMatrices();
+    const auto& bmap = model->getBoneInfoMap();
+    auto pel = bmap.find("pelvis");
+    if (pel != bmap.end()) out.pelvisY = (fin[pel->second.id] * glm::inverse(pel->second.offset))[3].y;
+    float minY = 1e9f;
+    for (const auto& mesh : model->meshes)
+        for (size_t i = 0; i < mesh.vertices.size(); i += 2)
+        {
+            const Vertex& v = mesh.vertices[i];
+            glm::vec4 p(0.0f);
+            float ws = 0.0f;
+            for (int k = 0; k < MAX_BONE_INFLUENCE; ++k)
+                if (v.BoneIDs[k] >= 0 && v.BoneIDs[k] < static_cast<int>(fin.size()) && v.Weights[k] > 0.0f)
+                {
+                    p += v.Weights[k] * (fin[v.BoneIDs[k]] * glm::vec4(v.Position, 1.0f));
+                    ws += v.Weights[k];
+                }
+            if (ws > 0.0f) minY = std::min(minY, p.y);
+        }
+    if (minY < 1e8f) out.soleY = minY;
+    cache[model.get()] = out;
+    return out;
+}
+
+float Avatar::pelvisRestHeight() const
+{
+    auto model = getModelForAvatar(name);
+    if (model)
+    {
+        const auto& m = model->getBoneInfoMap();
+        auto it = m.find("pelvis");
+        if (it == m.end()) it = m.find("Pelvis");
+        if (it != m.end()) return glm::inverse(it->second.offset)[3].y;
+    }
+    return 0.92f;
+}
+
+float Avatar::yawForDirection(const glm::vec3& dir)
+{
+    // Los GLB de Personajes_UNT miran hacia -Z en espacio de modelo (medido: mandíbula y dedos de los pies
+    // en -Z, tests/test_avatar_pose). Rotation.y = θ lleva -Z a (-sin θ, 0, -cos θ).
+    return glm::degrees(std::atan2(-dir.x, -dir.z));
+}
+
+bool Avatar::boneWorldPosition(const std::string& bone, glm::vec3& out) const
+{
+    auto model = getModelForAvatar(name);
+    if (!model) return false;
+    const auto& m = model->getBoneInfoMap();
+    auto it = m.find(bone);
+    if (it == m.end()) return false;
+    const auto& fin = animator.getFinalBoneMatrices();
+    if (it->second.id < 0 || it->second.id >= static_cast<int>(fin.size())) return false;
+    const glm::mat4 global = fin[it->second.id] * glm::inverse(it->second.offset);
+    out = glm::vec3(transform.getModelMatrix() * global * glm::vec4(0, 0, 0, 1));
+    return true;
+}
+
+glm::vec3 Avatar::skinnedWorldPosition(const Vertex& v) const
+{
+    const auto& fin = animator.getFinalBoneMatrices();
+    glm::vec4 p(0.0f);
+    float wsum = 0.0f;
+    for (int i = 0; i < MAX_BONE_INFLUENCE; ++i)
+    {
+        if (v.BoneIDs[i] < 0 || v.BoneIDs[i] >= static_cast<int>(fin.size()) || v.Weights[i] <= 0.0f) continue;
+        p += v.Weights[i] * (fin[v.BoneIDs[i]] * glm::vec4(v.Position, 1.0f));
+        wsum += v.Weights[i];
+    }
+    if (wsum <= 0.0f) p = glm::vec4(v.Position, 1.0f);
+    return glm::vec3(transform.getModelMatrix() * glm::vec4(glm::vec3(p), 1.0f));
 }
 
 void Avatar::standUp()
@@ -414,6 +519,92 @@ void Avatar::update(float deltaTime, bool emergencyActive, const Entity* buildin
     }
 }
 
+void Avatar::driveFromAgent(const glm::vec3& position, const glm::vec3& velocity, bool alert, float dt)
+{
+    isManualControlled = false;
+    const float v = glm::length(glm::vec2(velocity.x, velocity.z));
+    if (isSitting)
+    {
+        if (v < 0.05f) { animator.updateAnimation(dt); return; }
+        standUp();
+    }
+    transform.Position = position;
+    if (v > 0.08f)
+    {
+        const float targetAngle = glm::degrees(std::atan2(-velocity.x, -velocity.z));
+        float diff = targetAngle - transform.Rotation.y;
+        while (diff > 180.0f) diff -= 360.0f;
+        while (diff < -180.0f) diff += 360.0f;
+        transform.Rotation.y += diff * std::min(1.0f, dt * 10.0f);
+        setAnimationState(AvatarAnimState::Walk, 0.15f);
+        // El clip de marcha está autorado a ~1.35 m/s: la cadencia sigue a la velocidad real
+        animator.setPlaybackSpeed(std::clamp(v / 1.35f, 0.4f, 1.6f));
+    }
+    else
+    {
+        setAnimationState(alert ? AvatarAnimState::Alert : AvatarAnimState::Idle, 0.25f);
+        animator.setPlaybackSpeed(1.0f);
+    }
+    animator.updateAnimation(dt);
+}
+
+void Avatar::fixSitClip(Model& model)
+{
+    // El clip 'sit' exportado desde Personajes_UNT rota muslos y canillas con el signo invertido respecto
+    // del frente del personaje (el rig se giró 180° al exportar): las rodillas quedaban DETRÁS del cuerpo.
+    // Medido en el motor: mandíbula y dedos de los pies en -Z, rodillas del clip en +Z. Se refleja la
+    // rotación adelante/atrás de la cadena de la pierna; el pie conserva su orientación global (180° = -180°).
+    if (!model.hasAnimation("sit")) return;
+    auto sit = model.getAnimation("sit");
+    for (const char* b : { "thigh.L", "thigh.R", "shin.L", "shin.R" })
+        if (Bone* bone = sit->findBone(b)) bone->mirrorRotationsFrontBack();
+}
+
+void Avatar::relaxArms(Model& model)
+{
+    // Los clips de pie exportados dejan los brazos abiertos ~25° (manos a 0.35-0.39 m del eje): rozan los muros
+    // y se ve rígido. Se aducen los brazos para que las manos cuelguen a ~0.26 m (postura relajada). La rotación se
+    // define en espacio de modelo alrededor del eje frontal (Z) y se lleva al espacio local del hueso con la pose
+    // de enlace del padre (clavícula): r' = P^-1 · Q · P · r.
+    if (!model.hasAnimation("idle")) return;
+    const auto& bmap = model.getBoneInfoMap();
+    auto bindGlobal = [&](const std::string& b) -> glm::mat4 {
+        auto it = bmap.find(b);
+        return it == bmap.end() ? glm::mat4(1.0f) : glm::inverse(it->second.offset);
+    };
+    Animator tmp;
+    tmp.playAnimation(model.getAnimation("idle"), 0.0f);
+    tmp.updateAnimation(0.0f);
+    const auto& fin = tmp.getFinalBoneMatrices();
+    auto posed = [&](const std::string& b) -> glm::vec3 {
+        auto it = bmap.find(b);
+        if (it == bmap.end()) return glm::vec3(0.0f);
+        return glm::vec3((fin[it->second.id] * glm::inverse(it->second.offset))[3]);
+    };
+    for (const char* side : { "L", "R" })
+    {
+        const std::string upper = std::string("upper_arm.") + side, clav = std::string("clavicle.") + side, hand = std::string("hand.") + side;
+        if (!bmap.count(upper) || !bmap.count(hand)) continue;
+        const glm::vec3 S = posed(upper), H = posed(hand);
+        const float drop = S.y - H.y;
+        if (drop < 0.2f) continue;
+        const float sideSign = H.x >= 0.0f ? 1.0f : -1.0f;
+        const float alpha = std::atan2(std::abs(H.x) - std::abs(S.x), drop);
+        const float beta = std::atan2(std::max(0.26f - std::abs(S.x), 0.02f), drop);
+        const float theta = alpha - beta;                       // > 0: hay que cerrar el brazo
+        if (theta <= glm::radians(1.0f)) continue;
+        // Girar alrededor de +Z por -θ lleva una mano del lado +X hacia el centro (y viceversa)
+        const glm::quat Q = glm::angleAxis(-theta * sideSign, glm::vec3(0, 0, 1));
+        const glm::quat P = glm::quat_cast(glm::mat3(bindGlobal(clav)));
+        const glm::quat corr = glm::normalize(glm::inverse(P) * Q * P);
+        for (const char* clip : { "idle", "walk", "turn", "react" })
+        {
+            if (!model.hasAnimation(clip)) continue;
+            if (Bone* bone = model.getAnimation(clip)->findBone(upper)) bone->premultiplyRotations(corr);
+        }
+    }
+}
+
 std::shared_ptr<Model> Avatar::getModelForAvatar(const std::string& name)
 {
     std::string memberKey = "joserh";
@@ -436,6 +627,8 @@ std::shared_ptr<Model> Avatar::getModelForAvatar(const std::string& name)
         testReal.close();
         auto newModel = std::make_shared<Model>(realPath);
         s_memberModels[memberKey] = newModel;
+        fixSitClip(*newModel);
+        relaxArms(*newModel);
         return newModel;
     }
     testReal.close();
@@ -448,6 +641,8 @@ std::shared_ptr<Model> Avatar::getModelForAvatar(const std::string& name)
         testPlaceholder.close();
         auto newModel = std::make_shared<Model>(placeholderPath);
         s_memberModels[memberKey] = newModel;
+        fixSitClip(*newModel);
+        relaxArms(*newModel);
         return newModel;
     }
     testPlaceholder.close();

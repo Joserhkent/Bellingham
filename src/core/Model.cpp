@@ -51,9 +51,11 @@ bool Model::intersectRayTriangles(const Ray& worldRay, const glm::mat4& modelMat
     glm::vec3 bestPoint(0.0f);
     bool hitFound = false;
     Vertex bestVertex;
+    lastHitMesh = -1;
 
-    for (const auto& mesh : meshes)
+    for (size_t mi = 0; mi < meshes.size(); ++mi)
     {
+        const auto& mesh = meshes[mi];
         float meshT = 0.0f;
         glm::vec3 meshPoint(0.0f);
         Vertex meshVertex;
@@ -65,6 +67,7 @@ bool Model::intersectRayTriangles(const Ray& worldRay, const glm::mat4& modelMat
                 bestPoint = meshPoint;
                 bestVertex = meshVertex;
                 hitFound = true;
+                lastHitMesh = static_cast<int>(mi);
             }
         }
     }

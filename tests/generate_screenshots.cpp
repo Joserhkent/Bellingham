@@ -1,5 +1,6 @@
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
+#include "core/Platform.h"
 #include <glm/glm.hpp>
 #include <iostream>
 #include <vector>
@@ -19,7 +20,9 @@
 #include "../src/core/ShadowMap.h"
 #include "../src/core/TextureGenerator.h"
 #include "../src/core/MathPipeline.h"
-#include "../src/nav/NavGraph.h"
+#include "../src/nav/NavMesh.h"
+#include "../src/sim/CrowdSimulator.h"
+#include "../src/app/CommandEval.h"
 #include "../src/nav/Avatar.h"
 #include "../src/ui/Gizmo.h"
 #include "../src/core/DoorSystem.h"
@@ -111,7 +114,8 @@ int main()
 {
     mkdir("screenshots", 0777);
 
-    if (!glfwInit())
+    grafik::enterProjectRoot();
+    if (!grafik::initGlfw())
     {
         std::cerr << "Error inicializando GLFW para capturas\n";
         return -1;
@@ -196,25 +200,25 @@ int main()
         cube.material.roughnessMap = roughnessMap;
         cube.material.hasRoughnessMap = true;
 
-        NavGraph navGraph(true); // Usar grafo de navegación del pabellón UNT
-        navGraph.updateDynamicObstacle(obstacle.getWorldAABB(), 0.35f, 2.0f);
-        std::vector<int> activePath = navGraph.findPathAStar(19, 35);
+        NavMesh navMesh;
+        if (!navMesh.load("assets/data/navigation_graph.json", "assets/data/rooms.json")) return 1;
+        const auto team = defaultTeam();
+        CrowdSimulator sim;
+        sim.init(&navMesh, team);
+        ScenarioParams sp = ScenarioParams::defaults(ScenarioType::Fire);
+        sp.agentCount = 30;
+        sim.loadScenario(sp);
+        for (int i = 0; i < 400; ++i) sim.update(0.02f);   // 8 s: rutas de evacuación ya trazadas
 
-        std::vector<Avatar> teamAvatars = {
-            Avatar("Joserh Kent (Líder)", glm::vec3(0.10f, 0.85f, 0.70f), 3.2f, 0.4f, 19, 35, "Zona Segura Oeste (Planta Baja)"),
-            Avatar("Jean Pierre", glm::vec3(0.95f, 0.55f, 0.15f), 2.9f, 0.9f, 15, 35, "Zona Segura Oeste (Planta Baja)"),
-            Avatar("Joaquin Charcape", glm::vec3(0.85f, 0.30f, 0.85f), 2.7f, 1.4f, 17, 45, "Zona Segura Este (Planta Baja)"),
-            Avatar("Alex Velasquez", glm::vec3(0.35f, 0.90f, 0.20f), 3.0f, 1.8f, 21, 35, "Zona Segura Oeste (Planta Baja)"),
-            Avatar("Arnold Vasquez", glm::vec3(0.95f, 0.85f, 0.20f), 2.6f, 2.2f, 25, 45, "Zona Segura Este (Planta Baja)")
-        };
-
-        for (size_t i = 0; i < teamAvatars.size(); ++i)
+        std::vector<Avatar> teamAvatars;
+        for (const auto& t : team)
         {
-            std::vector<int> p = navGraph.findPathAStar(teamAvatars[i].startNodeId, teamAvatars[i].goalNodeId);
-            teamAvatars[i].setPath(navGraph.getPathWaypoints(p));
-            teamAvatars[i].transform.Position.x += (static_cast<float>(i % 3) - 1.0f) * 0.25f;
-            teamAvatars[i].transform.Position.z += (i % 2 == 0 ? 0.2f : -0.2f);
+            teamAvatars.emplace_back(t.name, t.color, t.speed, 0.0f);
+            teamAvatars.back().isPlaceholder = false;
+            const auto& a = sim.agents()[sim.findAgentByKey(t.key)];
+            teamAvatars.back().driveFromAgent(a.position, a.velocity, false, 0.016f);
         }
+        const auto activePaths = sim.activePaths();
 
         DoorSystem doorSystem;
         doorSystem.init("assets/data/doors.json", "");
@@ -317,7 +321,7 @@ int main()
             cube.draw(modelShader);
             for (const auto& av : teamAvatars) av.draw(modelShader);
 
-            navGraph.draw(view, proj, lineShader, activePath);
+            navMesh.draw(view, proj, lineShader, activePaths, false);
             glFlush();
         };
 
@@ -437,7 +441,7 @@ int main()
 
         // 10. Captura del Grafo de Navegación A* del Pabellón con Escaleras Completas a Planta Baja
         glClear(GL_DEPTH_BUFFER_BIT);
-        navGraph.draw(cam.getViewMatrix(), cam.getProjectionMatrix(aspect), lineShader, activePath);
+        navMesh.draw(cam.getViewMatrix(), cam.getProjectionMatrix(aspect), lineShader, activePaths, false);
         glFlush();
         savePNG("screenshots/10_grafo_pabellon_p3_sin_colisiones.png", W, H);
 
@@ -456,7 +460,7 @@ int main()
             av.draw(modelShader);
         }
         glClear(GL_DEPTH_BUFFER_BIT);
-        navGraph.draw(cam.getViewMatrix(), cam.getProjectionMatrix(aspect), lineShader, activePath);
+        navMesh.draw(cam.getViewMatrix(), cam.getProjectionMatrix(aspect), lineShader, activePaths, false);
         glFlush();
         savePNG("screenshots/11_evacuacion_5_integrantes_pabellon.png", W, H);
 
@@ -477,7 +481,7 @@ int main()
             av.draw(modelShader);
         }
         glClear(GL_DEPTH_BUFFER_BIT);
-        navGraph.draw(cam.getViewMatrix(), cam.getProjectionMatrix(aspect), lineShader, activePath);
+        navMesh.draw(cam.getViewMatrix(), cam.getProjectionMatrix(aspect), lineShader, activePaths, false);
         glFlush();
         savePNG("screenshots/12_modo_blackout_corte_energia.png", W, H);
 
@@ -508,11 +512,16 @@ int main()
 
         // BUG 3 (DESPUÉS): Avatar sentado en carpeta/silla de aula (cadera en asiento, muslos horizontales, 90° de flexión)
         for (auto& leaf : doorSystem.leaves) leaf.currentAngle = 0.0f;
-        teamAvatars[0].sitOnSeat(glm::vec3(20.58f, 8.0f, -16.475f), 90.0f);
-        teamAvatars[0].applyManualLocomotion(glm::vec3(0.0f), 0.5f, glm::vec3(0.0f));
+        // Anclaje real de assets/data/seats_v2.json (P3_LAB_C_CARPETA_CENTRAL): superficie a 8.47 m, tablero hacia -X
+        teamAvatars[0].sitOnSeatSurface(glm::vec3(20.59f, 8.47f, -16.475f), Avatar::yawForDirection(glm::vec3(-1, 0, 0)), 0.47f);
+        for (int f = 0; f < 20; ++f) teamAvatars[0].getAnimator().updateAnimation(1.0f / 30.0f);
         cam.reset(glm::vec3(22.6f, 9.25f, -15.5f), -155.0f, -18.0f);
         renderScene(LightingModel::BLINN_PHONG, false, -1);
         savePNG("screenshots/bug3_after_avatar_sentado.png", W, H);
+        cam.reset(glm::vec3(20.45f, 9.0f, -14.3f), -90.0f, -14.0f);   // vista lateral: muslos, rodillas y pies
+        renderScene(LightingModel::BLINN_PHONG, false, -1);
+        savePNG("screenshots/bug3_after_avatar_sentado_lateral.png", W, H);
+        teamAvatars[0].standUp();
 
         // BUG 4 (DESPUÉS): Tramo de pared completado en Piso 3 hacia la Escuela Profesional
         teamAvatars[0].transform.Position = glm::vec3(10.5f, 8.0f, -10.5f);

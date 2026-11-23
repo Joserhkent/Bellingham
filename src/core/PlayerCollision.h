@@ -42,6 +42,7 @@ public:
     std::vector<ColliderAABB> dynamicColliders;
     bool noclip{false};
     float playerRadius{0.22f}; // Radio cilíndrico del jugador optimizado para paso libre por puertas (GTA/Source style)
+    float avatarBodyRadius{0.36f}; // Integrante con cuerpo visible: cubre manos y brazos (medido en test_avatar_pose); 0.6 m < puertas de 0.9 m
     float playerHeight{1.75f}; // Altura anatómica completa
     float eyeHeight{1.65f};    // Nivel visual de ojos para cámara FPS
 
@@ -144,7 +145,7 @@ public:
     float currentEyeHeight{1.65f};
     float standingPlayerHeight{1.75f};
     float crouchingPlayerHeight{1.05f};
-    float jumpImpulse{5.0f}; // Salto ágil (~1.2m de altura máxima)
+    float jumpImpulse{3.0f}; // v0 = sqrt(2 g h) con h ≈ 0.46 m (salto vertical de una persona promedio)
 
     void jump(float impulse = -1.0f)
     {
@@ -280,7 +281,7 @@ public:
                 // Si estamos en el aire (saltando con impulso vertical o cayendo al vacío)
                 if (!isGrounded)
                 {
-                    verticalVelocity -= 14.0f * deltaTime; // Gravedad g = 14 m/s^2
+                    verticalVelocity -= 9.81f * deltaTime; // Gravedad terrestre g = 9.81 m/s^2
                     footPos.y += verticalVelocity * deltaTime;
 
                     // Si está cayendo y alcanza o supera la cota de suelo, aterriza

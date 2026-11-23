@@ -43,6 +43,9 @@ struct DoorPortal
     std::vector<size_t> leafIndices;
     glm::vec3 closedMin{0.0f};
     glm::vec3 closedMax{0.0f};
+    bool locked{false};          // bloqueada por orden (voz/interfaz): cerrada y sin interacción
+    float autoCloseTimer{0.0f};  // cierre automático tras el paso de agentes
+    bool autoOpened{false};
 };
 
 /**
@@ -77,6 +80,10 @@ public:
 
     bool toggleNearestPortal();
     bool togglePortal(int portalIndex);
+    // Apertura automática al paso de los agentes simulados (las puertas de la malla son transitables)
+    void autoOpenForAgents(const std::vector<glm::vec3>& agentPositions, float dt, float radius = 1.4f);
+    bool setPortalLocked(const std::string& portalId, bool locked);
+    int findPortal(const std::string& portalId) const;
 
     bool hasHoveredPortal() const { return hoveredPortalIndex >= 0; }
     std::string getHoveredPortalPrompt() const;

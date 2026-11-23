@@ -36,3 +36,11 @@ docs/avatares/raw/
 assets/audio/recordings/
 *.wav
 *.mp3
+
+# Voz: modelos Whisper (se descargan con tools/descargar_modelos.sh), registros y grabaciones
+models/whisper/*.bin
+logs/
+data/voz/
+# Resultados regenerables (experimentos, métricas, capturas automáticas)
+results/
+screenshot_manual.png

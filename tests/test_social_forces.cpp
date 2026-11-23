@@ -4,11 +4,13 @@
 #include <vector>
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
+#include "core/Platform.h"
 #include <glm/glm.hpp>
 #include "sim/SocialForce.h"
 #include "sim/CrowdAgent.h"
 #include "sim/CrowdSimulator.h"
-#include "nav/NavGraph.h"
+#include "nav/NavMesh.h"
+#include "app/CommandEval.h"
 #include "nav/Avatar.h"
 
 int main()
@@ -19,7 +21,8 @@ int main()
     std::cout << "========================================================\n";
 
     // Inicializar contexto OpenGL 3.3 Core headless para creación de mallas GPU (CapsuleMesh)
-    if (!glfwInit())
+    grafik::enterProjectRoot();
+    if (!grafik::initGlfw())
     {
         std::cerr << "Fallo al inicializar GLFW.\n";
         return 1;
@@ -152,40 +155,25 @@ int main()
     // -------------------------------------------------------------
     std::cout << "\n[Test 5] Simulacion integrada de evacuacion de multitud (40 agentes)...\n";
     {
-        NavGraph nav(true);
+        NavMesh nav;
+        assert(nav.load("assets/data/navigation_graph.json", "assets/data/rooms.json"));
         CrowdSimulator sim;
-        sim.init(&nav, 35); // 5 miembros + 35 fondo = 40 agentes
+        sim.init(&nav, defaultTeam());
+        ScenarioParams p = ScenarioParams::defaults(ScenarioType::Fire);
+        p.agentCount = 35;   // 5 integrantes + 35 de fondo
+        sim.loadScenario(p);
+        assert(static_cast<int>(sim.agents().size()) == 40);
+        assert(sim.alarmActive());
 
-        assert(sim.getTotalAgents() == 40);
-        assert(sim.getEvacuatedCount() == 0);
-        std::cout << "  Agentes inicializados: " << sim.getTotalAgents() << " (5 integrantes + 35 fondo)\n";
-
-        sim.startEvacuation();
-        assert(sim.isEvacuationActive());
-
-        // Avanzar simulación 200 pasos (4.0 segundos a dt = 0.02s)
-        for (int step = 0; step < 200; ++step)
+        for (int step = 0; step < 200; ++step) sim.update(0.02f);   // 4 s
+        const auto st = sim.stats();
+        std::cout << "  Tiempo simulado = " << sim.simTime() << " s | evacuando " << st.evacuating << " | evacuados "
+                  << st.evacuated << " | velocidad media " << st.meanSpeed << " m/s\n";
+        for (const auto& ag : sim.agents())
         {
-            sim.update(0.02f);
-        }
-
-        std::cout << "  Tiempo simulado = " << sim.getSimulationTime() << " s\n";
-        std::cout << "  Agentes en transito = " << sim.getInTransitCount() << "\n";
-        std::cout << "  Agentes evacuados = " << sim.getEvacuatedCount() << "\n";
-        std::cout << "  Agentes con cuello de botella/atrapados = " << sim.getTrappedCount() << "\n";
-        std::cout << "  Riesgo promedio de multitud = " << sim.getAverageRiskScore() << " / 100\n";
-
-        auto topRisk = sim.getTopRiskAgents(5);
-        assert(!topRisk.empty());
-        std::cout << "  Top 1 agente de mayor riesgo: " << topRisk[0]->name
-                  << " (Riesgo: " << topRisk[0]->riskScore
-                  << " | Movilidad: " << (topRisk[0]->mobility == MobilityProfile::REDUCED ? "REDUCIDA" : "NORMAL") << ")\n";
-
-        // Ningún agente debe estar en NaN o infinito
-        for (const auto& ag : sim.getAgents())
-        {
-            assert(!std::isnan(ag.position.x) && !std::isnan(ag.position.z));
-            assert(!std::isnan(ag.velocity.x) && !std::isnan(ag.velocity.z));
+            assert(std::isfinite(ag.position.x) && std::isfinite(ag.position.z));
+            assert(std::isfinite(ag.velocity.x) && std::isfinite(ag.velocity.z));
+            assert(glm::length(ag.velocity) < 2.6f);
         }
         std::cout << "  Validacion de estabilidad numerica y finitud: 100% ESTABLE -> CORRECTO\n";
     }

@@ -5,6 +5,7 @@
 #include <iomanip>
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
+#include "core/Platform.h"
 #include <glm/glm.hpp>
 #include "../src/core/Ray.h"
 #include "../src/core/Model.h"
@@ -18,7 +19,8 @@ int main()
     std::cout << "========================================================\n";
 
     // 1. Inicializar GLFW y GLAD en modo headless
-    if (!glfwInit())
+    grafik::enterProjectRoot();
+    if (!grafik::initGlfw())
     {
         std::cerr << "Error: no se pudo inicializar GLFW.\n";
         return -1;

@@ -39,6 +39,17 @@ public:
 
     mutable Vertex lastHitVertex;
     mutable bool hasHitVertex{false};
+    // Picking: triángulo impactado (malla, índice, baricéntricas y vértices en mundo)
+    struct HitInfo
+    {
+        bool valid{false};
+        int mesh{-1};
+        int triangle{-1};
+        glm::vec3 barycentric{0.0f};
+        glm::vec3 worldVertices[3]{};
+        glm::vec3 worldNormal{0.0f};
+    };
+    mutable HitInfo lastHit;
 
     // Jerarquía del Grafo de Escena (Scene Graph)
     Entity* parent{nullptr};

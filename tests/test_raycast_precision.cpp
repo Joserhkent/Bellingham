@@ -3,13 +3,13 @@
 #include <vector>
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
+#include "core/Platform.h"
 #include "../src/core/Ray.h"
 #include "../src/core/AABB.h"
 #include "../src/core/Transform.h"
 #include "../src/core/CubeMesh.h"
 #include "../src/core/Model.h"
 #include "../src/core/Entity.h"
-#include "../src/nav/NavGraph.h"
 
 int main()
 {
@@ -18,7 +18,8 @@ int main()
     std::cout << "========================================================\n";
 
     // Inicializar GLFW y GLAD en modo invisible para permitir operaciones VAO/VBO de Mesh
-    if (!glfwInit()) {
+    grafik::enterProjectRoot();
+    if (!grafik::initGlfw()) {
         std::cerr << "Error inicializando GLFW para test unitario\n";
         return -1;
     }
@@ -185,10 +186,21 @@ int main()
         std::cout << "\n[TEST] Restauracion individual con R: 100% CORRECTA\n";
 
         // =========================================================================
-        // VALIDACIÓN DE ARISTAS DEL GRAFO CONTRA MUROS DEL EDIFICIO (FASE 1)
+        // PICKING CON TRIÁNGULO: el punto reportado debe reconstruirse con las baricéntricas
         // =========================================================================
-        NavGraph navGraph;
-        navGraph.validateEdgesAgainstBuilding(buildingEntity);
+        {
+            float t = 0.0f;
+            glm::vec3 p(0.0f);
+            const bool hit = buildingEntity.intersectRay(rayA, t, p, true);
+            assert(hit && buildingEntity.lastHit.valid);
+            const auto& h = buildingEntity.lastHit;
+            assert(h.triangle >= 0 && h.mesh >= 0);
+            const glm::vec3 rec = h.barycentric.x * h.worldVertices[0] + h.barycentric.y * h.worldVertices[1] + h.barycentric.z * h.worldVertices[2];
+            assert(glm::distance(rec, p) < 1e-3f);
+            assert(std::abs(h.barycentric.x + h.barycentric.y + h.barycentric.z - 1.0f) < 1e-4f);
+            std::cout << "[TEST] Triangulo impactado: malla " << h.mesh << ", #" << h.triangle << " | error de reconstruccion "
+                      << glm::distance(rec, p) << " m -> CORRECTO\n";
+        }
 
         std::cout << "\nTODAS LAS PRUEBAS UNITARIAS DE LAS ETAPAS 4, 5 Y FASE 1 PASARON EXITOSAMENTE.\n";
     }

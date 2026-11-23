@@ -33,6 +33,7 @@ void BVH::build(const std::vector<Vertex>& vertices, const std::vector<unsigned 
             glm::vec3 bMin = glm::min(tri.v0.Position, glm::min(tri.v1.Position, tri.v2.Position));
             glm::vec3 bMax = glm::max(tri.v0.Position, glm::max(tri.v1.Position, tri.v2.Position));
             tri.bounds = AABB(bMin - glm::vec3(1e-4f), bMax + glm::vec3(1e-4f));
+            tri.index = static_cast<int>(triangles.size());
 
             triangles.push_back(tri);
         }
@@ -51,6 +52,7 @@ void BVH::build(const std::vector<Vertex>& vertices, const std::vector<unsigned 
             glm::vec3 bMin = glm::min(tri.v0.Position, glm::min(tri.v1.Position, tri.v2.Position));
             glm::vec3 bMax = glm::max(tri.v0.Position, glm::max(tri.v1.Position, tri.v2.Position));
             tri.bounds = AABB(bMin - glm::vec3(1e-4f), bMax + glm::vec3(1e-4f));
+            tri.index = static_cast<int>(triangles.size());
 
             triangles.push_back(tri);
         }
@@ -158,6 +160,7 @@ bool BVH::intersectRay(const Ray& localRay, float& outT, glm::vec3& outLocalHit,
 {
     lastAABBTests = 0;
     lastTriTests = 0;
+    lastHitTriangle = -1;
 
     if (!isBuilt || nodes.empty()) return false;
 
@@ -203,6 +206,9 @@ bool BVH::intersectRay(const Ray& localRay, float& outT, glm::vec3& outLocalHit,
                         closestT = t;
                         hitFound = true;
                         outLocalHit = localRay.getPoint(t);
+                        lastHitTriangle = tri.index;
+                        lastHitUV = glm::vec2(u, v);
+                        lastHitTri[0] = tri.v0.Position; lastHitTri[1] = tri.v1.Position; lastHitTri[2] = tri.v2.Position;
 
                         float d0 = glm::distance(tri.v0.Position, outLocalHit);
                         float d1 = glm::distance(tri.v1.Position, outLocalHit);
@@ -237,6 +243,7 @@ bool BVH::intersectRayLinear(const Ray& localRay, float& outT, glm::vec3& outLoc
 {
     lastAABBTests = 0;
     lastTriTests = 0;
+    lastHitTriangle = -1;
 
     float closestT = 1e9f;
     bool hitFound = false;
@@ -255,6 +262,9 @@ bool BVH::intersectRayLinear(const Ray& localRay, float& outT, glm::vec3& outLoc
                 closestT = t;
                 hitFound = true;
                 outLocalHit = localRay.getPoint(t);
+                lastHitTriangle = tri.index;
+                lastHitUV = glm::vec2(u, v);
+                lastHitTri[0] = tri.v0.Position; lastHitTri[1] = tri.v1.Position; lastHitTri[2] = tri.v2.Position;
 
                 float d0 = glm::distance(tri.v0.Position, outLocalHit);
                 float d1 = glm::distance(tri.v1.Position, outLocalHit);

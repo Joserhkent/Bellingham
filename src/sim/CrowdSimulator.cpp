@@ -1,571 +1,1204 @@
 #include "CrowdSimulator.h"
-#include "../nav/Avatar.h"
-#include <algorithm>
-#include <random>
-#include <cmath>
-#include <fstream>
+#include "CrowdRenderer.h"
+#include "../core/CapsuleMesh.h"
+#include "../core/CubeMesh.h"
+#include "../core/Shader.h"
 
-CrowdSimulator::CrowdSimulator()
-    : m_BackgroundAgentCount(35)
+#include <glm/gtc/matrix_transform.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <iostream>
+#include <sstream>
+#include <unordered_map>
+
+namespace
 {
-    m_AgentMesh = std::make_unique<CapsuleMesh>(0.25f, 1.75f, 16, 8);
+    constexpr float kMaxAccel = 6.0f;          // m/s²: cota física (la marcha cómoda está en 1-2 m/s²)
+    constexpr float kArriveRadius = 0.35f;
+    constexpr float kStairSpeedFactor = 0.62f; // velocidad horizontal en escaleras (Fruin 1971: ~0.6 v0)
+    constexpr float kExitReach = 0.9f;
+    constexpr float kNavErosion = 0.20f;       // radio de agente usado al hornear navigation_graph.json
+    constexpr float kWallA = 300.0f;           // N: repulsión de muro (la restricción dura a la malla evita penetrar)
+    constexpr float kWallB = 0.06f;            // m
+
+    bool isMovingState(AgentState s)
+    {
+        return s == AgentState::Explore || s == AgentState::Evacuate || s == AgentState::Assist ||
+               s == AgentState::GoTo || s == AgentState::Follow;
+    }
+
+    int64_t binKey(int floor, float x, float z)
+    {
+        return (static_cast<int64_t>(floor) << 42) ^ (static_cast<int64_t>(std::floor(x) + 4096) << 21) ^
+               static_cast<int64_t>(std::floor(z) + 4096);
+    }
+
+    std::unique_ptr<CubeMesh> g_cube;
 }
 
+const char* agentStateName(AgentState s)
+{
+    switch (s)
+    {
+    case AgentState::Idle: return "reposo";
+    case AgentState::Explore: return "explorar";
+    case AgentState::Warn: return "advertir";
+    case AgentState::Evacuate: return "evacuar";
+    case AgentState::Assist: return "auxiliar";
+    case AgentState::Wait: return "esperar";
+    case AgentState::GoTo: return "desplazarse";
+    case AgentState::Follow: return "seguir";
+    case AgentState::Stopped: return "detenido";
+    case AgentState::Evacuated: return "evacuado";
+    case AgentState::Incapacitated: return "incapacitado";
+    }
+    return "?";
+}
+
+glm::mat4 CrowdAgent::getModelMatrix(float alpha) const
+{
+    const glm::vec3 p = renderPosition(alpha);
+    glm::mat4 m = glm::translate(glm::mat4(1.0f), p);
+    const glm::vec2 v(velocity.x, velocity.z);
+    if (glm::length(v) > 0.05f) m = glm::rotate(m, std::atan2(velocity.x, velocity.z), glm::vec3(0, 1, 0));
+    return glm::scale(m, glm::vec3(radius / 0.22f, height / 1.65f, radius / 0.22f));
+}
+
+CrowdSimulator::CrowdSimulator() = default;
 CrowdSimulator::~CrowdSimulator() = default;
 
-void CrowdSimulator::init(NavGraph* navGraph, int backgroundAgentCount)
+void CrowdSimulator::init(NavMesh* nav, const std::vector<TeamMemberSpec>& team)
 {
-    m_NavGraph = navGraph;
-    m_BackgroundAgentCount = std::clamp(backgroundAgentCount, 10, 80);
-    initPabellonObstacles();
-    spawnAgents();
+    m_nav = nav;
+    m_team = team;
+    m_params = ScenarioParams::defaults(ScenarioType::Normal);
 }
 
-void CrowdSimulator::setBackgroundAgentCount(int count)
+float CrowdSimulator::sampleNormal(float mean, float std, float lo, float hi)
 {
-    m_BackgroundAgentCount = std::clamp(count, 10, 80);
-    spawnAgents();
+    std::normal_distribution<float> d(mean, std);
+    return std::clamp(d(m_rng), lo, hi);
 }
 
-void CrowdSimulator::initPabellonObstacles()
+glm::vec3 CrowdSimulator::randomCellInRoom(const NavRoom& room, int attempts)
 {
-    m_WallAABBs.clear();
-
-    // 1. Cargar exhaustivamente los 232 prismas colisionadores reales del edificio
-    std::ifstream file("assets/data/wall_colliders.json");
-    if (!file.is_open()) file.open("../assets/data/wall_colliders.json");
-    if (file.is_open())
+    std::uniform_real_distribution<float> ux(room.boundsMin.x + 0.4f, std::max(room.boundsMin.x + 0.41f, room.boundsMax.x - 0.4f));
+    std::uniform_real_distribution<float> uz(room.boundsMin.z + 0.4f, std::max(room.boundsMin.z + 0.41f, room.boundsMax.z - 0.4f));
+    for (int i = 0; i < attempts; ++i)
     {
-        std::string line;
-        while (std::getline(file, line))
+        glm::vec3 p(ux(m_rng), room.position.y, uz(m_rng));
+        const int c = m_nav->cellAt(p);
+        if (c >= 0 && !m_nav->isBlocked(c) && m_nav->nodeKind(c) == NavNodeKind::Floor)
         {
-            size_t minPos = line.find("\"min\": [");
-            size_t maxPos = line.find("\"max\": [");
-            if (minPos != std::string::npos && maxPos != std::string::npos)
+            p.y = m_nav->nodePosition(c).y;
+            bool clear = true;
+            for (const auto& a : m_agents)
+                if (glm::distance(a.position, p) < 0.65f) { clear = false; break; }
+            if (clear) return p;
+        }
+    }
+    return room.position;
+}
+
+void CrowdSimulator::loadScenario(const ScenarioParams& params)
+{
+    m_params = params;
+    m_rng.seed(params.seed);
+    m_agents.clear();
+    m_hazards = HazardState{};
+    m_lastFireBlockRadius = -1.0f;
+    m_scenarioStair = -1;
+    m_time = 0.0f;
+    m_alarmTime = -1.0f;
+    m_accumulator = 0.0f;
+    m_alarm = false;
+    m_finished = false;
+    m_density.clear();
+    m_contactPrev.clear();
+    if (!m_nav) return;
+    m_nav->clearBlocks();
+    m_placed.clear();
+    m_nav->clearExtraCost();
+    m_nav->setDensityCost({});
+    m_nav->setStairBlocked(0, false);
+    m_nav->setStairBlocked(1, false);
+    for (const auto& d : m_nav->doorIds()) m_nav->setDoorLocked(d, false);
+    m_metrics.reset(params.toJson());
+    spawnAgents();
+
+    // Peligros estáticos del escenario (se activan con la alarma, pero la geometría se decide ya con la semilla)
+    if (params.type == ScenarioType::Earthquake)
+    {
+        int stair = params.blockedStair;
+        if (stair == 2) stair = std::uniform_int_distribution<int>(0, 1)(m_rng);
+        m_scenarioStair = stair;
+        // Escombros en pasillos (fuera de ambientes), separados entre sí y lejos de las salidas
+        std::vector<int> corridor;
+        for (size_t i = 0; i < m_nav->nodeCount(); i += 7)
+        {
+            const int id = static_cast<int>(i);
+            if (m_nav->nodeKind(id) != NavNodeKind::Floor) continue;
+            if (m_nav->roomAt(m_nav->nodePosition(id))) continue;
+            bool nearExit = false;
+            for (const auto& e : m_nav->exits()) if (glm::distance(e.position, m_nav->nodePosition(id)) < 6.0f) nearExit = true;
+            if (!nearExit) corridor.push_back(id);
+        }
+        for (int attempt = 0; attempt < 12; ++attempt)
+        {
+            m_hazards.debris.clear();
+            m_nav->clearBlocks(BLOCK_DEBRIS);
+            m_nav->setStairBlocked(0, stair == 0);
+            m_nav->setStairBlocked(1, stair == 1);
+            std::shuffle(corridor.begin(), corridor.end(), m_rng);
+            for (int id : corridor)
             {
-                float x1, y1, z1, x2, y2, z2;
-                if (std::sscanf(line.c_str() + minPos + 8, "%f, %f, %f", &x1, &y1, &z1) == 3 &&
-                    std::sscanf(line.c_str() + maxPos + 8, "%f, %f, %f", &x2, &y2, &z2) == 3)
+                if (static_cast<int>(m_hazards.debris.size()) >= params.debrisCount) break;
+                const glm::vec3 p = m_nav->nodePosition(id);
+                bool farEnough = true;
+                for (const auto& d : m_hazards.debris) if (glm::distance(d.position, p) < 8.0f) farEnough = false;
+                if (!farEnough) continue;
+                m_hazards.debris.push_back({ p, params.debrisRadius });
+                m_nav->blockSphere(p, params.debrisRadius, BLOCK_DEBRIS);
+            }
+            // El edificio debe seguir siendo evacuable desde el piso 3 (si no, se re-sortea la configuración)
+            const NavRoom* probe = m_nav->findRoom("P3_LAB_C");
+            if (!probe || m_nav->findPathToNearestExit(probe->position, true).found()) break;
+        }
+        m_hazards.powerOut = params.powerOutage;
+        m_metrics.addEvent(0.0f, -1, "escenario", "sismo",
+                           std::string("escalera bloqueada: ") + (stair < 0 ? "ninguna" : NavMesh::stairName(stair)) +
+                               ", escombros: " + std::to_string(m_hazards.debris.size()));
+    }
+    if (params.type == ScenarioType::Congestion)
+    {
+        if (!params.closedExit.empty())
+            if (const NavExit* e = m_nav->findExit(params.closedExit))
+                m_nav->blockSphere(e->position, 2.0f, BLOCK_OBSTACLE);
+        // Obstáculos móviles (p.ej. carritos o mobiliario arrastrado) en vaivén por pasillos con visibilidad directa
+        std::vector<int> corridor;
+        for (size_t i = 0; i < m_nav->nodeCount(); i += 5)
+        {
+            const int id = static_cast<int>(i);
+            if (m_nav->nodeKind(id) == NavNodeKind::Floor && !m_nav->roomAt(m_nav->nodePosition(id))) corridor.push_back(id);
+        }
+        std::shuffle(corridor.begin(), corridor.end(), m_rng);
+        for (int a : corridor)
+        {
+            if (static_cast<int>(m_hazards.obstacles.size()) >= params.dynamicObstacleCount) break;
+            for (int b : corridor)
+            {
+                const glm::vec3 pa = m_nav->nodePosition(a), pb = m_nav->nodePosition(b);
+                const float d = glm::distance(pa, pb);
+                if (std::abs(pa.y - pb.y) < 0.1f && d > 6.0f && d < 14.0f && m_nav->lineOfSight(pa, pb))
                 {
-                    m_WallAABBs.emplace_back(
-                        glm::vec3(std::min(x1, x2), std::min(y1, y2), std::min(z1, z2)),
-                        glm::vec3(std::max(x1, x2), std::max(y1, y2), std::max(z1, z2))
-                    );
+                    DynamicObstacle o;
+                    o.a = pa; o.b = pb; o.position = pa; o.radius = params.obstacleRadius;
+                    o.phase = std::uniform_real_distribution<float>(0.0f, 6.28f)(m_rng);
+                    m_hazards.obstacles.push_back(o);
+                    break;
                 }
             }
         }
     }
-
-    if (m_WallAABBs.empty())
-    {
-        // Respaldo paramétrico si no estuviese disponible el archivo json
-        const float yP3 = 6.0f;
-        m_WallAABBs.emplace_back(glm::vec3(-35.0f, yP3 - 0.2f, -1.6f), glm::vec3(-16.0f, yP3 + 3.0f, -1.2f));
-        m_WallAABBs.emplace_back(glm::vec3(-13.5f, yP3 - 0.2f, -1.6f), glm::vec3(-2.5f, yP3 + 3.0f, -1.2f));
-        m_WallAABBs.emplace_back(glm::vec3(0.5f, yP3 - 0.2f, -1.6f), glm::vec3(14.0f, yP3 + 3.0f, -1.2f));
-        m_WallAABBs.emplace_back(glm::vec3(17.5f, yP3 - 0.2f, -1.6f), glm::vec3(35.0f, yP3 + 3.0f, -1.2f));
-        m_WallAABBs.emplace_back(glm::vec3(-35.0f, yP3 - 0.2f, 1.2f), glm::vec3(-19.5f, yP3 + 3.0f, 1.6f));
-        m_WallAABBs.emplace_back(glm::vec3(-16.5f, yP3 - 0.2f, 1.2f), glm::vec3(-6.5f, yP3 + 3.0f, 1.6f));
-        m_WallAABBs.emplace_back(glm::vec3(-3.8f, yP3 - 0.2f, 1.2f), glm::vec3(13.2f, yP3 + 3.0f, 1.6f));
-        m_WallAABBs.emplace_back(glm::vec3(16.0f, yP3 - 0.2f, 1.2f), glm::vec3(35.0f, yP3 + 3.0f, 1.6f));
-        m_WallAABBs.emplace_back(glm::vec3(-35.5f, yP3 - 0.2f, -12.0f), glm::vec3(-34.5f, yP3 + 3.0f, 12.0f));
-        m_WallAABBs.emplace_back(glm::vec3(34.5f, yP3 - 0.2f, -12.0f), glm::vec3(35.5f, yP3 + 3.0f, 12.0f));
-    }
+    m_lastBlockRevision = m_nav->blockRevision();
+    if (params.startAlarmImmediately && params.type != ScenarioType::Normal) triggerAlarm();
 }
 
 void CrowdSimulator::spawnAgents()
 {
-    m_Agents.clear();
-    m_SimulationTime = 0.0f;
-    m_IsEvacuating = false;
-
-    if (!m_NavGraph) return;
-
-    // 1. Crear los 5 agentes del Equipo (Integrantes)
-    struct TeamSpec {
-        std::string name;
-        glm::vec3 color;
-        float speed;
-        float reaction;
-        int startNode;
-        int exitNode;
-        std::string exitName;
-    };
-
-    std::vector<TeamSpec> team = {
-        { "Joserh Kent (Líder)", glm::vec3(0.10f, 0.85f, 0.70f), 3.2f, 0.4f, 15, 35, "Zona Segura Oeste (PB)" },
-        { "Jean Pierre",        glm::vec3(0.95f, 0.55f, 0.15f), 2.9f, 0.9f, 17, 35, "Zona Segura Oeste (PB)" },
-        { "Joaquin Charcape",   glm::vec3(0.85f, 0.30f, 0.85f), 2.7f, 1.4f, 23, 35, "Zona Segura Oeste (PB)" },
-        { "Alex Velasquez",     glm::vec3(0.35f, 0.90f, 0.20f), 3.0f, 1.8f, 19, 45, "Zona Segura Este (PB)" },
-        { "Arnold Vasquez",     glm::vec3(0.95f, 0.85f, 0.20f), 2.6f, 2.2f, 25, 45, "Zona Segura Este (PB)" }
-    };
-
-    int agentIdCounter = 0;
-    for (const auto& ts : team)
+    int nextId = 0;
+    for (const auto& t : m_team)
     {
-        CrowdAgent ag;
-        ag.id = agentIdCounter++;
-        ag.name = ts.name;
-        ag.isTeamMember = true;
-        ag.mobility = MobilityProfile::NORMAL;
-        ag.mass = 72.0f;
-        ag.radius = 0.25f;
-        ag.desiredSpeed = ts.speed;
-        ag.reactionDelay = ts.reaction;
-        ag.color = ts.color;
-        ag.exitName = ts.exitName;
-
-        auto pathNodes = m_NavGraph->findPathAStar(ts.startNode, ts.exitNode);
-        ag.path = m_NavGraph->getPathWaypoints(pathNodes);
-        if (!ag.path.empty())
-        {
-            ag.position = ag.path[0];
-            ag.currentWaypointIndex = 1;
-        }
-        m_Agents.push_back(ag);
+        CrowdAgent a;
+        a.id = nextId++;
+        a.name = t.name;
+        a.memberKey = t.key;
+        a.isTeamMember = true;
+        a.homeRoom = t.homeRoom;
+        a.color = t.color;
+        a.desiredSpeed = t.speed;
+        a.mass = 72.0f;
+        a.radius = 0.28f;   // cuerpo visible con brazos (test_avatar_pose); la multitud de fondo son cápsulas de 0.24
+        a.preMovementTime = sampleNormal(1.5f, 0.4f, 0.8f, 2.5f);   // brigadistas entrenados reaccionan antes
+        const NavRoom* r = m_nav->findRoom(t.homeRoom);
+        a.position = r ? randomCellInRoom(*r) : m_nav->nodePosition(0);
+        a.prevPosition = a.position;
+        m_agents.push_back(a);
     }
 
-    // 2. Crear los N agentes de fondo configurables
-    // Semilla determinista para reproducibilidad experimental
-    std::mt19937 rng(42);
-    std::uniform_real_distribution<float> jitterDist(-1.8f, 1.8f);
-    std::uniform_real_distribution<float> speedDist(1.20f, 1.45f);
-    std::uniform_real_distribution<float> reactionDist(0.4f, 2.5f);
-    std::uniform_real_distribution<float> probDist(0.0f, 1.0f);
-
-    // Nodos de origen de Piso 3: Lab 1 (15), Lab 2 (17), Lab 3 (19), Servidores (21), Docentes (23), Aula Grados (25)
-    std::vector<int> roomNodes = { 15, 17, 19, 21, 23, 25, 2, 4, 6, 8, 10 };
-
-    for (int i = 0; i < m_BackgroundAgentCount; ++i)
+    std::vector<const NavRoom*> rooms;
+    for (const auto& r : m_nav->rooms()) rooms.push_back(&r);
+    std::uniform_int_distribution<size_t> pickRoom(0, rooms.size() - 1);
+    std::uniform_real_distribution<float> u01(0.0f, 1.0f);
+    for (int i = 0; i < m_params.agentCount; ++i)
     {
-        CrowdAgent ag;
-        ag.id = agentIdCounter++;
-        ag.isTeamMember = false;
-
-        // ~20% con perfil de movilidad reducida (lesionados, movilidad asistida)
-        bool isReduced = (probDist(rng) < 0.20f);
-        if (isReduced)
+        CrowdAgent a;
+        a.id = nextId++;
+        const NavRoom* r = rooms[pickRoom(m_rng)];
+        a.homeRoom = r->id;
+        a.name = "Agente " + std::to_string(a.id);
+        a.mobility = u01(m_rng) < m_params.reducedMobilityFraction ? MobilityProfile::REDUCED : MobilityProfile::NORMAL;
+        if (a.mobility == MobilityProfile::REDUCED)
         {
-            ag.mobility = MobilityProfile::REDUCED;
-            ag.desiredSpeed = 0.65f + 0.10f * probDist(rng);
-            ag.radius = 0.35f; // Mayor espacio personal requerido
-            ag.reactionDelay = 1.8f + reactionDist(rng);
-            ag.color = glm::vec3(0.95f, 0.40f, 0.15f); // Naranja de advertencia
-            ag.name = "Persona Movilidad Reducida #" + std::to_string(i + 1);
+            a.desiredSpeed = sampleNormal(0.68f, 0.08f, 0.5f, 0.85f);
+            a.radius = 0.33f;
+            a.preMovementTime = sampleNormal(m_params.preMovementMean * 1.6f, m_params.preMovementStd, 1.0f, 60.0f);
+            a.color = glm::vec3(0.62f, 0.38f, 0.85f);
         }
         else
         {
-            ag.mobility = MobilityProfile::NORMAL;
-            ag.desiredSpeed = speedDist(rng);
-            ag.radius = 0.25f;
-            ag.reactionDelay = reactionDist(rng);
-            ag.color = glm::vec3(0.20f, 0.60f, 0.85f); // Azul estándar
-            ag.name = "Estudiante UNT #" + std::to_string(i + 1);
+            a.desiredSpeed = sampleNormal(m_params.speedMean, m_params.speedStd, 0.9f, 1.75f);
+            a.radius = sampleNormal(0.24f, 0.02f, 0.2f, 0.28f);
+            a.preMovementTime = sampleNormal(m_params.preMovementMean, m_params.preMovementStd, 0.5f, 60.0f);
+            a.color = glm::vec3(0.35f, 0.55f, 0.75f);
         }
-
-        // Selección de nodo de origen
-        int startNode = roomNodes[i % roomNodes.size()];
-        // Dirigir hacia la salida más cercana (Oeste=35 o Este=45)
-        int exitNode = (startNode <= 6 || startNode == 15 || startNode == 21) ? 35 : 45;
-        ag.exitName = (exitNode == 35) ? "Zona Segura Oeste (PB)" : "Zona Segura Este (PB)";
-
-        auto pathNodes = m_NavGraph->findPathAStar(startNode, exitNode);
-        ag.path = m_NavGraph->getPathWaypoints(pathNodes);
-        if (!ag.path.empty())
-        {
-            // Dispersión espacial aleatoria inicial dentro de la sala con validación de muros
-            glm::vec3 spawnPos = ag.path[0];
-            float jx = jitterDist(rng) * 0.45f;
-            float jz = jitterDist(rng) * 0.45f;
-            bool collides = false;
-            for (const auto& w : m_WallAABBs)
-            {
-                if (spawnPos.x + jx + ag.radius >= w.min.x && spawnPos.x + jx - ag.radius <= w.max.x &&
-                    spawnPos.z + jz + ag.radius >= w.min.z && spawnPos.z + jz - ag.radius <= w.max.z &&
-                    spawnPos.y + 0.3f >= w.min.y && spawnPos.y + 0.3f <= w.max.y)
-                {
-                    collides = true;
-                    break;
-                }
-            }
-            if (!collides)
-            {
-                spawnPos.x += jx;
-                spawnPos.z += jz;
-            }
-            ag.position = spawnPos;
-            ag.currentWaypointIndex = 1;
-        }
-
-        m_Agents.push_back(ag);
+        a.mass = sampleNormal(72.0f, 10.0f, 45.0f, 110.0f);
+        a.height = sampleNormal(1.68f, 0.08f, 1.5f, 1.9f);
+        a.position = randomCellInRoom(*r);
+        a.prevPosition = a.position;
+        a.replanTimer = u01(m_rng) * 6.0f;   // tiempo hasta el primer paseo
+        m_agents.push_back(a);
     }
 }
 
-void CrowdSimulator::startEvacuation()
+void CrowdSimulator::enterState(CrowdAgent& a, AgentState s, const std::string& detail)
 {
-    m_IsEvacuating = true;
-    m_SimulationTime = 0.0f;
-    for (auto& ag : m_Agents)
+    if (a.state == s && detail.empty()) return;
+    a.state = s;
+    a.stateTimer = 0.0f;
+    a.stuckTimer = 0.0f;
+    if (s != AgentState::Explore && s != AgentState::Idle)
+        m_metrics.addEvent(m_time, a.id, a.name, agentStateName(s), detail);
+}
+
+void CrowdSimulator::triggerAlarm()
+{
+    if (m_alarm) return;
+    m_alarm = true;
+    m_alarmTime = m_time;
+    m_metrics.addEvent(m_time, -1, "sistema", "alarma", scenarioLabel(m_params.type));
+    if (m_params.type == ScenarioType::Fire)
     {
-        ag.activeTimer = 0.0f;
-        ag.isEvacuated = false;
-        ag.isTrapped = false;
-        ag.trappedTimer = 0.0f;
+        const NavRoom* r = m_nav->findRoom(m_params.fireRoom);
+        m_hazards.fireActive = true;
+        m_hazards.fireOrigin = r ? r->position : m_nav->nodePosition(0);
+        m_hazards.fireRadius = m_params.fireInitialRadius;
+        m_hazards.smokeRadius = m_params.fireInitialRadius * 2.0f;
+        m_hazardNavTimer = 1e9f;   // fuerza la primera actualización de la malla
+    }
+    if (m_params.type == ScenarioType::Earthquake)
+    {
+        m_hazards.shaking = true;
+        m_hazards.shakeTimeLeft = m_params.shakeDuration;
+    }
+    for (auto& a : m_agents)
+    {
+        if (!a.isActive() || a.isManual) continue;
+        if (a.state == AgentState::GoTo || a.state == AgentState::Follow || a.state == AgentState::Stopped)
+            continue;   // las órdenes explícitas en curso se respetan; el operador decide
+        if (m_params.type == ScenarioType::Earthquake) a.preMovementTime += m_params.shakeDuration;
+        a.path = NavPath{};
+        enterState(a, AgentState::Warn);
     }
 }
 
-void CrowdSimulator::resetSimulation()
+void CrowdSimulator::forceReplanAll()
 {
-    m_IsEvacuating = false;
-    m_SimulationTime = 0.0f;
-    spawnAgents();
+    for (auto& a : m_agents)
+        if (a.isActive() && a.path.found()) a.needsReplan = true;
 }
 
-void CrowdSimulator::update(float deltaTime)
+void CrowdSimulator::igniteAt(const glm::vec3& p, const std::string& label)
 {
-    if (!m_IsEvacuating || m_Agents.empty()) return;
-
-    m_SimulationTime += deltaTime;
-
-    // Sub-paso fijo de simulación física (50 Hz / dt = 0.02 s) para estabilidad numérica estricta
-    const float fixedDt = 0.02f;
-    float accumulator = deltaTime;
-
-    while (accumulator > 1e-4f)
+    if (!m_alarm)
     {
-        float dt = std::min(accumulator, fixedDt);
-        accumulator -= dt;
+        m_params.type = ScenarioType::Fire;
+        triggerAlarm();
+    }
+    m_hazards.fireActive = true;
+    m_hazards.fireOrigin = p;
+    m_hazards.fireRadius = m_params.fireInitialRadius;
+    m_hazards.smokeRadius = m_params.fireInitialRadius * 2.0f;
+    m_hazards.smokeOtherFloors = 0.0f;
+    m_lastFireBlockRadius = -1.0f;
+    m_hazardNavTimer = 1e9f;
+    updateHazards(0.0f);   // bloquea el núcleo ya: las consultas inmediatas ven el incendio
+    forceReplanAll();
+    m_metrics.addEvent(m_time, -1, "sistema", "incendio", label);
+}
 
-        // 1. Actualizar dirección deseada y timers de reacción
-        for (auto& ag : m_Agents)
+void CrowdSimulator::earthquakeAt(const glm::vec3& p, const std::string& label)
+{
+    if (!m_alarm)
+    {
+        m_params.type = ScenarioType::Earthquake;
+        triggerAlarm();
+    }
+    m_hazards.shaking = true;
+    m_hazards.shakeTimeLeft = m_params.shakeDuration;
+    m_hazards.powerOut = m_params.powerOutage;
+    m_hazards.debris.push_back({ p, m_params.debrisRadius });
+    m_nav->blockSphere(p, m_params.debrisRadius, BLOCK_DEBRIS);
+    forceReplanAll();
+    m_metrics.addEvent(m_time, -1, "sistema", "sismo", label);
+}
+
+void CrowdSimulator::placeObstacle(const glm::vec3& p, float radius)
+{
+    m_placed.push_back({ p, radius });
+    m_nav->blockSphere(p, radius, BLOCK_OBSTACLE, 1.0f);
+    forceReplanAll();
+    m_metrics.addEvent(m_time, -1, "sistema", "obstaculo", m_nav->describeLocation(p));
+}
+
+bool CrowdSimulator::moveLastObstacle(const glm::vec3& p)
+{
+    if (m_placed.empty()) return false;
+    m_placed.back().position = p;
+    m_nav->clearBlocks(BLOCK_OBSTACLE);
+    for (const auto& o : m_placed) m_nav->blockSphere(o.position, o.radius, BLOCK_OBSTACLE, 1.0f);
+    forceReplanAll();
+    m_metrics.addEvent(m_time, -1, "sistema", "obstaculo_movido", m_nav->describeLocation(p));
+    return true;
+}
+
+void CrowdSimulator::clearPlacedObstacles()
+{
+    m_placed.clear();
+    m_nav->clearBlocks(BLOCK_OBSTACLE);
+    forceReplanAll();
+}
+
+void CrowdSimulator::updateHazards(float dt)
+{
+    // Incendio: crecimiento del núcleo (bloquea celdas) y del humo (costo extra + pérdida de visibilidad)
+    if (m_hazards.fireActive)
+    {
+        m_hazards.fireRadius = std::min(m_params.fireMaxRadius, m_hazards.fireRadius + m_params.fireSpreadRate * dt);
+        m_hazards.smokeRadius = std::min(m_params.smokeMaxRadius, m_hazards.smokeRadius + m_params.smokeSpreadRate * dt);
+        m_hazards.smokeOtherFloors = std::min(1.0f, m_hazards.smokeOtherFloors + m_params.smokeVerticalSpread * dt);
+        m_hazardNavTimer += dt;
+        if (m_hazardNavTimer >= 1.0f)
         {
-            if (ag.isEvacuated) continue;
-            if (ag.isTeamMember && ag.isManual) continue; // Gobernado manualmente por el usuario
-
-            ag.activeTimer += dt;
-            if (ag.activeTimer < ag.reactionDelay)
+            m_hazardNavTimer = 0.0f;
+            if (m_lastFireBlockRadius < 0.0f || std::abs(m_hazards.fireRadius - m_lastFireBlockRadius) >= m_nav->cellSize())
             {
-                // Aún en tiempo de alerta / reacción previa
-                ag.desiredDirection = glm::vec3(0.0f);
-                continue;
+                m_nav->clearBlocks(BLOCK_FIRE);
+                m_nav->blockSphere(m_hazards.fireOrigin, m_hazards.fireRadius, BLOCK_FIRE, 1.5f);
+                m_lastFireBlockRadius = m_hazards.fireRadius;
             }
-
-            if (ag.currentWaypointIndex < ag.path.size())
+            m_nav->clearExtraCost();
+            m_nav->addExtraCostSphere(m_hazards.fireOrigin, m_hazards.smokeRadius, 4.0f, 1.5f);
+            for (int f = 1; f <= 3; ++f)
             {
-                glm::vec3 targetWp = ag.path[ag.currentWaypointIndex];
-                glm::vec3 toTarget = targetWp - ag.position;
-                toTarget.y = 0.0f;
+                const int ff = NavMesh::floorFromHeight(m_hazards.fireOrigin.y);
+                if (f == ff) continue;
+                const glm::vec3 o(m_hazards.fireOrigin.x, NavMesh::floorElevation(f), m_hazards.fireOrigin.z);
+                const float w = m_hazards.smokeAt(o + glm::vec3(0.01f, 0, 0));
+                if (w > 0.02f) m_nav->addExtraCostSphere(o, m_hazards.smokeRadius, 4.0f * w, 1.5f);
+            }
+        }
+    }
+    if (m_hazards.shaking)
+    {
+        m_hazards.shakeTimeLeft -= dt;
+        if (m_hazards.shakeTimeLeft <= 0.0f)
+        {
+            m_hazards.shaking = false;
+            m_metrics.addEvent(m_time, -1, "sistema", "fin_sacudida", "");
+        }
+    }
+    for (auto& o : m_hazards.obstacles)
+    {
+        const float len = glm::distance(o.a, o.b);
+        if (len < 0.1f) continue;
+        o.phase += m_params.obstacleSpeed * dt / len * 3.14159265f;
+        const float s = 0.5f - 0.5f * std::cos(o.phase);
+        const glm::vec3 np = glm::mix(o.a, o.b, s);
+        o.velocity = (np - o.position) / std::max(dt, 1e-4f);
+        o.position = np;
+    }
+}
 
-                float distToWp = glm::length(toTarget);
-                if (distToWp < 0.65f)
-                {
-                    // Waypoint alcanzado, avanzar al siguiente con radio flexible para umbrales
-                    ag.currentWaypointIndex++;
-                    if (ag.currentWaypointIndex < ag.path.size())
-                    {
-                        targetWp = ag.path[ag.currentWaypointIndex];
-                        toTarget = targetWp - ag.position;
-                        toTarget.y = 0.0f;
-                        distToWp = glm::length(toTarget);
-                    }
-                }
+void CrowdSimulator::updateDensity()
+{
+    std::unordered_map<int64_t, int> bins;
+    for (const auto& a : m_agents)
+    {
+        if (!a.isActive()) continue;
+        bins[binKey(NavMesh::floorFromHeight(a.position.y), a.position.x, a.position.z)]++;
+    }
+    for (auto& a : m_agents)
+    {
+        if (!a.isActive()) continue;
+        auto it = bins.find(binKey(NavMesh::floorFromHeight(a.position.y), a.position.x, a.position.z));
+        a.localDensity = it == bins.end() ? 0 : it->second;
+    }
+    if (!m_alarm || m_params.densityCostWeight <= 0.0f) return;
+    // Costo dinámico de congestión para A*: personas/m² por encima del flujo libre (~0.5 p/m²)
+    std::vector<float> cost(m_nav->nodeCount(), 0.0f);
+    bool any = false;
+    for (size_t i = 0; i < cost.size(); ++i)
+    {
+        const glm::vec3& p = m_nav->nodePosition(static_cast<int>(i));
+        auto it = bins.find(binKey(m_nav->nodeFloor(static_cast<int>(i)), p.x, p.z));
+        if (it != bins.end() && it->second > 1)
+        {
+            cost[i] = m_params.densityCostWeight * static_cast<float>(it->second - 1);
+            any = true;
+        }
+    }
+    m_nav->setDensityCost(any ? cost : std::vector<float>{});
+}
 
-                if (distToWp > 1e-4f)
-                {
-                    ag.desiredDirection = toTarget / distToWp;
-                }
-                else
-                {
-                    ag.desiredDirection = glm::vec3(0.0f);
-                }
+bool CrowdSimulator::planEvacuation(CrowdAgent& a)
+{
+    NavPath p = m_nav->findPathToNearestExit(a.position, true);
+    if (!p.found())
+    {
+        // Desde una celda ya bloqueada (p.ej. alcanzada por escombros) se busca la libre más cercana
+        const int n = m_nav->nearestNode(a.position, 3.0f, false);
+        if (n >= 0) p = m_nav->findPathToNearestExit(m_nav->nodePosition(n), true);
+    }
+    if (!p.found()) return false;
+    const bool changed = !a.exitId.empty() && a.exitId != p.exitId;
+    a.exitId = p.exitId;
+    if (a.path.found()) a.replans++;
+    if (changed) m_metrics.addEvent(m_time, a.id, a.name, "cambio_salida", p.exitId);
+    a.path = std::move(p);
+    a.waypoint = 0;
+    if (a.plannedLength <= 0.0f) a.plannedLength = a.path.length;
+    a.needsReplan = false;
+    return true;
+}
 
-                // Altura vertical ajustada suavemente a la rasante de escaleras o piso
-                ag.position.y += (targetWp.y - ag.position.y) * std::clamp(dt * 5.0f, 0.0f, 1.0f);
+bool CrowdSimulator::followPath(CrowdAgent& a, glm::vec3& dir, float& speedFactor, bool& onStairs)
+{
+    const auto& wps = a.path.waypoints;
+    onStairs = false;
+    while (a.waypoint < wps.size())
+    {
+        const glm::vec3 d = wps[a.waypoint] - a.position;
+        const bool vertical = std::abs(d.y) > 0.12f;
+        const float h = glm::length(glm::vec2(d.x, d.z));
+        if (h < (vertical ? 0.12f : kArriveRadius) && std::abs(d.y) < 0.35f) a.waypoint++;
+        else break;
+    }
+    if (a.waypoint >= wps.size()) return false;
+
+    // Atajo: si hay línea de visión al siguiente waypoint, se apunta a él (recupera empujones laterales)
+    if ((a.id + static_cast<int>(m_time / m_params.fixedDt)) % 8 == 0 && a.waypoint + 1 < wps.size())
+    {
+        const glm::vec3& nxt = wps[a.waypoint + 1];
+        if (std::abs(nxt.y - a.position.y) < 0.1f && m_nav->lineOfSight(a.position, nxt)) a.waypoint++;
+    }
+    const glm::vec3 t = wps[a.waypoint];
+    glm::vec3 d = t - a.position;
+    const bool targetIsStair = a.waypoint < a.path.waypointNodes.size() &&
+                               m_nav->nodeKind(a.path.waypointNodes[a.waypoint]) != NavNodeKind::Floor;
+    onStairs = targetIsStair || std::abs(d.y) > 0.12f || m_nav->cellAt(a.position) < 0;
+    if (!onStairs) d.y = 0.0f;
+    const float len = glm::length(d);
+    dir = len > 1e-4f ? d / len : glm::vec3(0.0f);
+    speedFactor = onStairs ? kStairSpeedFactor : 1.0f;
+    return true;
+}
+
+void CrowdSimulator::stepAgent(CrowdAgent& a, size_t index, float dt)
+{
+    a.stateTimer += dt;
+    a.desiredDirection = glm::vec3(0.0f);
+    a.onRail = false;
+    if (!a.isActive() || a.isManual) return;
+
+    // Humo y fuego: dosis acumulada e incapacitación
+    if (m_hazards.fireActive)
+    {
+        const float smoke = m_hazards.smokeAt(a.position);
+        a.smokeExposure += smoke * dt;
+        a.riskScore = std::min(100.0f, 100.0f * a.smokeExposure / m_params.incapacitationDose + 40.0f * smoke);
+        const bool sameFloor = NavMesh::floorFromHeight(a.position.y) == NavMesh::floorFromHeight(m_hazards.fireOrigin.y);
+        const float dFire = glm::length(glm::vec2(a.position.x - m_hazards.fireOrigin.x, a.position.z - m_hazards.fireOrigin.z));
+        if ((sameFloor && dFire < m_hazards.fireRadius - 0.3f) || a.smokeExposure > m_params.incapacitationDose)
+        {
+            a.velocity = glm::vec3(0.0f);
+            enterState(a, AgentState::Incapacitated, sameFloor && dFire < m_hazards.fireRadius ? "alcanzado por el fuego" : "dosis de humo");
+            return;
+        }
+    }
+
+    float speedFactor = 1.0f;
+    bool onStairs = false;
+    glm::vec3 dir(0.0f);
+
+    switch (a.state)
+    {
+    case AgentState::Idle:
+        if (!a.isTeamMember && !m_alarm)
+        {
+            a.replanTimer -= dt;
+            if (a.replanTimer <= 0.0f)
+            {
+                if (const NavRoom* r = m_nav->findRoom(a.homeRoom))
+                {
+                    NavPath p = m_nav->findPathTo(a.position, randomCellInRoom(*r, 10));
+                    if (p.found() && p.length < 25.0f) { a.path = std::move(p); a.waypoint = 0; enterState(a, AgentState::Explore); }
+                }
+                a.replanTimer = std::uniform_real_distribution<float>(4.0f, 10.0f)(m_rng);
+            }
+        }
+        break;
+    case AgentState::Explore:
+        if (!followPath(a, dir, speedFactor, onStairs)) enterState(a, AgentState::Idle);
+        speedFactor *= 0.6f;   // paseo
+        break;
+    case AgentState::Warn:
+        // Advertir: los integrantes alertan a quienes están cerca, acortando su tiempo de reacción
+        if (a.isTeamMember && a.stateTimer < dt * 1.5f)
+        {
+            for (auto& o : m_agents)
+                if (&o != &a && o.state == AgentState::Warn && glm::distance(o.position, a.position) < 8.0f)
+                    o.preMovementTime = std::min(o.preMovementTime, o.stateTimer + 1.5f);
+        }
+        if (!m_hazards.shaking || a.stateTimer > m_params.shakeDuration)
+        {
+            if (a.stateTimer >= a.preMovementTime)
+            {
+                if (planEvacuation(a)) enterState(a, AgentState::Evacuate, a.exitId);
+                else enterState(a, AgentState::Wait, "sin ruta a salida");
+            }
+        }
+        break;
+    case AgentState::Evacuate:
+    case AgentState::Assist:
+    {
+        if (a.state == AgentState::Evacuate && a.isTeamMember && a.assistTarget < 0 && a.stateTimer < dt * 1.5f)
+        {
+            // Auxiliar: el integrante busca a un agente de movilidad reducida cercano sin ayuda
+            float best = 20.0f;
+            int bestIdx = -1;
+            for (size_t j = 0; j < m_agents.size(); ++j)
+            {
+                const auto& o = m_agents[j];
+                if (o.mobility != MobilityProfile::REDUCED || o.assistedBy >= 0 || !o.isActive()) continue;
+                if (NavMesh::floorFromHeight(o.position.y) != NavMesh::floorFromHeight(a.position.y)) continue;
+                const float d = glm::distance(o.position, a.position);
+                if (d < best) { best = d; bestIdx = static_cast<int>(j); }
+            }
+            if (bestIdx >= 0)
+            {
+                a.assistTarget = bestIdx;
+                m_agents[bestIdx].assistedBy = static_cast<int>(index);
+                a.path = m_nav->findPathTo(a.position, m_agents[bestIdx].position);
+                a.waypoint = 0;
+                enterState(a, AgentState::Assist, m_agents[bestIdx].name);
+            }
+        }
+        if (a.state == AgentState::Assist)
+        {
+            CrowdAgent& t = m_agents[a.assistTarget];
+            if (!t.isActive()) { a.assistTarget = -1; a.needsReplan = true; enterState(a, AgentState::Evacuate); break; }
+            if (glm::distance(t.position, a.position) < 1.6f)
+            {
+                // Escolta: ambos evacúan; el asistido acelera con ayuda y el integrante ajusta su paso
+                t.desiredSpeed = std::min(1.0f, t.desiredSpeed * 1.3f);
+                if (t.state == AgentState::Warn || t.state == AgentState::Wait) t.preMovementTime = 0.0f;
+                a.desiredSpeed = std::min(a.desiredSpeed, t.desiredSpeed + 0.05f);
+                a.needsReplan = true;
+                enterState(a, AgentState::Evacuate, "escoltando a " + t.name);
+                break;
+            }
+            a.replanTimer -= dt;
+            if (a.replanTimer <= 0.0f || !a.path.found())
+            {
+                a.path = m_nav->findPathTo(a.position, t.position);
+                a.waypoint = 0;
+                a.replanTimer = 1.0f;
+            }
+            followPath(a, dir, speedFactor, onStairs);
+            break;
+        }
+        if (a.needsReplan || !a.path.found())
+        {
+            if (!planEvacuation(a)) { enterState(a, AgentState::Wait, "ruta bloqueada"); break; }
+        }
+        // Replanificación periódica en congestión: el costo de densidad puede abrir otra salida
+        a.replanTimer -= dt;
+        if (a.replanTimer <= 0.0f)
+        {
+            a.replanTimer = 4.0f;
+            if (a.localDensity >= 3) planEvacuation(a);
+        }
+        if (!followPath(a, dir, speedFactor, onStairs))
+        {
+            const NavExit* ex = m_nav->findExit(a.exitId);
+            if (ex && glm::distance(ex->position, a.position) < kExitReach + 0.6f)
+            {
+                a.evacuationTime = m_time - m_alarmTime;
+                a.velocity = glm::vec3(0.0f);
+                enterState(a, AgentState::Evacuated, a.exitId);
             }
             else
             {
-                // Ruta completada: alcanzó la zona exterior segura
-                ag.isEvacuated = true;
-                ag.velocity = glm::vec3(0.0f);
-                ag.desiredDirection = glm::vec3(0.0f);
-            }
-
-            // Distancia restante a la meta exterior
-            if (!ag.path.empty())
-            {
-                ag.distanceToExit = glm::distance(ag.position, ag.path.back());
+                a.needsReplan = true;
             }
         }
-
-        // 2. Cálculo de Fuerzas Sociales (Helbing 1995, 2000)
-        std::vector<glm::vec3> totalForces(m_Agents.size(), glm::vec3(0.0f));
-
-        for (size_t i = 0; i < m_Agents.size(); ++i)
-        {
-            auto& agI = m_Agents[i];
-            if (agI.isEvacuated || agI.activeTimer < agI.reactionDelay) continue;
-
-            // a) Fuerza de velocidad deseada: f_i^0 = m_i * (v0 * e0 - v) / tau (solo agentes autónomos)
-            if (!(agI.isTeamMember && agI.isManual))
-            {
-                glm::vec3 f0 = SFM::computeDesiredVelocityForce(agI.mass, agI.velocity,
-                                                                agI.desiredDirection, agI.desiredSpeed,
-                                                                m_SFMParams.tau);
-                totalForces[i] += f0;
-            }
-
-            // b) Interacciones inter-personales con otros agentes
-            int neighborsNearby = 0;
-            for (size_t j = 0; j < m_Agents.size(); ++j)
-            {
-                if (i == j) continue;
-                const auto& agJ = m_Agents[j];
-                if (agJ.isEvacuated) continue;
-
-                float d = glm::distance(glm::vec2(agI.position.x, agI.position.z),
-                                        glm::vec2(agJ.position.x, agJ.position.z));
-                if (d < 1.5f) neighborsNearby++;
-
-                glm::vec3 f_ij = SFM::computeAgentRepulsionForce(agI.position, agI.velocity, agI.radius,
-                                                                 agJ.position, agJ.velocity, agJ.radius,
-                                                                 agI.desiredDirection, m_SFMParams);
-                totalForces[i] += f_ij;
-            }
-            agI.localDensity = neighborsNearby;
-
-            // c) Repulsión de muros y barreras arquitectónicas
-            for (const auto& wall : m_WallAABBs)
-            {
-                glm::vec3 f_wall = SFM::computeWallRepulsionForce(agI.position, agI.velocity, agI.radius,
-                                                                  wall, m_SFMParams);
-                totalForces[i] += f_wall;
-            }
-        }
-
-        // 3. Integración numérica de movimiento + Resolución rígida Círculo-AABB (LearnOpenGL)
-        for (size_t i = 0; i < m_Agents.size(); ++i)
-        {
-            auto& ag = m_Agents[i];
-            if (ag.isEvacuated || ag.activeTimer < ag.reactionDelay) continue;
-            if (ag.isTeamMember && ag.isManual) continue; // Posición integrada por control manual directo
-
-            // Aceleración a = F / m
-            glm::vec3 acceleration = totalForces[i] / ag.mass;
-
-            // Actualización de velocidad
-            ag.velocity += acceleration * dt;
-
-            // Limitación física de velocidad máxima alcanzable en pánico (máx 1.35 * v0)
-            float maxSpeed = ag.desiredSpeed * 1.35f;
-            float currentSpeed = glm::length(glm::vec2(ag.velocity.x, ag.velocity.z));
-            if (currentSpeed > maxSpeed)
-            {
-                ag.velocity.x = (ag.velocity.x / currentSpeed) * maxSpeed;
-                ag.velocity.z = (ag.velocity.z / currentSpeed) * maxSpeed;
-            }
-
-            // Actualización de posición
-            ag.position.x += ag.velocity.x * dt;
-            ag.position.z += ag.velocity.z * dt;
-
-            // Resolución dura para evitar toda penetración en muros
-            for (const auto& wall : m_WallAABBs)
-            {
-                SFM::resolveCircleAABBHardCollision(ag.position, ag.velocity, ag.radius, wall);
-            }
-
-            // Detección y maniobra activa de desatasco (Anti-Stuck Controller estilo AAA)
-            if (ag.distanceToExit > 1.0f && currentSpeed < 0.12f)
-            {
-                ag.trappedTimer += dt;
-                if (ag.trappedTimer > 0.5f)
-                {
-                    // Maniobra activa de desvío tangencial perpendicular hacia el espacio abierto
-                    float sign = ((ag.id % 2 == 0) ? 1.0f : -1.0f);
-                    glm::vec3 tangentDir(-ag.desiredDirection.z * sign, 0.0f, ag.desiredDirection.x * sign);
-                    ag.position += tangentDir * (ag.desiredSpeed * 0.45f * dt);
-                    ag.velocity = (ag.desiredDirection + tangentDir * 0.6f) * ag.desiredSpeed;
-                }
-                if (ag.trappedTimer > 2.5f) ag.isTrapped = true;
-            }
-            else
-            {
-                ag.trappedTimer = std::max(0.0f, ag.trappedTimer - dt * 0.5f);
-                if (ag.trappedTimer < 0.8f) ag.isTrapped = false;
-            }
-
-            // Puntaje dinámico de riesgo (Fase 5)
-            // R = w_dist * (dist/60) * 40 + w_density * (dens/6) * 30 + w_mobility * 20 + w_trap * 10
-            float distTerm = std::clamp((ag.distanceToExit / 60.0f) * 40.0f, 0.0f, 40.0f);
-            float densityTerm = std::clamp((static_cast<float>(ag.localDensity) / 6.0f) * 30.0f, 0.0f, 30.0f);
-            float mobilityTerm = (ag.mobility == MobilityProfile::REDUCED) ? 20.0f : 0.0f;
-            float trapTerm = ag.isTrapped ? 10.0f : 0.0f;
-
-            ag.riskScore = std::clamp(distTerm + densityTerm + mobilityTerm + trapTerm, 0.0f, 100.0f);
-        }
+        break;
     }
-}
-
-void CrowdSimulator::syncWithTeamAvatars(std::vector<Avatar>& avatars)
-{
-    // Sincronizar posición, orientación y estado de animación con los primeros 5 agentes
-    for (size_t i = 0; i < avatars.size() && i < m_Agents.size(); ++i)
+    case AgentState::Wait:
+        a.replanTimer -= dt;
+        if (a.replanTimer <= 0.0f)
+        {
+            a.replanTimer = 2.0f;
+            if (planEvacuation(a)) enterState(a, AgentState::Evacuate, "ruta disponible: " + a.exitId);
+        }
+        break;
+    case AgentState::GoTo:
+        if (a.needsReplan && !a.targetRoom.empty())
+        {
+            const glm::vec3 goal = a.path.waypoints.empty() ? a.position : a.path.waypoints.back();
+            NavPath p = m_nav->findPathTo(a.position, goal);
+            if (p.found()) { a.path = std::move(p); a.waypoint = 0; a.replans++; }
+            a.needsReplan = false;
+        }
+        if (!followPath(a, dir, speedFactor, onStairs))
+        {
+            m_metrics.addEvent(m_time, a.id, a.name, "llego", a.targetRoom);
+            enterState(a, AgentState::Idle);
+        }
+        break;
+    case AgentState::Follow:
     {
-        if (m_Agents[i].isTeamMember)
+        if (a.followTarget < 0 || a.followTarget >= static_cast<int>(m_agents.size()) || !m_agents[a.followTarget].isActive())
         {
-            m_Agents[i].isManual = avatars[i].isManualControlled;
-            if (avatars[i].isManualControlled)
+            enterState(a, AgentState::Idle, "objetivo de seguimiento no disponible");
+            break;
+        }
+        const CrowdAgent& leader = m_agents[a.followTarget];
+        a.replanTimer -= dt;
+        if (a.replanTimer <= 0.0f)
+        {
+            a.replanTimer = 1.0f;
+            a.path = m_nav->findPathTo(a.position, leader.position);
+            a.waypoint = 0;
+        }
+        if (glm::distance(leader.position, a.position) > 1.6f) followPath(a, dir, speedFactor, onStairs);
+        break;
+    }
+    default:
+        break;
+    }
+
+    // El humo reduce la velocidad de marcha (visibilidad), hasta el factor configurado
+    if (m_hazards.fireActive) speedFactor *= 1.0f - (1.0f - m_params.smokeSpeedFactor) * m_hazards.smokeAt(a.position);
+    a.desiredDirection = dir;
+
+    if (onStairs && isMovingState(a.state) && glm::length(dir) > 0.0f)
+    {
+        // Escaleras: se sigue la polilínea 3D de la malla (los peldaños están en los nodos stair/landing)
+        float v = a.desiredSpeed * speedFactor;
+        for (const auto& o : m_agents)
+        {
+            if (&o == &a || !o.isActive()) continue;
+            const glm::vec3 rel = o.position - a.position;
+            if (glm::length(rel) < 0.75f && glm::dot(rel, dir) > 0.0f) v *= 0.3f;   // cola en la escalera
+        }
+        const glm::vec3 target = a.path.waypoints[a.waypoint];
+        const float dist = glm::distance(target, a.position);
+        // Aceleración acotada también sobre la escalera (sin saltos de velocidad)
+        glm::vec3 dv = dir * v - a.velocity;
+        const float dvm = glm::length(dv);
+        if (dvm > kMaxAccel * dt) dv *= kMaxAccel * dt / dvm;
+        a.velocity += dv;
+        const float step = std::min(dist, std::max(0.0f, glm::dot(a.velocity, dir)) * dt);
+        a.position += dir * step;
+        a.distanceTravelled += step;
+        a.desiredDirection = glm::vec3(0.0f);
+        a.onRail = true;   // ya integrado: applyForces lo omite
+        a.stuckTimer = 0.0f;
+        return;
+    }
+    a.desiredDirection = isMovingState(a.state) ? dir * speedFactor : glm::vec3(0.0f);
+}
+
+glm::vec3 CrowdSimulator::wallForce(const CrowdAgent& a) const
+{
+    // Muro implícito = celda ausente o bloqueada. Como en Helbing-Farkas-Vicsek (2000) se usa el
+    // punto de muro más cercano (no la suma de celdas, que frenaría a los agentes frente a las puertas).
+    const float c = m_nav->cellSize();
+    const float h = 0.5f * c;
+    float best = 1e9f;
+    glm::vec3 bestN(0.0f);
+    const float cx = (std::floor(a.position.x / c) + 0.5f) * c;
+    const float cz = (std::floor(a.position.z / c) + 0.5f) * c;
+    for (int dx = -3; dx <= 3; ++dx)
+    {
+        for (int dz = -3; dz <= 3; ++dz)
+        {
+            if (dx == 0 && dz == 0) continue;
+            const glm::vec3 q(cx + static_cast<float>(dx) * c, a.position.y, cz + static_cast<float>(dz) * c);
+            if (m_nav->walkable(q)) continue;
+            // Punto más cercano del cuadrado de la celda
+            const float px = std::clamp(a.position.x, q.x - h, q.x + h);
+            const float pz = std::clamp(a.position.z, q.z - h, q.z + h);
+            const glm::vec3 diff(a.position.x - px, 0.0f, a.position.z - pz);
+            const float d = glm::length(diff);
+            if (d < best && d > 1e-5f) { best = d; bestN = diff / d; }
+        }
+    }
+    // Las celdas de Blender ya están erosionadas por el radio del agente de diseño (0.20 m): la superficie
+    // real del muro está 0.20 m más allá del borde de la última celda transitable.
+    const float wallDist = best + kNavErosion;
+    if (wallDist > 1.0f) return glm::vec3(0.0f);
+    return bestN * (kWallA * std::exp((a.radius - wallDist) / kWallB));
+}
+
+void CrowdSimulator::applyForces(float dt)
+{
+    const size_t n = m_agents.size();
+    if (m_contactPrev.size() != n * n) m_contactPrev.assign(n * n, 0);
+    std::vector<glm::vec3> forces(n, glm::vec3(0.0f));
+
+    for (size_t i = 0; i < n; ++i)
+    {
+        CrowdAgent& a = m_agents[i];
+        if (!a.isActive() || a.isManual) continue;
+        if (a.onRail) continue;
+        const bool moving = glm::length(a.desiredDirection) > 1e-4f;
+        glm::vec3 dirN = moving ? glm::normalize(a.desiredDirection) : glm::vec3(0.0f);
+        const float sf = moving ? glm::length(a.desiredDirection) : 0.0f;
+        glm::vec3 F = SFM::computeDesiredVelocityForce(a.mass, a.velocity, dirN, a.desiredSpeed * sf, sfm.tau);
+
+        for (size_t j = 0; j < n; ++j)
+        {
+            if (j == i) continue;
+            const CrowdAgent& b = m_agents[j];
+            if (!b.isActive()) continue;
+            const glm::vec3 d = a.position - b.position;
+            if (std::abs(d.y) > 1.2f || d.x * d.x + d.z * d.z > 9.0f) continue;
+            F += SFM::computeAgentRepulsionForce(a.position, a.velocity, a.radius, b.position, b.velocity, b.radius, dirN, sfm);
+            const bool contact = glm::length(glm::vec2(d.x, d.z)) < a.radius + b.radius;
+            uint8_t& prev = m_contactPrev[std::min(i, j) * n + std::max(i, j)];
+            if (i < j)
             {
-                // Integrante bajo control manual del usuario (WASD en 3ra Persona)
-                // Sincronizar el agente simulado con la posición real del avatar
-                // para que la multitud lo evite físicamente mediante repulsión social
-                glm::vec3 delta = avatars[i].transform.Position - m_Agents[i].position;
-                m_Agents[i].position = avatars[i].transform.Position;
-                m_Agents[i].velocity = delta / 0.016f;
+                if (contact && !prev) { a.agentContacts++; m_agents[j].agentContacts++; }
+                prev = contact ? 1 : 0;
             }
-            else
+        }
+        for (const auto& o : m_hazards.obstacles)
+        {
+            const glm::vec3 d = a.position - o.position;
+            if (std::abs(d.y) > 1.2f || glm::length(d) > 4.0f) continue;
+            F += SFM::computeAgentRepulsionForce(a.position, a.velocity, a.radius, o.position, o.velocity, o.radius, dirN, sfm) * 1.5f;
+        }
+        F += wallForce(a);
+        forces[i] = F;
+    }
+
+    for (size_t i = 0; i < n; ++i)
+    {
+        CrowdAgent& a = m_agents[i];
+        a.wallImpact = false;
+        if (!a.isActive() || a.isManual || a.onRail) continue;
+        const bool moving = glm::length(a.desiredDirection) > 1e-4f;
+
+        glm::vec3 acc = forces[i] / a.mass;
+        acc.y = 0.0f;
+        glm::vec3 nv = a.velocity + acc * dt;
+        nv.y = 0.0f;
+        if (!moving) nv *= std::exp(-dt / 0.35f);   // en reposo: se frena (sin fuerza impulsora)
+        const float vmax = std::min(2.5f, a.desiredSpeed * 1.3f);
+        const float vm = glm::length(nv);
+        if (vm > vmax) nv *= vmax / vm;
+        // Cota física de aceleración sobre el cambio total de velocidad del paso
+        glm::vec3 dv = nv - a.velocity;
+        dv.y = 0.0f;
+        const float dvm = glm::length(dv);
+        if (dvm > kMaxAccel * dt) dv *= kMaxAccel * dt / dvm;
+        a.velocity += dv;
+        a.velocity.y = 0.0f;
+
+        // Integración con restricción a la malla: si el paso entra en un muro se desliza por el eje libre
+        const glm::vec3 step = a.velocity * dt;
+        glm::vec3 np = a.position + step;
+        const bool inside = m_nav->walkable(a.position);
+        if (inside && !m_nav->walkable(np))
+        {
+            const glm::vec3 px(a.position.x + step.x, a.position.y, a.position.z);
+            const glm::vec3 pz(a.position.x, a.position.y, a.position.z + step.z);
+            // Contacto con muro: se anula la componente normal (impulso de contacto, se registra como colisión)
+            if (m_nav->walkable(px)) { np = px; a.velocity.z = 0.0f; }
+            else if (m_nav->walkable(pz)) { np = pz; a.velocity.x = 0.0f; }
+            else { np = a.position; a.velocity = glm::vec3(0.0f); }
+            a.wallImpact = true;
+            if (a.stuckTimer <= 0.0f) a.wallContacts++;
+            a.stuckTimer += dt;
+        }
+        else if (moving && glm::length(step) < a.desiredSpeed * dt * 0.1f)
+        {
+            a.stuckTimer += dt;
+        }
+        else
+        {
+            a.stuckTimer = std::max(0.0f, a.stuckTimer - dt);
+        }
+        a.distanceTravelled += glm::distance(glm::vec2(np.x, np.z), glm::vec2(a.position.x, a.position.z));
+        a.position = np;
+        const int cell = m_nav->cellAt(a.position);
+        if (cell >= 0) a.position.y = m_nav->nodePosition(cell).y;
+        if (a.stuckTimer > 3.0f && isMovingState(a.state))
+        {
+            a.needsReplan = true;
+            a.stuckTimer = 0.0f;
+            m_metrics.addEvent(m_time, a.id, a.name, "atascado", "replanificando");
+        }
+    }
+}
+
+void CrowdSimulator::stepOnce()
+{
+    if (!m_nav) return;
+    const float dt = m_params.fixedDt;
+    for (auto& a : m_agents) a.prevPosition = a.position;
+
+    updateHazards(dt);
+    m_densityTimer += dt;
+    if (m_densityTimer >= 1.0f)
+    {
+        m_densityTimer = 0.0f;
+        updateDensity();
+    }
+
+    // Replanificación selectiva: solo quien tiene celdas recién bloqueadas en su ruta restante
+    if (m_nav->blockRevision() != m_lastBlockRevision)
+    {
+        m_lastBlockRevision = m_nav->blockRevision();
+        for (auto& a : m_agents)
+        {
+            if (!a.isActive() || !a.path.found()) continue;
+            for (int node : a.path.nodes)
+                if (m_nav->isBlocked(node)) { a.needsReplan = true; break; }
+        }
+    }
+    for (auto& a : m_agents)
+    {
+        if (a.needsReplan && (a.state == AgentState::Evacuate))
+        {
+            if (!planEvacuation(a)) enterState(a, AgentState::Wait, "ruta bloqueada");
+        }
+    }
+
+    for (size_t i = 0; i < m_agents.size(); ++i) stepAgent(m_agents[i], i, dt);
+    applyForces(dt);
+    m_time += dt;
+
+    m_sampleTimer += dt;
+    if (m_sampleTimer >= 1.0f && m_alarm)
+    {
+        m_sampleTimer = 0.0f;
+        const Stats s = stats();
+        m_metrics.addSample({ m_time, s.evacuated, s.evacuating, s.waiting, s.incapacitated,
+                              s.total - s.evacuated - s.incapacitated, s.meanSpeed, s.maxDensity, s.congestedCells,
+                              s.agentContacts, s.wallContacts, s.replans });
+    }
+    if (m_alarm && !m_finished)
+    {
+        bool anyActive = false;
+        for (const auto& a : m_agents)
+            if (a.isActive() && a.state != AgentState::Wait && !a.isManual) anyActive = true;
+        if (!anyActive || m_time - m_alarmTime > m_params.maxSimTime)
+        {
+            m_finished = true;
+            m_metrics.addEvent(m_time, -1, "sistema", "fin_simulacion", "");
+        }
+    }
+}
+
+int CrowdSimulator::update(float frameDt)
+{
+    if (m_paused || !m_nav) { m_alpha = 1.0f; return 0; }
+    m_accumulator += std::min(frameDt, 0.25f) * timeScale;
+    int steps = 0;
+    const int maxSteps = static_cast<int>(8 * std::max(1.0f, timeScale));
+    while (m_accumulator >= m_params.fixedDt && steps < maxSteps)
+    {
+        stepOnce();
+        m_accumulator -= m_params.fixedDt;
+        steps++;
+    }
+    if (steps == maxSteps) m_accumulator = 0.0f;   // evita la espiral de la muerte si el CPU no alcanza
+    m_alpha = std::clamp(m_accumulator / m_params.fixedDt, 0.0f, 1.0f);
+    return steps;
+}
+
+bool CrowdSimulator::commandGoTo(int idx, const glm::vec3& target, const std::string& label, std::string* reason, NavPath* outPath)
+{
+    if (idx < 0 || idx >= static_cast<int>(m_agents.size())) { if (reason) *reason = "agente inexistente"; return false; }
+    CrowdAgent& a = m_agents[idx];
+    if (!a.isActive()) { if (reason) *reason = a.name + " ya no esta en el edificio"; return false; }
+    NavPath p = m_nav->findPathTo(a.position, target);
+    if (!p.found()) { if (reason) *reason = "no hay ruta transitable hacia " + label; return false; }
+    if (outPath) *outPath = p;
+    a.path = std::move(p);
+    a.waypoint = 0;
+    a.targetRoom = label;
+    a.plannedLength = a.path.length;
+    a.isManual = false;
+    enterState(a, AgentState::GoTo, label);
+    return true;
+}
+
+bool CrowdSimulator::commandEvacuate(int idx, const std::string& exitId, std::string* reason, NavPath* outPath)
+{
+    if (idx < 0 || idx >= static_cast<int>(m_agents.size())) { if (reason) *reason = "agente inexistente"; return false; }
+    CrowdAgent& a = m_agents[idx];
+    if (!a.isActive()) { if (reason) *reason = a.name + " ya fue evacuado"; return false; }
+    NavPath p = exitId.empty() ? m_nav->findPathToNearestExit(a.position, true) : m_nav->findPathToExit(a.position, exitId);
+    if (!p.found()) { if (reason) *reason = "no hay ruta transitable a " + (exitId.empty() ? std::string("ninguna salida") : exitId); return false; }
+    if (outPath) *outPath = p;
+    if (m_alarmTime < 0.0f) m_alarmTime = m_time;   // evacuación ordenada sin alarma general
+    a.exitId = p.exitId;
+    a.path = std::move(p);
+    a.waypoint = 0;
+    a.plannedLength = a.path.length;
+    a.isManual = false;
+    enterState(a, AgentState::Evacuate, a.exitId);
+    return true;
+}
+
+bool CrowdSimulator::commandFollow(int idx, int leader, std::string* reason)
+{
+    if (idx == leader) { if (reason) *reason = "un integrante no puede seguirse a si mismo"; return false; }
+    if (leader < 0 || leader >= static_cast<int>(m_agents.size()) || !m_agents[leader].isActive())
+    {
+        if (reason) *reason = "el integrante a seguir no esta disponible";
+        return false;
+    }
+    CrowdAgent& a = m_agents[idx];
+    if (!a.isActive()) { if (reason) *reason = a.name + " ya no esta en el edificio"; return false; }
+    NavPath p = m_nav->findPathTo(a.position, m_agents[leader].position);
+    if (!p.found()) { if (reason) *reason = "no hay ruta hasta " + m_agents[leader].name; return false; }
+    a.followTarget = leader;
+    a.path = std::move(p);
+    a.waypoint = 0;
+    a.replanTimer = 1.0f;
+    a.isManual = false;
+    enterState(a, AgentState::Follow, m_agents[leader].name);
+    return true;
+}
+
+void CrowdSimulator::commandStop(int idx)
+{
+    if (idx < 0 || idx >= static_cast<int>(m_agents.size())) return;
+    CrowdAgent& a = m_agents[idx];
+    if (!a.isActive()) return;
+    a.path = NavPath{};
+    enterState(a, AgentState::Stopped);   // frena con aceleración acotada en los pasos siguientes
+}
+
+void CrowdSimulator::setManual(int idx, bool manual)
+{
+    if (idx < 0 || idx >= static_cast<int>(m_agents.size())) return;
+    CrowdAgent& a = m_agents[idx];
+    a.isManual = manual;
+    if (manual) { a.path = NavPath{}; if (a.isActive()) enterState(a, AgentState::Stopped); }
+    if (!manual && m_nav && m_nav->nearestNode(a.position, 3.0f, false) < 0)
+    {
+        // El usuario lo dejó entre carpetas o muebles (sin celdas de la malla a 3 m): vuelve al pasillo más cercano
+        const int n = m_nav->nearestNode(a.position, 6.0f, false);
+        if (n >= 0) a.position = a.prevPosition = m_nav->nodePosition(n);
+    }
+    // Al devolver el control al simulador: retoma la evacuación si hay alarma, o queda en reposo en su lugar
+    if (!manual && a.state == AgentState::Stopped) enterState(a, m_alarm ? AgentState::Evacuate : AgentState::Idle);
+}
+
+void CrowdSimulator::setManualPosition(int idx, const glm::vec3& pos, float dt)
+{
+    if (idx < 0 || idx >= static_cast<int>(m_agents.size())) return;
+    CrowdAgent& a = m_agents[idx];
+    if (dt > 1e-5f) a.velocity = (pos - a.position) / dt;
+    a.distanceTravelled += glm::distance(glm::vec2(pos.x, pos.z), glm::vec2(a.position.x, a.position.z));
+    a.prevPosition = pos;
+    a.position = pos;
+    // Un integrante controlado que alcanza una salida durante la emergencia cuenta como evacuado
+    if (m_alarm && a.isActive())
+        for (const auto& e : m_nav->exits())
+            if (e.isGroundExit && glm::distance(e.position, pos) < kExitReach)
             {
-                // Modo autónomo: la simulación guía la posición y animación del avatar
-                avatars[i].transform.Position = m_Agents[i].position;
-                avatars[i].isEvacuated = m_Agents[i].isEvacuated;
-
-                float speed = glm::length(glm::vec2(m_Agents[i].velocity.x, m_Agents[i].velocity.z));
-                if (m_Agents[i].isEvacuated)
-                {
-                    avatars[i].setAnimationState(AvatarAnimState::Idle);
-                }
-                else if (speed > 0.15f)
-                {
-                    avatars[i].setAnimationState(AvatarAnimState::Walk);
-                    // Orientación suave hacia el vector de velocidad
-                    float targetAngle = glm::degrees(std::atan2(-m_Agents[i].velocity.x, -m_Agents[i].velocity.z));
-                    float currentAngle = avatars[i].transform.Rotation.y;
-                    float diff = targetAngle - currentAngle;
-                    while (diff > 180.0f) diff -= 360.0f;
-                    while (diff < -180.0f) diff += 360.0f;
-                    avatars[i].transform.Rotation.y += diff * std::min(1.0f, 0.016f * 15.0f);
-                    avatars[i].getAnimator().setPlaybackSpeed(std::clamp(speed / 2.5f, 0.3f, 1.5f));
-                }
-                else if (m_Agents[i].isTrapped)
-                {
-                    avatars[i].setAnimationState(AvatarAnimState::Alert);
-                }
-                else
-                {
-                    avatars[i].setAnimationState(AvatarAnimState::Idle);
-                }
-                avatars[i].getAnimator().updateAnimation(0.016f);
+                a.exitId = e.id;
+                a.evacuationTime = m_time - m_alarmTime;
+                enterState(a, AgentState::Evacuated, e.id + " (control manual)");
             }
-        }
-    }
 }
 
-void CrowdSimulator::replanAgent(size_t agentIndex, const glm::vec3& currentPos)
+int CrowdSimulator::findAgentByKey(const std::string& key) const
 {
-    if (agentIndex >= m_Agents.size() || !m_NavGraph) return;
-    auto& ag = m_Agents[agentIndex];
-    ag.position = currentPos;
+    for (size_t i = 0; i < m_agents.size(); ++i)
+        if (m_agents[i].memberKey == key) return static_cast<int>(i);
+    return -1;
+}
 
-    int nearNode = m_NavGraph->findClosestNode(currentPos);
-    if (nearNode >= 0)
+CrowdSimulator::Stats CrowdSimulator::stats() const
+{
+    Stats s;
+    s.total = static_cast<int>(m_agents.size());
+    float speedSum = 0.0f;
+    int moving = 0;
+    std::unordered_map<int64_t, int> bins;
+    for (const auto& a : m_agents)
     {
-        // Meta de evacuación según el integrante
-        int goalNode = 35; // Zona Segura Oeste (PB) por defecto
-        if (agentIndex == 2 || agentIndex == 4) goalNode = 45; // Joaquin y Arnold -> Zona Segura Este (PB)
-
-        auto nodePath = m_NavGraph->findPathAStar(nearNode, goalNode);
-        if (!nodePath.empty())
+        switch (a.state)
         {
-            ag.path = m_NavGraph->getPathWaypoints(nodePath);
-            ag.currentWaypointIndex = 0;
-            ag.isEvacuated = false;
-            ag.isTrapped = false;
+        case AgentState::Evacuated: s.evacuated++; break;
+        case AgentState::Incapacitated: s.incapacitated++; break;
+        case AgentState::Wait: s.waiting++; break;
+        case AgentState::Warn: s.warned++; break;
+        case AgentState::Evacuate: case AgentState::Assist: s.evacuating++; break;
+        default: s.idle++; break;
+        }
+        s.agentContacts += a.agentContacts;
+        s.wallContacts += a.wallContacts;
+        s.replans += a.replans;
+        if (a.isActive())
+        {
+            const float v = glm::length(glm::vec2(a.velocity.x, a.velocity.z));
+            if (isMovingState(a.state)) { speedSum += v; moving++; }
+            bins[binKey(NavMesh::floorFromHeight(a.position.y), a.position.x, a.position.z)]++;
         }
     }
-}
-
-void CrowdSimulator::draw(const Shader& shader) const
-{
-    if (!m_AgentMesh) return;
-    // La multitud de fondo solo se renderiza si la evacuación está activa o si el usuario la activó explícitamente
-    if (!m_IsEvacuating && !m_ShowBackgroundCrowd) return;
-
-    for (const auto& ag : m_Agents)
+    s.agentContacts /= 2;
+    s.meanSpeed = moving ? speedSum / static_cast<float>(moving) : 0.0f;
+    for (const auto& kv : bins)
     {
-        // Los 5 integrantes se dibujan como modelos con esqueleto en main; los agentes de fondo se dibujan aquí
-        if (ag.isTeamMember) continue;
-
-        shader.setMat4("model", ag.getModelMatrix());
-        shader.setBool("u_HasAnimation", false);
-        shader.setBool("isSelected", ag.isTrapped);
-
-        // Color según perfil de riesgo y movilidad
-        glm::vec3 renderColor = ag.color;
-        if (ag.riskScore > 70.0f)
-        {
-            renderColor = glm::vec3(0.95f, 0.20f, 0.20f); // Rojo intenso de alto riesgo
-        }
-        else if (ag.mobility == MobilityProfile::REDUCED)
-        {
-            renderColor = glm::vec3(0.95f, 0.50f, 0.15f); // Ámbar movilidad reducida
-        }
-
-        shader.setVec3("material.diffuse", renderColor);
-        shader.setVec3("material.ambient", renderColor * 0.4f);
-        shader.setVec3("material.specular", glm::vec3(0.2f));
-        shader.setFloat("material.shininess", 16.0f);
-
-        m_AgentMesh->draw();
+        s.maxDensity = std::max(s.maxDensity, static_cast<float>(kv.second));
+        if (kv.second > 2) s.congestedCells++;
     }
+    return s;
 }
 
-size_t CrowdSimulator::getEvacuatedCount() const
+std::string CrowdSimulator::describeAgent(int i) const
 {
-    size_t count = 0;
-    for (const auto& ag : m_Agents) if (ag.isEvacuated) count++;
-    return count;
+    if (i < 0 || i >= static_cast<int>(m_agents.size())) return "";
+    const CrowdAgent& a = m_agents[i];
+    std::ostringstream ss;
+    ss << a.name << ": " << agentStateName(a.state) << ", " << m_nav->describeLocation(a.position);
+    return ss.str();
 }
 
-size_t CrowdSimulator::getTrappedCount() const
+std::vector<const NavPath*> CrowdSimulator::activePaths() const
 {
-    size_t count = 0;
-    for (const auto& ag : m_Agents) if (!ag.isEvacuated && ag.isTrapped) count++;
-    return count;
+    std::vector<const NavPath*> out;
+    for (const auto& a : m_agents)
+        if (a.isTeamMember && a.isActive() && a.path.found() && isMovingState(a.state)) out.push_back(&a.path);
+    return out;
 }
 
-size_t CrowdSimulator::getInTransitCount() const
+void CrowdSimulator::animateCrowd(float dt) const
 {
-    size_t count = 0;
-    for (const auto& ag : m_Agents) if (!ag.isEvacuated && !ag.isTrapped) count++;
-    return count;
+    if (m_bodies) m_bodies->update(dt);
 }
 
-float CrowdSimulator::getEvacuationProgress() const
+void CrowdSimulator::draw(const Shader& shader, bool includeTeam, bool shadow) const
 {
-    if (m_Agents.empty()) return 0.0f;
-    return (static_cast<float>(getEvacuatedCount()) / static_cast<float>(m_Agents.size())) * 100.0f;
-}
-
-float CrowdSimulator::getAverageRiskScore() const
-{
-    if (m_Agents.empty()) return 0.0f;
-    float sum = 0.0f;
-    for (const auto& ag : m_Agents) sum += ag.riskScore;
-    return sum / static_cast<float>(m_Agents.size());
-}
-
-std::vector<const CrowdAgent*> CrowdSimulator::getTopRiskAgents(size_t k) const
-{
-    std::vector<const CrowdAgent*> result;
-    for (const auto& ag : m_Agents)
+    if (!m_capsule) m_capsule = std::make_unique<CapsuleMesh>();
+    if (!m_bodiesTried)
     {
-        if (!ag.isEvacuated) result.push_back(&ag);
+        m_bodiesTried = true;
+        m_bodies = std::make_unique<CrowdRenderer>();
+        if (!m_bodies->load()) m_bodies.reset();   // sin modelos: cápsulas
     }
+    std::vector<int> visible;
+    for (size_t i = 0; i < m_agents.size(); ++i)
+    {
+        const auto& a = m_agents[i];
+        if (a.state == AgentState::Evacuated) continue;
+        if (a.isTeamMember && !includeTeam) continue;
+        visible.push_back(static_cast<int>(i));
+    }
+    if (m_bodies)
+    {
+        m_bodies->draw(shader, m_agents, visible, m_alpha, shadow);
+        if (shadow) return;
+    }
+    shader.setBool("isSelected", false);
+    shader.setBool("hasTexture", false);
+    shader.setBool("hasSpecularMap", false);
+    shader.setBool("hasNormalMap", false);
+    shader.setBool("hasRoughnessMap", false);
+    shader.setBool("u_HasAnimation", false);
+    shader.setVec3("material.ambient", glm::vec3(0.35f));
+    shader.setVec3("material.diffuse", glm::vec3(0.85f));
+    shader.setVec3("material.specular", glm::vec3(0.2f));
+    shader.setFloat("material.shininess", 16.0f);
+    for (int i : visible)
+    {
+        const auto& a = m_agents[i];
+        // Color de estado: con cuerpos humanoides, solo un disco a los pies en los estados de emergencia
+        glm::vec3 c = a.color;
+        bool marker = !m_bodies;
+        switch (a.state)
+        {
+        case AgentState::Warn: c = glm::vec3(1.0f, 0.85f, 0.1f); marker = true; break;
+        case AgentState::Evacuate: c = glm::vec3(0.2f, 0.9f, 0.35f); marker = true; break;
+        case AgentState::Assist: c = glm::vec3(0.1f, 0.9f, 0.95f); marker = true; break;
+        case AgentState::Wait: c = glm::vec3(1.0f, 0.5f, 0.05f); marker = true; break;
+        case AgentState::Incapacitated: c = glm::vec3(0.9f, 0.08f, 0.08f); marker = true; break;
+        default: break;
+        }
+        if (!marker) continue;
+        shader.setVec3("tintColor", c);
+        if (m_bodies)
+        {
+            const glm::vec3 p = a.renderPosition(m_alpha) + glm::vec3(0.0f, 0.02f, 0.0f);
+            shader.setMat4("model", glm::scale(glm::translate(glm::mat4(1.0f), p), glm::vec3(1.5f, 0.012f, 1.5f)));
+        }
+        else
+        {
+            shader.setMat4("model", a.getModelMatrix(m_alpha));
+        }
+        m_capsule->draw();
+    }
+}
 
-    std::sort(result.begin(), result.end(), [](const CrowdAgent* a, const CrowdAgent* b) {
-        return a->riskScore > b->riskScore;
-    });
+void CrowdSimulator::drawHazards(const Shader& shader) const
+{
+    if (!g_cube) g_cube = std::make_unique<CubeMesh>();
+    shader.setBool("isSelected", false);
+    shader.setBool("hasTexture", false);
+    shader.setBool("u_HasAnimation", false);
+    for (const auto& d : m_hazards.debris)
+    {
+        shader.setVec3("tintColor", glm::vec3(0.45f, 0.38f, 0.30f));
+        glm::mat4 m = glm::translate(glm::mat4(1.0f), d.position + glm::vec3(0.0f, 0.35f, 0.0f));
+        m = glm::rotate(m, d.position.x * 1.7f, glm::vec3(0, 1, 0));
+        shader.setMat4("model", glm::scale(m, glm::vec3(d.radius * 1.6f, 0.7f, d.radius * 1.3f)));
+        g_cube->draw();
+    }
+    for (const auto& o : m_hazards.obstacles)
+    {
+        shader.setVec3("tintColor", glm::vec3(0.95f, 0.75f, 0.10f));
+        glm::mat4 m = glm::translate(glm::mat4(1.0f), o.position + glm::vec3(0.0f, 0.5f, 0.0f));
+        shader.setMat4("model", glm::scale(m, glm::vec3(o.radius * 1.6f, 1.0f, o.radius * 1.6f)));
+        g_cube->draw();
+    }
+    // Obstáculos del docente: barrera naranja/blanca (tipo valla de obra) que bloquea el paso
+    for (const auto& o : m_placed)
+    {
+        for (int k = 0; k < 3; ++k)
+        {
+            shader.setVec3("tintColor", k % 2 ? glm::vec3(0.95f) : glm::vec3(1.0f, 0.42f, 0.05f));
+            glm::mat4 m = glm::translate(glm::mat4(1.0f), o.position + glm::vec3(0.0f, 0.2f + 0.3f * k, 0.0f));
+            shader.setMat4("model", glm::scale(m, glm::vec3(o.radius * 1.9f, 0.28f, 0.25f)));
+            g_cube->draw();
+        }
+    }
+}
 
-    if (result.size() > k) result.resize(k);
-    return result;
+void CrowdSimulator::releaseGL()
+{
+    g_cube.reset();
+    m_capsule.reset();
+    m_bodies.reset();
+    m_bodiesTried = false;
 }

@@ -4,19 +4,39 @@ project(grafiK LANGUAGES CXX C)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_C_STANDARD 11)
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release)
+endif()
 
 add_compile_definitions(GLFW_INCLUDE_NONE)
 
-# Localizar dependencias del sistema
 find_package(PkgConfig REQUIRED)
+find_package(Threads REQUIRED)
 find_package(glfw3 3.3 REQUIRED)
 find_package(glm REQUIRED)
 find_package(assimp REQUIRED)
+find_package(nlohmann_json 3.10 REQUIRED)
+find_package(CURL REQUIRED)
 pkg_check_modules(IMGUI REQUIRED imgui)
 
-# Archivos fuente del motor y de la interfaz
-set(SOURCES
-    src/main.cpp
+find_path(ESPEAKNG_INCLUDE_DIR espeak-ng/speak_lib.h REQUIRED)
+find_library(ESPEAKNG_LIBRARY NAMES espeak-ng REQUIRED)
+
+# --- whisper.cpp (STT local, submódulo fijado en v1.9.5) -----------------------
+if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/external/whisper.cpp/CMakeLists.txt)
+    message(FATAL_ERROR "Falta external/whisper.cpp. Ejecute: git submodule update --init --recursive")
+endif()
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+set(WHISPER_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(WHISPER_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(WHISPER_BUILD_SERVER OFF CACHE BOOL "" FORCE)
+set(WHISPER_ALL_WARNINGS OFF CACHE BOOL "" FORCE)
+add_subdirectory(external/whisper.cpp EXCLUDE_FROM_ALL)
+
+set(GRAFIK_WARNINGS -Wall -Wextra)
+
+# --- Núcleo del motor (compartido por la aplicación, las pruebas y las herramientas) ---
+add_library(grafik_core STATIC
     src/core/Shader.cpp
     src/core/Camera.cpp
     src/core/Transform.cpp
@@ -32,8 +52,7 @@ set(SOURCES
     src/core/stb_image.cpp
     src/core/DoorSystem.cpp
     src/core/ParticleSystem.cpp
-    src/core/VoiceSystem.cpp
-    src/nav/NavGraph.cpp
+    src/nav/NavMesh.cpp
     src/nav/Avatar.cpp
     src/anim/Bone.cpp
     src/anim/Animation.cpp
@@ -41,287 +60,97 @@ set(SOURCES
     src/anim/HumanoidRig.cpp
     src/sim/SocialForce.cpp
     src/sim/CrowdSimulator.cpp
-    src/ui/Inspector.cpp
+    src/sim/CrowdRenderer.cpp
+    src/sim/Scenario.cpp
+    src/sim/MetricsRecorder.cpp
+    src/voice/miniaudio_impl.cpp
+    src/voice/AudioCapture.cpp
+    src/voice/SpeechToText.cpp
+    src/voice/TextToSpeech.cpp
+    src/voice/Visemes.cpp
+    src/voice/CommandSchema.cpp
+    src/voice/RuleInterpreter.cpp
+    src/voice/LlmInterpreter.cpp
+    src/voice/CommandValidator.cpp
+    src/voice/InteractionLog.cpp
+    src/voice/VoicePipeline.cpp
+    src/voice/AudioUtil.cpp
+    src/voice/VoiceContext.cpp
+    src/app/CommandEval.cpp
+    src/app/CommandExecutor.cpp
     src/ui/Gizmo.cpp
     external/glad/src/gl.c
+)
+target_include_directories(grafik_core PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/external/glad/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/external/miniaudio
+    ${CMAKE_CURRENT_SOURCE_DIR}/external/whisper.cpp/include
+    ${ESPEAKNG_INCLUDE_DIR}
+)
+target_compile_definitions(grafik_core PUBLIC GRAFIK_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(grafik_core PUBLIC
+    glfw
+    glm::glm
+    assimp
+    nlohmann_json::nlohmann_json
+    CURL::libcurl
+    whisper
+    ${ESPEAKNG_LIBRARY}
+    Threads::Threads
+    GL
+    ${CMAKE_DL_LIBS}
+    m
+)
+target_compile_options(grafik_core PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${GRAFIK_WARNINGS}>)
+
+# --- Aplicación principal ---------------------------------------------------------
+add_executable(grafiK
+    src/main.cpp
+    src/ui/Inspector.cpp
+    src/ui/VoicePanel.cpp
     external/imgui/imgui_impl_glfw.cpp
     external/imgui/imgui_impl_opengl3.cpp
 )
+target_include_directories(grafiK PRIVATE ${IMGUI_INCLUDE_DIRS} /usr/include/imgui/backends)
+target_link_libraries(grafiK PRIVATE grafik_core ${IMGUI_LIBRARIES})
+target_compile_options(grafiK PRIVATE ${GRAFIK_WARNINGS})
 
-add_executable(grafiK ${SOURCES})
+# --- Pruebas automatizadas --------------------------------------------------------
+enable_testing()
+set(GRAFIK_TESTS
+    test_raycast:tests/test_raycast_precision.cpp
+    test_navmode:tests/test_navmode.cpp
+    test_pipeline_math:tests/test_pipeline_math.cpp
+    test_bvh_performance:tests/test_bvh_performance.cpp
+    test_stair_locomotion:tests/test_stair_locomotion.cpp
+    test_skeletal_animation:tests/test_skeletal_animation.cpp
+    test_placeholder_loading:tests/test_placeholder_loading.cpp
+    test_social_forces:tests/test_social_forces.cpp
+    test_navmesh:tests/test_navmesh.cpp
+    test_voice_commands:tests/test_voice_commands.cpp
+    test_compound_commands:tests/test_compound_commands.cpp
+    test_visemes:tests/test_visemes.cpp
+    test_scenarios:tests/test_scenarios.cpp
+    test_avatar_pose:tests/test_avatar_pose.cpp
+)
+foreach(entry ${GRAFIK_TESTS})
+    string(REPLACE ":" ";" parts ${entry})
+    list(GET parts 0 name)
+    list(GET parts 1 src)
+    add_executable(${name} ${src})
+    target_link_libraries(${name} PRIVATE grafik_core)
+    target_compile_options(${name} PRIVATE ${GRAFIK_WARNINGS} -UNDEBUG)   # los assert() deben ejecutarse también en Release
+    add_test(NAME ${name} COMMAND ${name} WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+endforeach()
 
-# Advertencias estrictas del compilador para asegurar calidad de código
-if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    add_compile_options(-Wall -Wextra)
-endif()
+# --- Herramientas: capturas y experimentos reproducibles ---------------------------
+add_executable(generate_screenshots tests/generate_screenshots.cpp)
+target_link_libraries(generate_screenshots PRIVATE grafik_core)
 
-target_include_directories(grafiK PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/external/glad/include
-    ${IMGUI_INCLUDE_DIRS}
-    /usr/include/imgui/backends
-)
+add_executable(run_experiments tools/experiments/run_experiments.cpp)
+target_link_libraries(run_experiments PRIVATE grafik_core)
 
-target_link_libraries(grafiK PRIVATE
-    glfw
-    glm::glm
-    assimp
-    ${IMGUI_LIBRARIES}
-    GL
-    ${CMAKE_DL_LIBS}
-)
-
-# Test unitario de precisión de Ray Casting
-add_executable(test_raycast
-    tests/test_raycast_precision.cpp
-    src/core/Shader.cpp
-    src/core/Transform.cpp
-    src/core/CubeMesh.cpp
-    src/core/CapsuleMesh.cpp
-    src/core/Mesh.cpp
-    src/core/BVH.cpp
-    src/core/Model.cpp
-    src/core/Entity.cpp
-    src/anim/Bone.cpp
-    src/anim/Animation.cpp
-    src/anim/HumanoidRig.cpp
-    src/core/stb_image.cpp
-    src/core/DoorSystem.cpp
-    src/core/ParticleSystem.cpp
-    src/nav/NavGraph.cpp
-    external/glad/src/gl.c
-)
-target_include_directories(test_raycast PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/external/glad/include
-)
-target_link_libraries(test_raycast PRIVATE
-    glfw
-    glm::glm
-    assimp
-    GL
-    ${CMAKE_DL_LIBS}
-)
-
-# Test unitario automatizado para controles del ratón NavMode (Fase 1 / Requisito 12)
-add_executable(test_navmode
-    tests/test_navmode.cpp
-    src/core/Camera.cpp
-)
-target_include_directories(test_navmode PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-)
-target_link_libraries(test_navmode PRIVATE
-    glm::glm
-)
-
-# Test unitario de matemáticas de pipeline, clipping, frustum y gizmos (Fase 2)
-add_executable(test_pipeline_math
-    tests/test_pipeline_math.cpp
-)
-target_include_directories(test_pipeline_math PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-)
-target_link_libraries(test_pipeline_math PRIVATE
-    glm::glm
-)
-
-# Test unitario de rendimiento y auditoría de BVH (Fase 3)
-add_executable(test_bvh_performance
-    tests/test_bvh_performance.cpp
-    src/core/BVH.cpp
-    src/core/Mesh.cpp
-    src/core/Model.cpp
-    src/anim/Bone.cpp
-    src/anim/Animation.cpp
-    src/anim/HumanoidRig.cpp
-    src/core/Shader.cpp
-    src/core/stb_image.cpp
-    src/core/DoorSystem.cpp
-    external/glad/src/gl.c
-)
-target_include_directories(test_bvh_performance PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/external/glad/include
-)
-target_link_libraries(test_bvh_performance PRIVATE
-    glfw
-    glm::glm
-    assimp
-    GL
-    ${CMAKE_DL_LIBS}
-)
-
-# Test unitario headless de suelo y locomoción continua en escaleras (Fase 4 / Requisito 1.b)
-add_executable(test_stair_locomotion
-    tests/test_stair_locomotion.cpp
-    src/core/BVH.cpp
-    src/core/Mesh.cpp
-    src/core/Model.cpp
-    src/core/Entity.cpp
-    src/core/Transform.cpp
-    src/core/CubeMesh.cpp
-    src/core/CapsuleMesh.cpp
-    src/core/Shader.cpp
-    src/anim/Bone.cpp
-    src/anim/Animation.cpp
-    src/anim/HumanoidRig.cpp
-    src/core/stb_image.cpp
-    src/core/DoorSystem.cpp
-    external/glad/src/gl.c
-)
-target_include_directories(test_stair_locomotion PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/external/glad/include
-)
-target_link_libraries(test_stair_locomotion PRIVATE
-    glfw
-    glm::glm
-    assimp
-    GL
-    ${CMAKE_DL_LIBS}
-)
-
-# Generador automatizado de capturas de pantalla reales (Requisito 9)
-add_executable(generate_screenshots
-    tests/generate_screenshots.cpp
-    src/core/Shader.cpp
-    src/core/Camera.cpp
-    src/core/Transform.cpp
-    src/core/CubeMesh.cpp
-    src/core/CapsuleMesh.cpp
-    src/core/Mesh.cpp
-    src/core/BVH.cpp
-    src/core/Model.cpp
-    src/core/Entity.cpp
-    src/core/ShadowMap.cpp
-    src/core/TextureGenerator.cpp
-    src/core/stb_image.cpp
-    src/core/DoorSystem.cpp
-    src/core/ParticleSystem.cpp
-    src/nav/NavGraph.cpp
-    src/nav/Avatar.cpp
-    src/anim/Bone.cpp
-    src/anim/Animation.cpp
-    src/anim/Animator.cpp
-    src/anim/HumanoidRig.cpp
-    src/ui/Gizmo.cpp
-    external/glad/src/gl.c
-)
-target_include_directories(generate_screenshots PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/external/glad/include
-)
-target_link_libraries(generate_screenshots PRIVATE
-    glfw
-    glm::glm
-    assimp
-    GL
-    ${CMAKE_DL_LIBS}
-)
-
-# Test unitario de animación esquelética y GPU Skinning (Fase 4 / Requisitos 4.3 y 4.4)
-add_executable(test_skeletal_animation
-    tests/test_skeletal_animation.cpp
-    src/anim/Bone.cpp
-    src/anim/Animation.cpp
-    src/anim/Animator.cpp
-    src/anim/HumanoidRig.cpp
-)
-target_include_directories(test_skeletal_animation PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-)
-target_link_libraries(test_skeletal_animation PRIVATE
-    glm::glm
-    assimp
-)
-
-# Test unitario de carga genérica de avatares GLB/FBX con Assimp y visemas (Fase 4b)
-add_executable(test_placeholder_loading
-    tests/test_placeholder_loading.cpp
-    src/core/Model.cpp
-    src/core/Mesh.cpp
-    src/core/CubeMesh.cpp
-    src/core/BVH.cpp
-    src/core/Shader.cpp
-    src/core/Transform.cpp
-    src/core/stb_image.cpp
-    src/core/DoorSystem.cpp
-    src/anim/Bone.cpp
-    src/anim/Animation.cpp
-    src/anim/Animator.cpp
-    src/anim/HumanoidRig.cpp
-    src/nav/Avatar.cpp
-    src/core/Entity.cpp
-    external/glad/src/gl.c
-)
-target_include_directories(test_placeholder_loading PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/external/glad/include
-)
-target_link_libraries(test_placeholder_loading PRIVATE
-    glfw
-    glm::glm
-    assimp
-    GL
-    ${CMAKE_DL_LIBS}
-)
-
-# Test unitario del Modelo de Fuerzas Sociales y simulación de multitudes (Fase 5)
-add_executable(test_social_forces
-    tests/test_social_forces.cpp
-    src/sim/SocialForce.cpp
-    src/sim/CrowdSimulator.cpp
-    src/core/CapsuleMesh.cpp
-    src/core/CubeMesh.cpp
-    src/core/Mesh.cpp
-    src/core/BVH.cpp
-    src/core/Shader.cpp
-    src/core/Transform.cpp
-    src/core/Model.cpp
-    src/core/Entity.cpp
-    src/core/stb_image.cpp
-    src/core/DoorSystem.cpp
-    src/anim/Bone.cpp
-    src/anim/Animation.cpp
-    src/anim/Animator.cpp
-    src/anim/HumanoidRig.cpp
-    src/nav/NavGraph.cpp
-    src/nav/Avatar.cpp
-    external/glad/src/gl.c
-)
-target_include_directories(test_social_forces PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/external/glad/include
-)
-target_link_libraries(test_social_forces PRIVATE
-    glfw
-    glm::glm
-    assimp
-    GL
-    ${CMAKE_DL_LIBS}
-)
-
-# Copiar recursos (shaders y assets) al directorio de compilación
-file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/shaders DESTINATION ${CMAKE_CURRENT_BINARY_DIR})
-file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/assets DESTINATION ${CMAKE_CURRENT_BINARY_DIR})
-
-add_custom_command(TARGET grafiK POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-    ${CMAKE_CURRENT_SOURCE_DIR}/shaders
-    ${CMAKE_CURRENT_BINARY_DIR}/shaders
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-    ${CMAKE_CURRENT_SOURCE_DIR}/assets
-    ${CMAKE_CURRENT_BINARY_DIR}/assets
-    COMMENT "Sincronizando shaders y assets con la carpeta de compilacion"
-)
+add_executable(voice_eval tools/experiments/voice_eval.cpp)
+target_link_libraries(voice_eval PRIVATE grafik_core)

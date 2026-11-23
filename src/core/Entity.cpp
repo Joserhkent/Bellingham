@@ -146,6 +146,21 @@ bool Entity::intersectRay(const Ray& ray, float& tHit, glm::vec3& hitPoint, bool
     {
         lastHitVertex = closestVert;
         hasHitVertex = true;
+        lastHit = HitInfo{};
+        if (model && model->lastHitMesh >= 0)
+        {
+            const BVH& b = model->meshes[model->lastHitMesh].bvh;
+            if (b.lastHitTriangle >= 0)
+            {
+                lastHit.valid = true;
+                lastHit.mesh = model->lastHitMesh;
+                lastHit.triangle = b.lastHitTriangle;
+                lastHit.barycentric = glm::vec3(1.0f - b.lastHitUV.x - b.lastHitUV.y, b.lastHitUV.x, b.lastHitUV.y);
+                for (int k = 0; k < 3; ++k) lastHit.worldVertices[k] = glm::vec3(modelMatrix * glm::vec4(b.lastHitTri[k], 1.0f));
+                lastHit.worldNormal = glm::normalize(glm::cross(lastHit.worldVertices[1] - lastHit.worldVertices[0],
+                                                                lastHit.worldVertices[2] - lastHit.worldVertices[0]));
+            }
+        }
         if (outClosestVertex)
         {
             *outClosestVertex = closestVert;

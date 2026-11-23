@@ -4,6 +4,7 @@
 #include <cassert>
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
+#include "core/Platform.h"
 #include <glm/glm.hpp>
 #include "core/Model.h"
 #include "anim/Animator.h"
@@ -17,7 +18,8 @@ int main()
     std::cout << "========================================================\n";
 
     // 1. Inicializar contexto OpenGL 3.3 Core headless
-    if (!glfwInit())
+    grafik::enterProjectRoot();
+    if (!grafik::initGlfw())
     {
         std::cerr << "Fallo al inicializar GLFW.\n";
         return 1;

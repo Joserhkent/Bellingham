@@ -61,8 +61,11 @@ grafiK/
 │   │   ├── TextureGenerator.h / .cpp # Generador de patrones difusos y especulares procedimentales
 │   │   └── stb_image.cpp         # Implementación de decodificación de texturas
 │   ├── nav/
-│   │   ├── NavGraph.h / .cpp     # Grafo 3D, validación geométrica de aristas y A*
-│   │   └── Avatar.h / .cpp       # 5 avatares en cápsula con waypoints y replanificación continua
+│   │   ├── NavMesh.h / .cpp      # Malla de navegación horneada en Blender, A* y replanificación
+│   │   └── Avatar.h / .cpp       # 5 integrantes (GLB del equipo, esqueleto y visemas): sentarse, control manual
+│   ├── sim/
+│   │   ├── CrowdSimulator.h/.cpp # Fuerzas sociales, escenarios, incendio/sismo/obstáculo en cualquier punto
+│   │   └── CrowdRenderer.h/.cpp  # Multitud con cuerpos humanoides animados (no cápsulas)
 │   ├── ui/
 │   │   └── Inspector.h / .cpp    # Interfaz gráfica inmediata (Dear ImGui)
 │   └── main.cpp                  # Ciclo principal, máquina de estados NavMode y simulación
@@ -113,57 +116,60 @@ Para mallas sin mapa UV predefinido, se determinan las coordenadas $(u, v)$ proy
 
 ---
 
-## 4. Compilación y Ejecución en Un Solo Paso
+## 4. Compilación y ejecución
 
 ```bash
-./run.sh
-```
-*(O alternativamente: `make run` o `cmake -B build -S . && cmake --build build -j$(nproc) && ./build/grafiK`)*
-
-Para ejecutar la suite completa de tests unitarios automatizados:
-```bash
-./build/test_social_forces       # Test Fase 5: Fuerzas sociales, repulsión, fricción, círculo-AABB, multitud 40 agentes
-./build/test_placeholder_loading # Test Fase 4b: Carga genérica Assimp de 5 GLBs, 22 huesos + Jaw, clips y visemas
-./build/test_skeletal_animation  # Test Fase 4: Skinning GPU, SLERP/LERP, matriz de enlace y 4 clips
-./build/test_stair_locomotion    # Test Fase 4: Locomoción en peldaños (pies a <= 1 cm del suelo, sin caídas)
-./build/test_bvh_performance     # Test Fase 3: BVH vs búsqueda lineal con hitPoint idéntico
-./build/test_pipeline_math       # Test Fase 2: Matemáticas de pipeline (residuo < 1e-4 con double), frustum, TBN
-./build/test_navmode             # Test Fase 1: 8 escenarios de control de ratón
-./build/test_raycast             # Test Fase 1: Ray casting analítico Möller-Trumbore
+git submodule update --init --recursive     # whisper.cpp
+tools/descargar_modelos.sh                  # modelos de Whisper (no versionados)
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j$(nproc)
+./build/grafiK
 ```
 
-Para generar la batería completa de capturas de pantalla reales:
+Pruebas (los `assert` se ejecutan también en Release):
 ```bash
-./build/generate_screenshots
+(cd build && ctest)            # 12 pruebas: picking, BVH, pipeline, NavMesh, escenarios, voz, visemas...
+./build/run_experiments 5 60   # 3 escenarios × 5 semillas -> results/experimentos/resumen.csv
+./build/voice_eval             # audio -> Whisper -> comandos, por hablante y nivel de ruido
+./build/grafiK --capture results/capturas   # recorrido automático con capturas
 ```
+
+La IA de la consola de voz usa `ANTHROPIC_API_KEY` del entorno; sin clave funciona el intérprete
+local. Detalles en `docs/VOZ.md`; estado y hallazgos en `docs/AUDITORIA.md`.
 
 ---
 
-## 5. Controles de Usuario y Mapa de Teclas Completo
+## 5. Controles
 
-| Entrada / Tecla | Modo / Contexto | Acción |
-|---|---|---|
-| **Clic Izquierdo (< 4 px)** | Cualquier modo | **Seleccionar objeto 3D** con Ray Casting analítico (halo dorado y datos en Inspector). |
-| **Arrastre Izquierdo (> 4 px)**| Cámara Libre / Inspección | **Orbitar** alrededor del centro de la escena o del objeto seleccionado. |
-| **Clic Derecho (Mantener)** | Modo Look | Orientación de vista con ratón sin alterar la posición de la cámara. |
-| **Clic Central (Mantener)** | Modo Pan | Traslación transversal en el plano de vista de la cámara. |
-| **TAB** | Cualquier modo | Conmutar entre modo normal y modo **FPS** (cursor capturado, mira al centro). |
-| **ESC** | Modo FPS / Orbit | Liberar cursor y volver al modo `Idle` sin cerrar la ventana. |
-| **W, A, S, D** / **Flechas** | Libre / FPS / Avatar | Desplazar cámara o mover manualmente al avatar activo en tercera persona. |
-| **C** | Cualquier modo | Conmutar entre cámara de vuelo libre y **Control Manual de Avatar en Tercera Persona**. |
-| **R** | **Modo Avatar (Tercera Persona)** | **Postura de Alerta / Reacción** del avatar (`AvatarAnimState::Alert`). |
-| **Shift + R** | **Modo Libre / Global** | **Restablecer transformaciones** de todas las entidades y vista de cámara a valores iniciales. |
-| **V** | Global | Alternar **Colisión con Muros** ON/OFF (paredes impenetrables vs modo noclip/espectador). |
-| **T** | Global | Alternar **Corte de Techo Arquitectónico** (permite ver interiores de aulas desde arriba). |
-| **B** | Global | Alternar **Corte de Energía (Blackout)** con iluminación estroboscópica de emergencia. |
-| **F** / **E** | Global | Ciclar estados de emergencia: `Normal` $\to$ `Alerta` $\to$ `Evacuacion` (activa multitud SFM). |
-| **1, 2, 3** | Global | Teletransportar cámara al pasillo central de **Piso 1**, **Piso 2** o **Piso 3**. |
-| **4** | Global | Teletransportar cámara a la explanada exterior del pabellón. |
-| **F1** | Global | Mostrar / Ocultar **Inspector Gráfico Técnico** (Dear ImGui). |
-| **F2** | Global | Mostrar / Ocultar cajas delimitadoras alámbricas **AABB**. |
-| **M** | Global | Conmutar entre modelo Phong clásico y Blinn-Phong. |
-| **P** | Global | Iniciar o pausar el giro automático de la entidad seleccionada. |
-| **F12** | Global | Guardar captura de pantalla manual en PNG. |
+| Tecla / entrada | Acción |
+|---|---|
+| **Z** (mantener) | Hablar (pulsar para hablar). La consola de voz también admite manos libres y texto. |
+| **R** | Repetir la última respuesta hablada. |
+| **Shift + R** | Restablecer transformaciones y cámara. |
+| **5–9** / **X** | Seguir a un integrante / pasar al siguiente. |
+| **C** | Con un integrante seguido: alternar control manual (WASD) y automático (simulador). |
+| **W A S D**, Shift, Ctrl, Espacio | Mover (correr, agacharse, saltar) al integrante manual o a la cámara. |
+| **Q** | Sentarse / levantarse (integrante manual, asiento a menos de 2 m). |
+| **E** | Abrir/cerrar la puerta que se mira (las bloqueadas por orden no se abren). |
+| **1, 2, 3** / **4** | Entrar al hall del piso 1, 2 o 3 en primera persona / vista exterior. |
+| **F** | Disparar la alarma del escenario cargado. |
+| **Ctrl + Espacio** | Pausar / reanudar la simulación. |
+| **B** / **L** | Apagón (solo luminarias de red) / linterna. |
+| **T** / **G** / **N** | Ocultar techo / rutas y malla / multitud. |
+| **M** | Phong ↔ Blinn-Phong. |
+| **Clic izquierdo** | Picking: entidad, malla, triángulo, baricéntricas y normal (Inspector, sección 5). |
+| **Arrastre izq.**, **clic der.**, **clic central**, rueda | Orbitar, mirar, desplazar, acercar. |
+| **J/K**, **U/I**, **RePág/AvPág**, **P** | Rotar, cabecear, escalar y autorrotar la entidad seleccionada. |
+| **TAB** / **Esc** | Capturar / liberar el ratón. |
+| **V** | Colisión con muros ↔ modo espectador. |
+| **F1** / **F2** / **F3** | Inspector / cajas AABB / consola de voz. |
+| **F12** | Captura de pantalla. |
+| Panel → **Prueba final** | «Incendio aquí», «Sismo aquí», «Obstáculo», «Mover obstáculo» y luego clic sobre el piso: emergencia en un lugar no anunciado y obstáculos modificables. Todos replanifican al instante. |
+
+Órdenes compuestas que el sistema descompone y ejecuta (sección 9.4 del enunciado y prueba final; ver
+`tests/test_compound_commands.cpp`), por ejemplo: «Simula un incendio cerca de la escalera y dime cuántos
+agentes no pueden evacuar», o «Se ha producido un incendio en el acceso principal. Identifica a las personas en
+mayor riesgo, calcula rutas alternativas y explícame tu decisión». Los guiones de grabación de voz por integrante
+están en `docs/GUIONES_VOZ.md`.
 
 ---
 

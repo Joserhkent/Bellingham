@@ -15,6 +15,12 @@
 
 ---
 
+> **Auditoría del 22/11/2026** (`docs/AUDITORIA.md`): `NavGraph` (filas E6, F1.6–F1.9, F3b.5, F3b.6)
+> fue reemplazado por `NavMesh` sobre la malla horneada en Blender; `VoiceSystem` por la cadena de
+> `docs/VOZ.md`. Antes de la auditoría las pruebas con `assert` no se ejecutaban en Release, así que
+> los "APROBADO" anteriores a esa fecha no estaban verificados. La fila F3b.2 (cotas estimadas)
+> ya no aplica: el modelo vigente es el de Blender del equipo.
+
 ## Estado Global de Requisitos
 
 | ID | Requisito / Módulo | Estado | Módulo Responsable | Prioridad | Fecha Objetivo |
@@ -35,7 +41,7 @@
 | **F1.7** | Validación geométrica de aristas por rayo contra el edificio | **HECHO (47/47 aristas válidas en Pabellón 3D; 0 cruzan muros)** | `nav/NavGraph` | Imprescindible | 19/11/2026 |
 | **F1.8** | Bloqueo dinámico con inflado de radio de avatar vs ancho de pasillo | **HECHO** | `nav/NavGraph` | Imprescindible | 19/11/2026 |
 | **F1.9** | Replanificación de A* en marcha ante cambios de aristas bloqueadas | **HECHO** | `nav/Avatar`, `nav/NavGraph` | Imprescindible | 19/11/2026 |
-| **F1.10** | Multitud de 5 integrantes (Joserh, Jean Pierre, Joaquin, Alex, Arnold) en modelos Humanoides 3D anatómicos | **HECHO** | `nav/Avatar`, `assets/models/humanoid.obj` | Imprescindible | 19/11/2026 |
+| **F1.10** | Multitud de 5 integrantes (Joserh, Jean Pierre, Joaquin, Alex, Arnold) en modelos Humanoides 3D anatómicos | **HECHO** | `nav/Avatar`, `assets/avatars/*.glb` (los GLB del equipo; `humanoid.obj` ya no se usa) | Imprescindible | 23/11/2026 |
 | **F1.11** | Máquina de estados de emergencia (Normal $\to$ Alerta $\to$ Evacuación $\to$ Completada) | **HECHO** | `core/Light`, `main.cpp`, `ui/` | Imprescindible | 19/11/2026 |
 | **F1.12** | Verificación empírica completa de controles `NavMode` (1-8) automatizada | **HECHO** | `tests/test_navmode.cpp` | Imprescindible | 19/11/2026 |
 | **F2.a** | Inspector de transformaciones de vértice paso a paso ($p_{local} \to p_{win}$) | **HECHO** | `ui/Inspector`, `core/MathPipeline` | Imprescindible | 19/11/2026 |
@@ -49,7 +55,7 @@
 | **F3.4** | BVH acelerador de intersección $O(\log N)$ con travesía no recursiva y speedup $38.19\times$ | **HECHO** | `core/BVH`, `tests/test_bvh_performance` | Imprescindible | 20/11/2026 |
 | **F3.5** | Game HUD moderno minimalista + Comandos directos (1/2/3 Pisos, 4 Exterior, TAB FPS, T Techo, F/E Evacuar, B Apagón, F1 Inspector) | **HECHO** | `src/main.cpp` | Imprescindible | 19/11/2026 |
 | **F3.6** | Corte arquitectónico en GPU (`u_HideRoof` / shader discard $Y > 11.60$) para vista tipo casa de muñecas | **HECHO** | `shaders/model.frag`, `src/main.cpp` | Imprescindible | 20/11/2026 |
-| **F3.7** | Malla 3D Humanoide anatómica de alta fidelidad (`humanoid.obj`, 23 sub-mallas por integrante) | **HECHO** | `tools/blender/build_humanoid.py`, `nav/Avatar` | Imprescindible | 19/11/2026 |
+| **F3.7** | Multitud con cuerpos humanoides (10 variantes de unos 4.5 k triángulos derivadas de los GLB del equipo, con esqueleto y clips de caminar y reposo; sustituye a las cápsulas) | **HECHO** | `tools/crowd/make_crowd_lods.py`, `sim/CrowdRenderer` | Imprescindible | 23/11/2026 |
 | **F3b.1** | Modelo multi-nivel del Pabellón (Planta Baja 0m, Piso 2 4m, Piso 3 8m, Techo 12m, Escaleras completas Oeste y Este) | **HECHO** | `tools/blender/`, `assets/models/` | Imprescindible | 20/11/2026 |
 | **F3b.2** | 26 Cotas conciliadas 1-a-1 (`pabellon_piso3.json` vs `guia_medicion.md`) con etiquetado estricto `SUPUESTO DEL AGENTE` | **PARCIAL (26/26 estimadas, 0/26 medidas con cinta)** | `assets/data/`, `docs/campo/` | Imprescindible | 22/11/2026 |
 | **F3b.3** | Grafo de Escena jerárquico (Scene Graph) según Six Jonathan / LearnOpenGL | **HECHO** | `core/Entity` | Imprescindible | 19/11/2026 |
@@ -75,8 +81,8 @@
 | **F5.3** | Simulador de multitudes con 5 integrantes + $N \in [15, 60]$ agentes de fondo, perfiles Normal vs Reducida y sub-paso fijo $\Delta t = 0.02$s | **HECHO** | `src/sim/CrowdSimulator` | Imprescindible | 20/11/2026 |
 | **F5.4** | Puntaje dinámico de riesgo $R_i \in [0, 100]$, detección de agentes atrapados y panel de métricas en Inspector | **HECHO** | `src/sim/`, `src/ui/Inspector` | Imprescindible | 20/11/2026 |
 | **F5.5** | Suite de pruebas unitarias (`tests/test_social_forces.cpp`) con 5 escenarios matemáticos verificados | **HECHO (5/5 APROBADO)** | `tests/test_social_forces` | Imprescindible | 20/11/2026 |
-| **F6** | Interfaz por voz multimodal local offline en rama paralela (`feat/voice-multimodal`: STT Whisper/Vosk, TTS Piper, Visemas Rhubarb/espeak, miniaudio) | **EN DESARROLLO (Rama paralela)** | `docs/INTERFACES.md`, `voice/` | Imprescindible | 06/12/2026 |
-| **F7** | Congelamiento de funciones (08/12), Batería de experimentos reproducibles, métricas CSV e informe final | **PENDIENTE** | `experiments/` | Imprescindible | 11/12/2026 |
+| **F6** | Consola de voz: Whisper, IA con esquema JSON + validador, ejecutor, espeak-ng, visemas (≥ 6) con desfase, registro, modo sin conexión | **HECHO (falta la prueba con 3 hablantes humanos)** | `src/voice/`, `src/app/`, `docs/VOZ.md` | Imprescindible | 22/11/2026 |
+| **F7** | 3 escenarios parametrizables, experimentos reproducibles (`run_experiments`) y métricas CSV | **HECHO (falta el informe final)** | `src/sim/`, `tools/experiments/` | Imprescindible | 22/11/2026 |
 
 ---
 

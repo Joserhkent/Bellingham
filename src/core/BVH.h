@@ -13,6 +13,7 @@ struct BVHTriangle
     Vertex v2;
     glm::vec3 centroid;
     AABB bounds;
+    int index{-1};          // índice del triángulo en la malla original (antes de reordenar)
 };
 
 struct BVHNode
@@ -36,6 +37,10 @@ public:
     // Métricas de rendimiento y auditoría de la aceleración espacial
     mutable size_t lastAABBTests{0};
     mutable size_t lastTriTests{0};
+    // Último impacto: triángulo original y coordenadas baricéntricas (w0 = 1-u-v, w1 = u, w2 = v)
+    mutable int lastHitTriangle{-1};
+    mutable glm::vec2 lastHitUV{0.0f};
+    mutable glm::vec3 lastHitTri[3]{};
 
     BVH();
     ~BVH();
