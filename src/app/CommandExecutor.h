@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../voice/CommandSchema.h"
+#include "../voice/CommandTarget.h"
 #include "../voice/VoiceContext.h"
 #include "../nav/NavMesh.h"
 
@@ -30,22 +31,14 @@ struct InspectRequest
     std::string label;
 };
 
-struct ExecResult
-{
-    bool ok{false};
-    std::string code;              // "ok" o el motivo de rechazo ("ruta", "peligro", "precondicion"...)
-    std::string response;          // respuesta en español construida SOLO con datos del motor
-    nlohmann::json facts;          // datos usados (para el registro)
-};
-
 // Segunda barrera de validación (precondiciones contra el estado actual) y ejecución sobre el motor.
-class CommandExecutor
+class CommandExecutor : public CommandTarget
 {
 public:
     CommandExecutor(NavMesh& nav, CrowdSimulator& sim, const VoiceContext& ctx, LightingControl& lights, InspectRequest& inspect);
 
-    ExecResult execute(const Command& c, const std::string& activeAgent);
-    std::string stateSummary(const std::string& activeAgent) const;   // contexto para la IA
+    ExecResult execute(const Command& c, const std::string& activeAgent) override;
+    std::string stateSummary(const std::string& activeAgent) const override;   // contexto para la IA
     void onScenarioReset();            // olvida los bloqueos de usuario
     void rebuildObstacleBlocks();      // re-aplica salidas cerradas y obstáculos del docente
 

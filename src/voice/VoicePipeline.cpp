@@ -1,6 +1,6 @@
 #include "VoicePipeline.h"
 #include "AudioUtil.h"
-#include "../app/CommandExecutor.h"
+#include "CommandTarget.h"
 
 #include <filesystem>
 #include <iostream>
@@ -13,7 +13,7 @@ namespace
     }
 }
 
-VoicePipeline::VoicePipeline(VoiceContext& ctx, CommandExecutor& exec)
+VoicePipeline::VoicePipeline(VoiceContext& ctx, CommandTarget& exec)
     : m_ctx(ctx), m_exec(exec), m_llm(ctx), m_rules(ctx), m_validator(ctx)
 {
 }

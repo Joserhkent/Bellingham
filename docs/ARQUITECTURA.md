@@ -3,70 +3,56 @@
 **Proyecto:** Gemelo Digital Inteligente para Simulación y Evacuación de Emergencia  
 **Institución:** Universidad Nacional de Trujillo - Escuela de Informática (2026)  
 **Equipo:** Joserh Kent (Líder), Jean Pierre, Joaquin Charcape, Alex Velasquez, Arnold Vasquez  
-**Stack Tecnológico:** C++17, OpenGL 3.3 Core Profile, GLSL 330 core, GLFW 3.4, GLAD 2, GLM 1.0, Assimp 5.2, Dear ImGui, stb_image.
+**Stack Tecnológico:** C++17, OpenGL 3.3 Core Profile, GLSL 330 core, GLFW 3.4, GLAD 2, GLM 1.0, Assimp 5.2, Dear ImGui, stb_image, whisper.cpp, espeak-ng.
 
 ---
 
-## 1. Diagrama General de Capas y Módulos
+## 1. Diagrama general de módulos
 
 ```mermaid
 flowchart TD
-    subgraph UI_Interaction ["Capa de Interfaz e Interacción"]
-        Inspector["Inspector ImGui (Inspector.cpp)"]
-        Gizmo3D["Gizmos 3D Propios (Gizmo.cpp)"]
-        Callbacks["Gestor de Entrada GLFW (main.cpp)"]
+    Main["main.cpp: arranque y bucle (528 líneas)"]
+    subgraph App ["src/app: aplicación"]
+        State["AppState: estado compartido con los callbacks"]
+        Input["InputController: teclado, ratón, picking, WASD"]
+        Team["TeamControl: integrantes, asientos, prueba del docente"]
+        HUD["GameHUD: F1-F4, subtítulos, etiquetas"]
+        Passes["SceneRenderer: sombras, cenital, uniformes"]
+        Exec["CommandExecutor: ejecuta órdenes en el motor"]
+        Auto["CaptureTour / VoiceBench: capturas y medición"]
     end
-
-    subgraph Nav_Sim ["Capa de Navegación y Evacuación"]
-        NavGraph["Malla de navegación A* (NavMesh.cpp)"]
-        Avatars["Multitud de Avatares (Avatar.cpp)"]
-        GroundSnap["Ground Snapping por Rayo Descendente"]
+    subgraph Voice ["src/voice: voz"]
+        Cap["AudioCapture + VAD"] --> STT["SpeechToText (Whisper)"]
+        STT --> Interp["LLM / reglas"] --> Val["CommandValidator"]
+        Val --> Target["CommandTarget (interfaz)"]
+        TTS["TextToSpeech (espeak-ng)"] --> Vis["Visemes"]
     end
-
-    subgraph Scene_Graph ["Grafo de Escena y Entidades"]
-        Entity["Entidad Jerárquica (Entity.cpp)"]
-        Transform["Transformaciones Locales (Transform.cpp)"]
-        AABB["Cajas Delimitadoras (AABB.h)"]
-        BVH["Árbol Espacial BVH (BVH.cpp)"]
+    subgraph Sim ["src/sim y src/nav: simulación"]
+        Crowd["CrowdSimulator: fuerzas sociales, 50 Hz"] --> Nav["NavMesh: A* sobre 34 202 celdas"]
+        Avatar["Avatar: integrantes"]
     end
-
-    subgraph Rendering_Pipeline ["Pipeline Gráfico y Shaders"]
-        FrustumCull["Frustum Culling Gribb-Hartmann (Frustum.h)"]
-        Shadows["Shadow Mapping PCF 4096² (ShadowMap.cpp)"]
-        ModelShader["Shader Principal (model.vert / model.frag)"]
-        LineShader["Shader de Líneas y Gizmos (line.vert / line.frag)"]
-        ShadowShader["Shader de Profundidad (shadow_depth.vert / frag)"]
+    subgraph Core ["src/core y src/anim: motor gráfico"]
+        Entity["Entity / Transform: grafo de escena"] --> Model["Model / Mesh / BVH"]
+        Shader["Shader, ShadowMap, TextureGenerator"]
+        Face["FaceVisemes, Animation, HumanoidRig"]
     end
+    UI["src/ui: Inspector, VoicePanel, Gizmo"]
 
-    subgraph Geometry_Assets ["Recursos y Geometría"]
-        ModelAssimp["Cargador de Modelos (Model.cpp / Mesh.cpp)"]
-        ProceduralTex["Generador de Texturas (TextureGenerator.cpp)"]
-        PabellonOBJ["Geometría Arquitectónica 3D (pabellon_informatica_p3.obj)"]
-    end
-
-    Callbacks --> Inspector
-    Callbacks --> Gizmo3D
-    Inspector --> Entity
-    Inspector --> NavGraph
-    Inspector --> Avatars
-    Gizmo3D --> Entity
-
-    NavGraph --> Avatars
-    Avatars --> GroundSnap
-    GroundSnap --> BVH
-
-    Entity --> Transform
-    Entity --> AABB
-    Entity --> ModelAssimp
-    ModelAssimp --> BVH
-    ModelAssimp --> PabellonOBJ
-
-    FrustumCull --> Entity
-    FrustumCull --> ModelShader
-    Shadows --> ShadowShader
-    Shadows --> ModelShader
-    ProceduralTex --> Entity
+    Main --> App
+    App --> Voice
+    App --> Sim
+    App --> UI
+    Exec -. implementa .-> Target
+    Exec --> Crowd
+    Vis --> Avatar
+    Sim --> Core
+    UI --> Core
+    Avatar --> Face
 ```
+
+La dependencia `voice -> app` se eliminó con la interfaz `CommandTarget`. `core` y `anim` siguen dependiendo
+entre sí (`Model` contiene huesos y clips; `FaceVisemes` usa `Model`): forman en la práctica un solo módulo.
+Los callbacks de GLFW no reciben objeto, por eso el estado compartido sigue siendo global, reunido en `AppState.h`.
 
 ---
 
@@ -92,12 +78,26 @@ flowchart TD
 
 ### 2.3. Pipeline de Renderizado Multi-Pase
 El ciclo de renderizado por cuadro ejecuta cuatro pases secuenciales:
-1. **Pase 1 (Sombra Dinámica):** Renderizado de las geometrías desde el punto de vista de la luz direccional hacia un Framebuffer de textura de profundidad de $4096 \times 4096$, utilizando una proyección ortográfica de $[-45, 45] \times [-25, 25]$ m.
+1. **Pase 1 (sombras):** mapa de profundidad de 2048 x 2048 con proyección ortográfica de 110 x 60 m. El edificio se guarda en una capa estática que solo se repite si cambia la luz, una entidad o una puerta; los personajes se añaden cada fotograma.
 2. **Pase 2 (Escena Principal):** Renderizado completo de mallas, avatares y sombras con iluminación híbrida Phong / Blinn-Phong, mapeo de normales TBN, modulación por mapa de rugosidad, simulación de modo Blackout y corrección gamma 2.2.
-3. **Pase 3 (Viewport Secundario PIP):** Vista ortográfica cenital en esquina superior derecha que renderiza la planta del edificio y superpone en 3D los 8 vértices y aristas del frustum de la cámara principal.
-4. **Pase 4 (Interfaz de Usuario HUD):** Renderizado de Dear ImGui con el Inspector del gemelo digital, advertencia de estado provisional, controles de cámaras, simulación de evacuación y auditoría de fuentes.
+3. **Pase 3 (vista cenital):** planta ortográfica con el frustum de la cámara principal, en un framebuffer propio a 10 Hz.
+4. **Pase 4 (interfaz):** HUD de juego y, a demanda, ayuda (F1), inspector (F2), consola de voz (F3) y panel docente (F4).
 
 ### 2.4. Motor de Navegación 3D y Evacuación Multi-Nivel
-- **Red Tridimensional:** 37 nodos que cubren el Piso 3 ($y = 7.00$ m), las cajas de escaleras Este y Oeste con descansos en 4 tramos ($y = 5.25, 3.50, 1.75, 0.00$ m), y las salidas a la explanada exterior en Planta Baja ($y = 0.02$ m).
+- **Red:** 34 202 celdas de 0,25 m y 61 049 aristas exportadas de Blender (`navigation_graph.json`), 3 pisos, 30 ambientes y 5 salidas.
 - **Algoritmo A\*:** Función de costo $f(n) = g(n) + h(n)$ con distancia euclidiana tridimensional como heurística admisible y penalización configurable de descenso de escaleras ($\text{stairCostFactor} = 1.6$).
 - **Ground Snapping Vertical:** Cada avatar dispara un rayo vertical hacia abajo en cada cuadro contra la malla del edificio mediante BVH para ajustar su altura con suavizado exponencial sobre descansos, losas y peldaños.
+
+### 2.5. Simulación de multitudes
+`CrowdSimulator` avanza con paso fijo de 20 ms (independiente del render, con interpolación) mediante el modelo de
+fuerzas sociales de Helbing. Humo, bloqueos y congestión modifican los costos de A* y provocan replanificación.
+
+### 2.6. Voz
+Captura con detección de voz, Whisper en un hilo de baja prioridad (4 hilos como máximo), interpretación por LLM o
+reglas, dos barreras de validación y síntesis. Toda orden se ejecuta en el hilo principal.
+
+### 2.7. Animación facial
+Las shape keys de los GLB movían media cabeza en bloque (hasta 43 mm). `FaceVisemes` las sustituye al cargar, sin tocar
+los archivos, por un campo suave con mandíbula y labios separados. Los deltas se suben una sola vez a un texture
+buffer y `model.vert` / `shadow_depth.vert` los suman según los pesos; antes se resubía la malla cada fotograma.
+Verificación: `test_placeholder_loading` (prueba 6) y `viseme_sheet`. Medición de rendimiento: `GRAFIK_NO_VSYNC=1 ./build/grafiK --bench-voz salida.csv`.

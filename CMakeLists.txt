@@ -109,6 +109,11 @@ target_compile_options(grafik_core PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${GRAFIK_WA
 # --- Aplicación principal ---------------------------------------------------------
 add_executable(grafiK
     src/main.cpp
+    src/app/CaptureTour.cpp
+    src/app/GameHUD.cpp
+    src/app/InputController.cpp
+    src/app/SceneRenderer.cpp
+    src/app/TeamControl.cpp
     src/ui/Inspector.cpp
     src/ui/VoicePanel.cpp
     external/imgui/imgui_impl_glfw.cpp

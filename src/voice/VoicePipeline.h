@@ -15,7 +15,7 @@
 #include <memory>
 #include <string>
 
-class CommandExecutor;
+class CommandTarget;
 
 // Orquestador de la interfaz multimodal (sección 9):
 //   micrófono -> VAD/turno -> Whisper (hilo) -> Claude con salida estructurada o reglas (hilo)
@@ -41,7 +41,7 @@ public:
         std::string logDir{"logs/voz"};
     };
 
-    VoicePipeline(VoiceContext& ctx, CommandExecutor& exec);
+    VoicePipeline(VoiceContext& ctx, CommandTarget& exec);
     ~VoicePipeline();
 
     void init();                                  // carga Whisper/TTS; los fallos dejan el resto funcionando
@@ -97,7 +97,7 @@ private:
     std::string responderFor(const Command& c, const std::string& activeAgent) const;
 
     VoiceContext& m_ctx;
-    CommandExecutor& m_exec;
+    CommandTarget& m_exec;
     AudioCapture m_capture;
     std::future<bool> m_captureStart;   // abrir el dispositivo puede tardar cientos de ms: no en el hilo de render
     SpeechToText m_stt;
