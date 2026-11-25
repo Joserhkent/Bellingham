@@ -150,7 +150,7 @@ Con 4 hilos en lugar de 8 la transcripción pasó de 2,3 a 3,2 s (12 frases, dos
 
 ## Limitaciones
 
-- La geometría es una reconstrucción a partir de fotografías: hay 0 de 26 cotas medidas (`docs/campo/COTAS.md`). Los tiempos describen el modelo, no un simulacro real.
+- La geometría es una reconstrucción a partir de fotografías: hay 1 de 26 cotas medida por el equipo (alto de puerta) y 13 estimadas sobre fotos, mapa o deducción (`docs/campo/COTAS.md`). El ancho del modelo (22 m) coincide con el mapa (22,3 ± 1 m), pero el largo (86 m) supera en unos 16 m al del mapa (69,6 ± 1 m; Google Maps y Google Earth). No se determinó si el modelo está estirado o si la línea medida excluye un hall; las distancias de evacuación a lo largo del pasillo pueden estar sobrestimadas hasta un 24 %, y los vanos dobles del modelo son más anchos que lo estimado por foto, lo que actúa en sentido contrario. Los tiempos describen el modelo, no un simulacro real.
 - Parámetros de velocidad y premovimiento tomados de literatura o supuestos; no se calibraron con personas del pabellón.
 - `densidad_max` se cuenta en celdas enteras, por lo que es gruesa.
 - Faltan tres hablantes reales con ruido y la latencia de fin de habla a acción en condiciones reales.

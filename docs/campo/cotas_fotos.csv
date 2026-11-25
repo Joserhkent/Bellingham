@@ -1,0 +1,14 @@
+id,estimado_m,incertidumbre_m,confianza,fuente,foto,nota
+ALT-01,4.011,0.150,baja,deducido,,Techo más losa de 0.22 m SUPUESTA
+ALT-02,3.791,0.100,media,foto,3.46.21 PM + 3.46.22 PM,Viga a 3.31 m (3 puertas) más el peralte visto en el laboratorio. Supone igual zócalo y viga dentro y en el pasillo
+AMB-02,8.290,0.303,media,foto,3.46.21 PM + 3.46.22 PM,Dos paredes opuestas del laboratorio; escala: zócalo a viga. Ambiente confirmado por el equipo
+AMB-10,7.798,0.387,baja,foto,3.46.19 PM (1),Ambiente confirmado por el equipo; escorzo sin corregir
+EDI-01,69.625,1.000,media,mapa,,"Google Earth 69.97 m y Google Maps 69.28 m. Mismo edificio en ambas, medido por el equipo sobre el borde del techo; el extremo este colinda con otro techo no incluido"
+EDI-02,22.330,1.000,media,mapa,,"Google Earth 21.76 m y Google Maps 22.90 m. Mismo edificio en ambas, medido por el equipo sobre el borde del techo; el extremo este colinda con otro techo no incluido"
+ESC-01,0.167,0.006,media,deducido,"3.42.00 PM, 3.41.10 PM (3), 3.41.11 PM",12 contrahuellas contadas por tramo en 3 fotos (24 por piso); losa de 0.22 m SUPUESTA
+ESC-03,3.140,0.600,baja,foto,3.41.10 PM (3),Escala: una contrahuella de 48 px; las fotos 3.42.00 y 3.41.11 muestran tramos 20 % más anchos respecto a la contrahuella
+PAS-02,3.605,0.222,media,foto,3.46.18 PM (2),Hoja abierta paralela a la cámara: 205 px por metro
+PTA-01,1.675,0.055,alta,foto,3.46.17 PM (1),"Dos hojas, marco exterior"
+PTA-02,1.536,0.120,baja,foto,3.46.19 PM,"Una hoja por dos, vista oblicua, media entre sin corregir y corregida; Info 5, idéntica de frente, da 1.56"
+PTA-03,1.232,0.120,baja,foto,3.46.18 PM,Jamba izquierda cortada por el borde
+PTA-04,1.087,0.039,alta,foto,3.46.16 PM (3),"De frente, marco exterior"

@@ -3,6 +3,7 @@
 #include "TeamControl.h"
 
 #include <imgui.h>
+#include <imgui_internal.h>   // FindWindowByName: posición de los paneles abiertos
 
 #include <algorithm>
 #include <cmath>
@@ -183,8 +184,21 @@ namespace app
         const double now = glfwGetTime();
         if (stage != VoicePipeline::Stage::Idle) g_subtitlesUntil = now + std::max(4.0, g_pVoice->lastResponse().size() / 15.0);   // legible aunque no haya TTS
         if (now > g_subtitlesUntil) return;
-        const float w = std::min(760.0f, winW * 0.6f);
-        ImGui::SetNextWindowPos(ImVec2(winW * 0.5f, winH - 76.0f), ImGuiCond_Always, ImVec2(0.5f, 1.0f));
+        // Se usa el lado libre más ancho que dejen los paneles abiertos (el usuario puede moverlos)
+        float x0 = 0.0f, x1 = static_cast<float>(winW);
+        const float maxH = winH * 0.30f;
+        for (const char* name : { "Inspector grafico  [F2]", "Panel del docente  [F4]", "HUD_Team" })
+        {
+            const ImGuiWindow* panel = ImGui::FindWindowByName(name);
+            if (!panel || !panel->WasActive) continue;
+            const float l = panel->Pos.x, r = panel->Pos.x + panel->Size.x;
+            if (panel->Pos.y + panel->Size.y < winH - 76.0f - maxH || r <= x0 || l >= x1) continue;
+            if (l - x0 > x1 - r) x1 = l; else x0 = r;
+        }
+        if (x1 - x0 < 280.0f) { x0 = 0.0f; x1 = static_cast<float>(winW); }   // sin sitio a los lados: mejor centrado que ilegible
+        const float w = std::min({ 760.0f, winW * 0.6f, x1 - x0 - 24.0f });
+        ImGui::SetNextWindowPos(ImVec2((x0 + x1) * 0.5f, winH - 76.0f), ImGuiCond_Always, ImVec2(0.5f, 1.0f));
+        ImGui::SetNextWindowSizeConstraints(ImVec2(w, 0.0f), ImVec2(w, maxH));
         ImGui::SetNextWindowSize(ImVec2(w, 0.0f));
         ImGui::SetNextWindowBgAlpha(0.78f);
         if (ImGui::Begin("HUD_Subtitles", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoSavedSettings |
@@ -204,6 +218,12 @@ namespace app
                 else if (!g_pVoice->lastResponse().empty()) ImGui::TextWrapped("%s", g_pVoice->lastResponse().c_str());
             }
             ImGui::TextDisabled("Esc cancela   R repite   F3 consola completa");
+            // Respuesta más alta que el cuadro: avanza sola al ritmo de lectura (la ventana no recibe el ratón)
+            static std::string shown;
+            static double shownAt = 0.0;
+            if (shown != g_pVoice->lastResponse()) { shown = g_pVoice->lastResponse(); shownAt = now; }
+            if (ImGui::GetScrollMaxY() > 0.0f)
+                ImGui::SetScrollY(ImGui::GetScrollMaxY() * static_cast<float>(std::clamp((now - shownAt) / std::max(4.0, shown.size() / 15.0), 0.0, 1.0)));
         }
         ImGui::End();
     }
