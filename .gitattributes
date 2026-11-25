@@ -1,0 +1,10 @@
+* text=auto
+*.sh text eol=lf
+*.bat text eol=crlf
+external/espeak-ng-data/** -text
+*.obj -text
+*.mtl -text
+*.glb binary
+*.fbx binary
+*.blend binary
+*.png binary

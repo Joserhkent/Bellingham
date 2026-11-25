@@ -52,7 +52,12 @@ TextToSpeech::~TextToSpeech()
 
 bool TextToSpeech::init()
 {
-    const int sr = espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS, 200, nullptr, espeakINITIALIZE_PHONEME_EVENTS);
+#ifdef GRAFIK_ESPEAK_PROPIO
+    const char* dataDir = "external";   // contiene espeak-ng-data/ (relativo a la raíz del proyecto)
+#else
+    const char* dataDir = nullptr;      // datos instalados por el sistema
+#endif
+    const int sr = espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS, 200, dataDir, espeakINITIALIZE_PHONEME_EVENTS);
     if (sr <= 0)
     {
         m_error = "libespeak-ng no pudo inicializarse (¿falta espeak-ng-data?)";

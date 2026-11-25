@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.15)
 project(grafiK LANGUAGES CXX C)
+if(WIN32)
+    enable_language(RC)
+endif()
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -8,35 +11,56 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
-add_compile_definitions(GLFW_INCLUDE_NONE)
+if(MSVC)
+    add_compile_options(/utf-8 $<$<COMPILE_LANGUAGE:CXX>:/EHsc> $<$<COMPILE_LANGUAGE:CXX>:/bigobj>)
+elseif(MINGW)
+    add_link_options(-static -Wl,--stack,8388608)   # .exe sin DLL de GCC; pila de 8 MB como en Linux
+endif()
 
-find_package(PkgConfig REQUIRED)
 find_package(Threads REQUIRED)
-find_package(glfw3 3.3 REQUIRED)
-find_package(glm REQUIRED)
-find_package(assimp REQUIRED)
-find_package(nlohmann_json 3.10 REQUIRED)
-find_package(CURL REQUIRED)
-pkg_check_modules(IMGUI REQUIRED imgui)
-
-find_path(ESPEAKNG_INCLUDE_DIR espeak-ng/speak_lib.h REQUIRED)
-find_library(ESPEAKNG_LIBRARY NAMES espeak-ng REQUIRED)
+include(cmake/Dependencias.cmake)
 
 # --- whisper.cpp (STT local, submódulo fijado en v1.9.5) -----------------------
 if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/external/whisper.cpp/CMakeLists.txt)
     message(FATAL_ERROR "Falta external/whisper.cpp. Ejecute: git submodule update --init --recursive")
 endif()
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+# Portable: no atar el binario a la CPU donde se compila (necesario si se reparte el ejecutable)
+option(GRAFIK_PORTABLE "Binario repartible a otros equipos (AVX2 en vez de -march=native)" ${WIN32})
+if(GRAFIK_PORTABLE)
+    set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
+    if(CMAKE_SYSTEM_PROCESSOR MATCHES "AMD64|x86_64")
+        foreach(f SSE42 AVX AVX2 BMI2 FMA F16C)
+            set(GGML_${f} ON CACHE BOOL "" FORCE)
+        endforeach()
+    endif()
+endif()
+if(WIN32)
+    set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
+endif()
 set(WHISPER_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(WHISPER_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(WHISPER_BUILD_SERVER OFF CACHE BOOL "" FORCE)
 set(WHISPER_ALL_WARNINGS OFF CACHE BOOL "" FORCE)
 add_subdirectory(external/whisper.cpp EXCLUDE_FROM_ALL)
 
-set(GRAFIK_WARNINGS -Wall -Wextra)
+# Definiciones solo para el código propio (después de las dependencias: GLFW no las admite)
+add_compile_definitions(GLFW_INCLUDE_NONE)
+if(WIN32)
+    add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS _WIN32_WINNT=0x0A00)
+endif()
+
+if(MSVC)
+    set(GRAFIK_WARNINGS /W3)
+    set(GRAFIK_ASSERTS /UNDEBUG)
+else()
+    set(GRAFIK_WARNINGS -Wall -Wextra)
+    set(GRAFIK_ASSERTS -UNDEBUG)
+endif()
 
 # --- Núcleo del motor (compartido por la aplicación, las pruebas y las herramientas) ---
 add_library(grafik_core STATIC
+    src/core/Platform.cpp
     src/core/Shader.cpp
     src/core/Camera.cpp
     src/core/Transform.cpp
@@ -88,22 +112,27 @@ target_include_directories(grafik_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/external/glad/include
     ${CMAKE_CURRENT_SOURCE_DIR}/external/miniaudio
     ${CMAKE_CURRENT_SOURCE_DIR}/external/whisper.cpp/include
-    ${ESPEAKNG_INCLUDE_DIR}
 )
+target_include_directories(grafik_core SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/external/stb)
 target_compile_definitions(grafik_core PUBLIC GRAFIK_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(grafik_core PUBLIC
     glfw
     glm::glm
-    assimp
+    assimp::assimp
     nlohmann_json::nlohmann_json
     CURL::libcurl
     whisper
-    ${ESPEAKNG_LIBRARY}
+    grafik_espeak
     Threads::Threads
-    GL
     ${CMAKE_DL_LIBS}
-    m
 )
+if(UNIX AND NOT APPLE)
+    target_link_libraries(grafik_core PUBLIC GL m)
+elseif(APPLE)
+    target_link_libraries(grafik_core PUBLIC "-framework OpenGL")
+elseif(WIN32)
+    target_link_libraries(grafik_core PUBLIC opengl32)
+endif()
 target_compile_options(grafik_core PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${GRAFIK_WARNINGS}>)
 
 # --- Aplicación principal ---------------------------------------------------------
@@ -119,8 +148,10 @@ add_executable(grafiK
     external/imgui/imgui_impl_glfw.cpp
     external/imgui/imgui_impl_opengl3.cpp
 )
-target_include_directories(grafiK PRIVATE ${IMGUI_INCLUDE_DIRS} /usr/include/imgui/backends)
-target_link_libraries(grafiK PRIVATE grafik_core ${IMGUI_LIBRARIES})
+target_link_libraries(grafiK PRIVATE grafik_core grafik_imgui)
+if(WIN32)
+    target_sources(grafiK PRIVATE cmake/grafik.rc)
+endif()
 target_compile_options(grafiK PRIVATE ${GRAFIK_WARNINGS})
 
 # --- Pruebas automatizadas --------------------------------------------------------
@@ -148,7 +179,7 @@ foreach(entry ${GRAFIK_TESTS})
     list(GET parts 1 src)
     add_executable(${name} ${src})
     target_link_libraries(${name} PRIVATE grafik_core)
-    target_compile_options(${name} PRIVATE ${GRAFIK_WARNINGS} -UNDEBUG)   # los assert() deben ejecutarse también en Release
+    target_compile_options(${name} PRIVATE ${GRAFIK_WARNINGS} ${GRAFIK_ASSERTS})   # los assert() deben ejecutarse también en Release
     add_test(NAME ${name} COMMAND ${name} WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 endforeach()
 

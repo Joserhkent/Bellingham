@@ -1,5 +1,7 @@
 # Build directories
 build/
+build-*/
+dist/
 build_asan/
 bin/
 out/

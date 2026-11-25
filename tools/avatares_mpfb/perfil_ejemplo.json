@@ -1,0 +1,32 @@
+{
+  "_comentario": "Copiar a data/avatares/<clave>/perfil.json (carpeta ignorada por git). Macros de MakeHuman en 0..1; height 0.5 ~ 1.75 m en hombre adulto. Rutas de assets relativas a makehuman_system_assets (CC0).",
+  "clave": "joserh",
+  "macros": {
+    "gender": 1.0,
+    "age": 0.5,
+    "muscle": 0.5,
+    "weight": 0.5,
+    "proportions": 0.5,
+    "height": 0.48,
+    "race": { "african": 0.1, "asian": 0.3, "caucasian": 0.6 }
+  },
+  "targets": {},
+  "rig": "game_engine",
+  "piel": "skins/young_caucasian_male/young_caucasian_male.mhmat",
+  "ojos": "eyes/brown/brown.mhclo",
+  "cejas": "eyebrows/eyebrow001/eyebrow001.mhclo",
+  "pestanas": "eyelashes/eyelashes01/eyelashes01.mhclo",
+  "dientes": "teeth/teeth_base/teeth_base.mhclo",
+  "lengua": "tongue/tongue01/tongue01.mhclo",
+  "cabello": "hair/short02/short02.mhclo",
+  "ropa": [
+    "clothes/male_casualsuit04/male_casualsuit04.mhclo"
+  ],
+  "fotos": {
+    "frente": "landmarks_frente.json",
+    "izq": "landmarks_izq.json",
+    "der": "landmarks_der.json"
+  },
+  "ajuste_rostro": { "fuerza": 0.8, "peso_profundidad": 0.5, "max_desplazamiento_m": 0.025, "radio_m": 0.09 },
+  "clips_origen": "assets/avatars/joserh_real.glb"
+}

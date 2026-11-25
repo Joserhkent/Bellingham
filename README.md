@@ -78,12 +78,8 @@ grafiK/
 
 ## 2. Requisitos y Dependencias del Sistema
 
-En distribuciones basadas en Ubuntu/Debian:
-
-```bash
-sudo apt-get update
-sudo apt-get install -y git cmake build-essential libglfw3-dev libglm-dev libassimp-dev libimgui-dev libstb-dev
-```
+Funciona en Windows, Linux y macOS (este último sin probar). Pasos por sistema: **[docs/EJECUTAR.md](docs/EJECUTAR.md)**.
+CMake usa las bibliotecas instaladas y descarga las que falten.
 
 ---
 

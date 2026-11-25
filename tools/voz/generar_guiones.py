@@ -32,6 +32,30 @@ NOTES = {
 }
 
 
+# El corpus va sin tildes (el intérprete las normaliza); para leer en voz alta hay que ponerlas
+TILDES = {}
+for par in ("dirigete:dirígete direccion:dirección electronica:electrónica muevete:muévete ahi:ahí "
+            "acompana:acompaña detras:detrás siguete:síguete muestrame:muéstrame esta:está academico:académico "
+            "evacuen:evacúen evacuacion:evacuación evacua:evacúa iluminacion:iluminación cual:cuál cuantas:cuántas "
+            "cuantos:cuántos situacion:situación mas:más fisica:física sandwich:sándwich que:qué como:cómo donde:dónde "
+            "posicion:posición explicame:explícame decision:decisión").split():
+    a, b = par.split(":")
+    TILDES[a] = b
+
+
+def hablado(t):
+    """Frase con la ortografía que se lee en voz alta (mismo contenido que el corpus)."""
+    import re
+    def rep(m):
+        w = m.group(0)
+        b = TILDES.get(w.lower(), w)
+        return b[0].upper() + b[1:] if w[0].isupper() else b
+    t = re.sub(r"[A-Za-z]+", rep, t)
+    if t.split()[0].lower() in ("dónde", "cuál", "cuántas", "qué", "cómo"):
+        t = "¿" + t + "?"
+    return t[0].upper() + t[1:] if t[0] != "¿" else "¿" + t[1].upper() + t[2:]
+
+
 def main():
     corpus = json.load(open(os.path.join(ROOT, "tests/data/voice_corpus.json"), encoding="utf-8"))["frases"]
     n = len(corpus)
@@ -52,7 +76,7 @@ def main():
                  "| Archivo | Lee exactamente esto | Nota |", "|---|---|---|"]
         for i in idx:
             note = NOTES.get(i, "Orden compuesta del enunciado (9.4 / prueba final)." if corpus[i].get("compuesta") else "")
-            lines.append(f"| `{i}.wav` | {corpus[i]['texto']} | {note} |")
+            lines.append(f"| `{i}.wav` | {hablado(corpus[i]['texto'])} | {note} |")
         lines += ["", "Formato: WAV, 16 000 Hz, mono, 16 bits (ver `docs/GUIONES_VOZ.md`)."]
         open(os.path.join(out_dir, f"{key}.md"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
 
@@ -66,7 +90,7 @@ def main():
         idx_lines.append(f"- [{name}](guiones/{key}.md): {len(assign[key])} frases → carpeta `data/voz/{key}/`")
     idx_lines += ["", "| N.º | Frase | La graban |", "|---|---|---|"]
     for i in range(n):
-        idx_lines.append(f"| {i} | {corpus[i]['texto']} | {', '.join(who[i])} |")
+        idx_lines.append(f"| {i} | {hablado(corpus[i]['texto'])} | {', '.join(who[i])} |")
     idx_lines += ["", "## Formato de los archivos", "",
                   "- **WAV PCM, 16 000 Hz, mono, 16 bits.** Es lo que usa Whisper; otro formato se convierte.",
                   "- **Nombre = número de la frase**, sin ceros a la izquierda: `0.wav`, `5.wav`, `54.wav`.",

@@ -4,7 +4,7 @@
 #include <glm/glm.hpp>
 #include <iostream>
 #include <vector>
-#include <sys/stat.h>
+#include <filesystem>
 
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include <stb/stb_image_write.h>
@@ -112,9 +112,8 @@ static void drawFrustumWireframe(const std::vector<glm::vec3>& corners,
 
 int main()
 {
-    mkdir("screenshots", 0777);
-
     grafik::enterProjectRoot();
+    std::filesystem::create_directories("screenshots");
     if (!grafik::initGlfw())
     {
         std::cerr << "Error inicializando GLFW para capturas\n";
