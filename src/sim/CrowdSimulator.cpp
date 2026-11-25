@@ -503,8 +503,15 @@ bool CrowdSimulator::followPath(CrowdAgent& a, glm::vec3& dir, float& speedFacto
         const glm::vec3 d = laneWaypoint(a, a.waypoint) - a.position;
         const bool vertical = std::abs(d.y) > 0.12f;
         const float h = glm::length(glm::vec2(d.x, d.z));
-        if (h < (vertical ? 0.12f : kArriveRadius) && std::abs(d.y) < 0.35f) a.waypoint++;
-        else break;
+        if (h >= (vertical ? 0.12f : kArriveRadius) || std::abs(d.y) >= 0.35f) break;
+        // No se abandona una esquina hasta ver el punto siguiente: si no, se apunta a través del muro y la
+        // repulsión del muro puede equilibrar el avance para siempre
+        if (!vertical && h > 0.10f && a.waypoint + 1 < wps.size() &&
+            NavMesh::floorFromHeight(wps[a.waypoint + 1].y) == NavMesh::floorFromHeight(a.position.y) &&
+            a.waypoint + 1 < a.path.waypointNodes.size() &&
+            m_nav->nodeKind(a.path.waypointNodes[a.waypoint + 1]) == NavNodeKind::Floor &&
+            !m_nav->lineOfSight(a.position, wps[a.waypoint + 1])) break;
+        a.waypoint++;
     }
     if (a.waypoint >= wps.size()) return false;
 
@@ -607,11 +614,13 @@ void CrowdSimulator::stepAgent(CrowdAgent& a, size_t index, float dt)
                 const float d = glm::distance(o.position, a.position);
                 if (d < best) { best = d; bestIdx = static_cast<int>(j); }
             }
-            if (bestIdx >= 0)
+            NavPath toTarget;
+            if (bestIdx >= 0) toTarget = m_nav->findPathTo(a.position, m_agents[bestIdx].position);
+            if (toTarget.found())   // a quien quedó encerrado no se le puede auxiliar: el integrante evacúa
             {
                 a.assistTarget = bestIdx;
                 m_agents[bestIdx].assistedBy = static_cast<int>(index);
-                a.path = m_nav->findPathTo(a.position, m_agents[bestIdx].position);
+                a.path = std::move(toTarget);
                 a.waypoint = 0;
                 enterState(a, AgentState::Assist, m_agents[bestIdx].name);
             }
@@ -636,6 +645,14 @@ void CrowdSimulator::stepAgent(CrowdAgent& a, size_t index, float dt)
                 a.path = m_nav->findPathTo(a.position, t.position);
                 a.waypoint = 0;
                 a.replanTimer = 1.0f;
+                if (!a.path.found())
+                {
+                    t.assistedBy = -1;
+                    a.assistTarget = -1;
+                    a.needsReplan = true;
+                    enterState(a, AgentState::Evacuate, "auxilio imposible: " + t.name);
+                    break;
+                }
             }
             followPath(a, dir, speedFactor, onStairs);
             break;
@@ -840,7 +857,8 @@ void CrowdSimulator::applyForces(float dt)
             if (std::abs(d.y) > 1.2f || glm::length(d) > 4.0f) continue;
             F += SFM::computeAgentRepulsionForce(a.position, a.velocity, a.radius, o.position, o.velocity, o.radius, dirN, sfm) * 1.5f;
         }
-        F += wallForce(a);
+        if (a.unstickTimer > 0.0f) a.unstickTimer -= dt;   // la malla sigue impidiendo atravesar el muro
+        else F += wallForce(a);
         forces[i] = F;
     }
 
@@ -913,10 +931,19 @@ void CrowdSimulator::applyForces(float dt)
         a.position = np;
         const int cell = m_nav->cellAt(a.position);
         if (cell >= 0) a.position.y = m_nav->nodePosition(cell).y;
-        if (a.stuckTimer > 3.0f && isMovingState(a.state))
+        // Vaivén: velocidad no nula pero sin avance neto (stuckTimer no lo ve)
+        bool noProgress = false;
+        if ((a.progressTimer += dt) >= 4.0f)
+        {
+            noProgress = moving && glm::distance(a.position, a.progressPos) < 0.4f;
+            a.progressTimer = 0.0f;
+            a.progressPos = a.position;
+        }
+        if ((a.stuckTimer > 3.0f || noProgress) && isMovingState(a.state))
         {
             a.needsReplan = true;
             a.stuckTimer = 0.0f;
+            a.unstickTimer = 1.5f;
             m_metrics.addEvent(m_time, a.id, a.name, "atascado", "replanificando");
         }
     }

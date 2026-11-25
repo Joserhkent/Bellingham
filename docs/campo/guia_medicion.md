@@ -1,3 +1,5 @@
+> **Ficha vigente: [COTAS.md](COTAS.md) / [cotas.csv](cotas.csv).** La tabla de 26 cotas de la sección 6 corresponde a un modelo anterior (69,28 m) y ya no se usa.
+
 # GUÍA Y KIT DE MEDICIÓN DE CAMPO: LEVANTAMIENTO ARQUITECTÓNICO
 ## Pabellón de la Escuela Profesional de Informática - Universidad Nacional de Trujillo (UNT)
 ### Tercer Piso (Nivel +7.00 m estimado)

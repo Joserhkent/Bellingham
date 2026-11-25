@@ -52,7 +52,7 @@ bool SpeechToText::load(const std::string& modelPath, int threads)
         return false;
     }
     const int hw = static_cast<int>(std::thread::hardware_concurrency());
-    m_threads = threads > 0 ? threads : std::clamp(hw / 4, 2, 4);   // deja núcleos al render y al audio
+    m_threads = threads > 0 ? threads : std::clamp(hw / 2, 2, 8);   // con prioridad baja: 4 hilos subían la latencia 37 % sin ganar fotogramas
     m_modelName = std::filesystem::path(modelPath).filename().string();
     m_worker = std::thread(&SpeechToText::workerLoop, this);
     std::cout << "[STT] Whisper listo: " << m_modelName << " (" << m_threads << " hilos)\n";

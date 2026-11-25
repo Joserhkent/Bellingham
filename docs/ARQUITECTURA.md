@@ -93,7 +93,7 @@ El ciclo de renderizado por cuadro ejecuta cuatro pases secuenciales:
 fuerzas sociales de Helbing. Humo, bloqueos y congestión modifican los costos de A* y provocan replanificación.
 
 ### 2.6. Voz
-Captura con detección de voz, Whisper en un hilo de baja prioridad (4 hilos como máximo), interpretación por LLM o
+Captura con detección de voz, Whisper en un hilos de baja prioridad (hasta 8), interpretación por LLM o
 reglas, dos barreras de validación y síntesis. Toda orden se ejecuta en el hilo principal.
 
 ### 2.7. Animación facial

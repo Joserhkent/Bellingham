@@ -72,6 +72,9 @@ struct CrowdAgent
     float riskScore{0.0f};
     int localDensity{0};
     float stuckTimer{0.0f};
+    float progressTimer{0.0f};              // ventana de 4 s para medir avance neto (detecta vaivenes sin progreso)
+    glm::vec3 progressPos{0.0f};
+    float unstickTimer{0.0f};               // > 0: tras un atasco se sigue el camino sin repulsión de muro
     bool onRail{false};
     bool wallImpact{false};         // el último paso terminó en contacto con un muro             // recorriendo una escalera sobre la polilínea 3D
 

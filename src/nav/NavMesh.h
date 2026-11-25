@@ -51,6 +51,7 @@ struct NavPath
     float length{0.0f};                 // metros recorridos sobre la malla
     float cost{0.0f};                   // costo A* (incluye penalizaciones por escalera, humo, congestión)
     std::string exitId;
+    int expanded{0};                    // nodos cerrados por la búsqueda
     bool found() const { return !nodes.empty(); }
 };
 
@@ -115,6 +116,7 @@ public:
     uint64_t revision() const { return m_revision; }
     uint64_t blockRevision() const { return m_blockRevision; }   // solo cambia con bloqueos (no con densidad)
 
+    float heuristicWeight{1.0f};        // 1 = A*, 0 = Dijkstra (solo para la comparación experimental)
     float stairCostFactor{1.6f};
 
     NavPath findPath(int start, int goal) const;

@@ -433,7 +433,7 @@ NavPath NavMesh::runAStar(int start, const std::vector<int>& goals, const std::v
     auto heuristic = [&](int id) {
         float h = std::numeric_limits<float>::max();
         for (const auto& gp : goalPos) h = std::min(h, glm::distance(m_pos[id], gp));
-        return h;
+        return h * heuristicWeight;
     };
 
     std::vector<float> gScore(n, std::numeric_limits<float>::infinity());
@@ -454,6 +454,7 @@ NavPath NavMesh::runAStar(int start, const std::vector<int>& goals, const std::v
         open.pop();
         if (closed[cur]) continue;
         closed[cur] = 1;
+        out.expanded++;
         if (isGoal[cur]) { reached = cur; break; }
 
         for (uint32_t k = m_adjStart[cur]; k < m_adjStart[cur + 1]; ++k)

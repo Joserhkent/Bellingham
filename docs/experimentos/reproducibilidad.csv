@@ -1,0 +1,16 @@
+escenario,semilla,diferencia_max_s
+incendio,1000,0
+incendio,1001,0
+incendio,1002,0
+incendio,1003,0
+incendio,1004,0
+sismo,1000,0
+sismo,1001,0
+sismo,1002,0
+sismo,1003,0
+sismo,1004,0
+congestion,1000,0
+congestion,1001,0
+congestion,1002,0
+congestion,1003,0
+congestion,1004,0
