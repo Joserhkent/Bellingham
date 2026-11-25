@@ -519,10 +519,11 @@ Mesh Model::processMesh(aiMesh* mesh, const aiScene* scene)
     resultMesh.alphaMask = alphaMaskMat;
     resultMesh.alphaCutoff = alphaCutoffMat;
     resultMesh.doubleSided = doubleSidedMat;
+    if (mesh->mMaterialIndex < scene->mNumMaterials) resultMesh.materialName = scene->mMaterials[mesh->mMaterialIndex]->GetName().C_Str();
 
     // 5. Carga de Morph Targets (Shape Keys / Visemas faciales) desde Assimp
     // Assimp entrega cada aiAnimMesh con posiciones y normales ABSOLUTAS (el importador glTF2 suma el
-    // delta del archivo a la base). Mesh::updateMorphBuffers() espera deltas, así que se resta la base:
+    // delta del archivo a la base). El shader espera deltas, así que se resta la base:
     // sumarlas tal cual duplicaba la geometría del rostro en cuanto un visema tenía peso > 0.
     for (unsigned int k = 0; k < mesh->mNumAnimMeshes; ++k)
     {

@@ -24,8 +24,24 @@ const int MAX_BONES = 100;
 uniform mat4 finalBonesMatrices[MAX_BONES];
 uniform bool u_HasAnimation;
 
+// Morph targets (visemas): deltas de posición y normal por objetivo y vértice, indexados con gl_VertexID
+const int MAX_ACTIVE_MORPHS = 8;
+uniform samplerBuffer u_MorphDeltas;
+uniform int u_MorphCount;
+uniform int u_MorphVertexCount;
+uniform int u_MorphTarget[MAX_ACTIVE_MORPHS];
+uniform float u_MorphWeight[MAX_ACTIVE_MORPHS];
+
 void main()
 {
+    vec3 basePos = aPos;
+    vec3 baseNormal = aNormal;
+    for (int k = 0; k < u_MorphCount; ++k)
+    {
+        int texel = (u_MorphTarget[k] * u_MorphVertexCount + gl_VertexID) * 2;
+        basePos += texelFetch(u_MorphDeltas, texel).xyz * u_MorphWeight[k];
+        baseNormal += texelFetch(u_MorphDeltas, texel + 1).xyz * u_MorphWeight[k];
+    }
     vec4 totalPosition = vec4(0.0);
     vec3 totalNormal = vec3(0.0);
     vec3 totalTangent = vec3(0.0);
@@ -41,26 +57,26 @@ void main()
             if (weight <= 0.0)
                 continue;
 
-            vec4 localPos = finalBonesMatrices[aBoneIds[i]] * vec4(aPos, 1.0);
+            vec4 localPos = finalBonesMatrices[aBoneIds[i]] * vec4(basePos, 1.0);
             totalPosition += localPos * weight;
 
             mat3 boneMat3 = mat3(finalBonesMatrices[aBoneIds[i]]);
-            totalNormal += (boneMat3 * aNormal) * weight;
+            totalNormal += (boneMat3 * baseNormal) * weight;
             totalTangent += (boneMat3 * aTangent) * weight;
             totalWeight += weight;
         }
 
         if (totalWeight < 0.001)
         {
-            totalPosition = vec4(aPos, 1.0);
-            totalNormal = aNormal;
+            totalPosition = vec4(basePos, 1.0);
+            totalNormal = baseNormal;
             totalTangent = aTangent;
         }
     }
     else
     {
-        totalPosition = vec4(aPos, 1.0);
-        totalNormal = aNormal;
+        totalPosition = vec4(basePos, 1.0);
+        totalNormal = baseNormal;
         totalTangent = aTangent;
     }
 

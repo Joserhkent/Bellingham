@@ -20,6 +20,7 @@ Mesh::~Mesh()
     if (EBO != 0) glDeleteBuffers(1, &EBO);
     if (VBO != 0) glDeleteBuffers(1, &VBO);
     if (VAO != 0) glDeleteVertexArrays(1, &VAO);
+    releaseMorphs();
 }
 
 Mesh::Mesh(Mesh&& other) noexcept
@@ -30,6 +31,7 @@ Mesh::Mesh(Mesh&& other) noexcept
       morphTargets(std::move(other.morphTargets)),
       hasMorphTargets(other.hasMorphTargets),
       morphDirty(other.morphDirty),
+      materialName(std::move(other.materialName)),
       alphaMask(other.alphaMask),
       alphaCutoff(other.alphaCutoff),
       doubleSided(other.doubleSided),
@@ -38,8 +40,11 @@ Mesh::Mesh(Mesh&& other) noexcept
       useBVH(other.useBVH),
       VAO(other.VAO),
       VBO(other.VBO),
-      EBO(other.EBO)
+      EBO(other.EBO),
+      morphTBO(other.morphTBO),
+      morphTex(other.morphTex)
 {
+    other.morphTBO = other.morphTex = 0;
     other.VAO = 0;
     other.VBO = 0;
     other.EBO = 0;
@@ -52,6 +57,7 @@ Mesh& Mesh::operator=(Mesh&& other) noexcept
         if (EBO != 0) glDeleteBuffers(1, &EBO);
         if (VBO != 0) glDeleteBuffers(1, &VBO);
         if (VAO != 0) glDeleteVertexArrays(1, &VAO);
+        releaseMorphs();
 
         vertices = std::move(other.vertices);
         baseVertices = std::move(other.baseVertices);
@@ -60,6 +66,10 @@ Mesh& Mesh::operator=(Mesh&& other) noexcept
         morphTargets = std::move(other.morphTargets);
         hasMorphTargets = other.hasMorphTargets;
         morphDirty = other.morphDirty;
+        materialName = std::move(other.materialName);
+        morphTBO = other.morphTBO;
+        morphTex = other.morphTex;
+        other.morphTBO = other.morphTex = 0;
         alphaMask = other.alphaMask;
         alphaCutoff = other.alphaCutoff;
         doubleSided = other.doubleSided;
@@ -107,34 +117,62 @@ void Mesh::setMorphWeight(const std::string& name, float weight)
     }
 }
 
-void Mesh::updateMorphBuffers()
+void Mesh::releaseMorphs() const
 {
-    if (!hasMorphTargets || !morphDirty || VBO == 0) return;
+    if (morphTex != 0) glDeleteTextures(1, &morphTex);
+    if (morphTBO != 0) glDeleteBuffers(1, &morphTBO);
+    morphTex = morphTBO = 0;
+}
 
-    for (size_t i = 0; i < vertices.size() && i < baseVertices.size(); ++i)
-    {
-        glm::vec3 pos = baseVertices[i].Position;
-        glm::vec3 norm = baseVertices[i].Normal;
-
-        for (const auto& mt : morphTargets)
+void Mesh::uploadMorphs() const
+{
+    if (morphTargets.empty()) return;
+    releaseMorphs();
+    const size_t count = vertices.size();
+    std::vector<glm::vec4> data(morphTargets.size() * count * 2, glm::vec4(0.0f));
+    for (size_t t = 0; t < morphTargets.size(); ++t)
+        for (size_t i = 0; i < count; ++i)
         {
-            if (mt.weight > 1e-4f)
-            {
-                if (i < mt.positionDeltas.size()) pos += mt.positionDeltas[i] * mt.weight;
-                if (i < mt.normalDeltas.size()) norm += mt.normalDeltas[i] * mt.weight;
-            }
+            const auto& mt = morphTargets[t];
+            if (i < mt.positionDeltas.size()) data[(t * count + i) * 2] = glm::vec4(mt.positionDeltas[i], 0.0f);
+            if (i < mt.normalDeltas.size()) data[(t * count + i) * 2 + 1] = glm::vec4(mt.normalDeltas[i], 0.0f);
         }
+    glGenBuffers(1, &morphTBO);
+    glBindBuffer(GL_TEXTURE_BUFFER, morphTBO);
+    glBufferData(GL_TEXTURE_BUFFER, static_cast<GLsizeiptr>(data.size() * sizeof(glm::vec4)), data.data(), GL_STATIC_DRAW);
+    glBindBuffer(GL_TEXTURE_BUFFER, 0);
+    glGenTextures(1, &morphTex);
+    glActiveTexture(GL_TEXTURE0 + 9);
+    glBindTexture(GL_TEXTURE_BUFFER, morphTex);
+    glTexBuffer(GL_TEXTURE_BUFFER, GL_RGBA32F, morphTBO);
+    glActiveTexture(GL_TEXTURE0);
+}
 
-        vertices[i].Position = pos;
-        float len = glm::length(norm);
-        if (len > 1e-4f) vertices[i].Normal = norm / len;
+// Antes los visemas se mezclaban en la CPU y se resubía la malla entera (con posible espera de la GPU) cada
+// fotograma mientras alguien hablaba. Ahora el vertex shader suma los deltas y por fotograma solo viajan los pesos.
+bool Mesh::bindMorphs(const Shader& shader) const
+{
+    constexpr int kMaxActive = 8, kUnit = 9;
+    int n = 0;
+    static const std::string kIndex[kMaxActive] = { "u_MorphTarget[0]", "u_MorphTarget[1]", "u_MorphTarget[2]", "u_MorphTarget[3]",
+                                                    "u_MorphTarget[4]", "u_MorphTarget[5]", "u_MorphTarget[6]", "u_MorphTarget[7]" };
+    static const std::string kWeight[kMaxActive] = { "u_MorphWeight[0]", "u_MorphWeight[1]", "u_MorphWeight[2]", "u_MorphWeight[3]",
+                                                     "u_MorphWeight[4]", "u_MorphWeight[5]", "u_MorphWeight[6]", "u_MorphWeight[7]" };
+    for (size_t t = 0; t < morphTargets.size() && n < kMaxActive; ++t)
+    {
+        if (morphTargets[t].weight <= 1e-4f) continue;
+        shader.setInt(kIndex[n], static_cast<int>(t));
+        shader.setFloat(kWeight[n], morphTargets[t].weight);
+        ++n;
     }
-
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferSubData(GL_ARRAY_BUFFER, 0, vertices.size() * sizeof(Vertex), vertices.data());
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-
     morphDirty = false;
+    if (n == 0) return false;
+    if (morphTex == 0) uploadMorphs();
+    glActiveTexture(GL_TEXTURE0 + kUnit);
+    glBindTexture(GL_TEXTURE_BUFFER, morphTex);
+    shader.setInt("u_MorphVertexCount", static_cast<int>(vertices.size()));
+    shader.setInt("u_MorphCount", n);
+    return true;
 }
 
 void Mesh::computeAABB()
@@ -197,10 +235,7 @@ void Mesh::setupMesh()
 
 void Mesh::draw(const Shader& shader) const
 {
-    if (hasMorphTargets && morphDirty)
-    {
-        const_cast<Mesh*>(this)->updateMorphBuffers();
-    }
+    const bool morphing = hasMorphTargets && bindMorphs(shader);
 
     unsigned int diffuseNr = 1;
     unsigned int specularNr = 1;
@@ -263,6 +298,7 @@ void Mesh::draw(const Shader& shader) const
     glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(indices.size()), GL_UNSIGNED_INT, 0);
     glBindVertexArray(0);
 
+    if (morphing) shader.setInt("u_MorphCount", 0);
     if (doubleSided && cullWasOn) glEnable(GL_CULL_FACE);
     if (alphaMask) shader.setBool("u_AlphaMask", false);
     if (hasOwnNormal) shader.setBool("hasNormalMap", false);

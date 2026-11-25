@@ -56,6 +56,17 @@ Shader::Shader(const char* vertexPath, const char* fragmentPath)
     // 4. Liberar recursos de shaders individuales ya vinculados
     glDeleteShader(vertex);
     glDeleteShader(fragment);
+
+    // El samplerBuffer de morph targets no puede compartir unidad (la 0 por defecto) con un sampler2D
+    const int morph = glGetUniformLocation(ID, "u_MorphDeltas");
+    if (morph >= 0)
+    {
+        GLint previous = 0;
+        glGetIntegerv(GL_CURRENT_PROGRAM, &previous);
+        glUseProgram(ID);
+        glUniform1i(morph, 9);
+        glUseProgram(static_cast<GLuint>(previous));
+    }
 }
 
 Shader::~Shader()

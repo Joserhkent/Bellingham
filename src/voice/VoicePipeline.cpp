@@ -22,6 +22,7 @@ VoicePipeline::~VoicePipeline()
 {
     m_llm.cancel();
     m_stt.cancel();
+    if (m_captureStart.valid()) m_captureStart.wait();
     m_capture.stop();
     if (m_pending.valid()) m_pending.wait();
 }
@@ -59,11 +60,12 @@ void VoicePipeline::init()
 void VoicePipeline::setConsent(bool c)
 {
     settings.consent = c;
+    if (m_captureStart.valid()) m_captureStart.wait();   // solo si se cambia de opinión mientras se abre
     m_capture.setEnabled(c);
     if (c && !m_capture.isRunning())
     {
-        if (!m_capture.start()) m_status = "sin microfono: " + m_capture.lastError();
-        else m_status = "microfono: " + m_capture.deviceName();
+        m_status = "abriendo microfono";
+        m_captureStart = std::async(std::launch::async, [this]() { return m_capture.start(); });
     }
     if (!c)
     {
@@ -79,6 +81,7 @@ void VoicePipeline::pushToTalk(bool down)
     if (down)
     {
         if (settings.bargeIn && m_tts.isSpeaking()) m_tts.cancel();   // interrumpir al asistente
+        if (!m_capture.isRunning()) { m_status = "el microfono aun se esta abriendo"; return; }
         m_capture.beginTurn();
     }
     else
@@ -298,6 +301,13 @@ void VoicePipeline::finishInterpretation(Interpretation in, const std::string& a
 
 void VoicePipeline::update(const std::string& activeAgent)
 {
+    if (m_captureStart.valid() && m_captureStart.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+    {
+        const bool ok = m_captureStart.get();
+        if (settings.consent)
+            m_status = ok ? "microfono: " + m_capture.deviceName() : "sin microfono: " + m_capture.lastError();
+    }
+
     // 1) Entrada escrita pendiente
     if (m_pendingText && !m_interpreting)
     {

@@ -58,6 +58,7 @@ add_library(grafik_core STATIC
     src/anim/Animation.cpp
     src/anim/Animator.cpp
     src/anim/HumanoidRig.cpp
+    src/anim/FaceVisemes.cpp
     src/sim/SocialForce.cpp
     src/sim/CrowdSimulator.cpp
     src/sim/CrowdRenderer.cpp
@@ -155,3 +156,6 @@ target_link_libraries(run_experiments PRIVATE grafik_core)
 
 add_executable(voice_eval tools/experiments/voice_eval.cpp)
 target_link_libraries(voice_eval PRIVATE grafik_core)
+
+add_executable(viseme_sheet tools/experiments/viseme_sheet.cpp)
+target_link_libraries(viseme_sheet PRIVATE grafik_core)

@@ -35,7 +35,8 @@ public:
     std::vector<Texture> textures;
     std::vector<MorphTarget> morphTargets;
     bool hasMorphTargets{false};
-    mutable bool morphDirty{false};
+    mutable bool morphDirty{false};    // cambió algún peso desde el último dibujado
+    std::string materialName;
 
     // Material glTF: alphaMode MASK (cejas, pestañas, cabello en tarjetas) y doubleSided
     bool alphaMask{false};
@@ -62,7 +63,7 @@ public:
     void addMorphTarget(const MorphTarget& target);
     void setMorphWeight(size_t index, float weight);
     void setMorphWeight(const std::string& name, float weight);
-    void updateMorphBuffers();
+    void uploadMorphs() const;   // (re)sube los deltas; hacerlo al cargar evita un tirón la primera vez que alguien habla
 
     void draw(const Shader& shader) const;
     bool intersectRayTriangles(const Ray& worldRay, const glm::mat4& modelMatrix, float& tHit, glm::vec3& hitPoint, Vertex* outClosestVertex = nullptr) const;
@@ -71,6 +72,11 @@ private:
     unsigned int VAO{0};
     unsigned int VBO{0};
     unsigned int EBO{0};
+    // Morph targets en GPU: deltas (posición y normal) en un texture buffer que se sube una sola vez
+    mutable unsigned int morphTBO{0}, morphTex{0};
+
+    void releaseMorphs() const;
+    bool bindMorphs(const Shader& shader) const;
 
     void setupMesh();
     void computeAABB();

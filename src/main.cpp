@@ -41,6 +41,7 @@
 
 #include "app/CommandEval.h"
 #include "app/CommandExecutor.h"
+#include "app/VoiceBench.h"
 #include "nav/Avatar.h"
 #include "nav/NavMesh.h"
 #include "sim/CrowdSimulator.h"
@@ -1172,8 +1173,10 @@ int main(int argc, char** argv)
 {
     std::cout.setf(std::ios::unitbuf);   // registro inmediato aunque stdout se redirija a archivo
     CaptureTour tour;
+    VoiceBench bench;
     for (int i = 1; i + 1 < argc; ++i)
         if (std::string(argv[i]) == "--capture") { tour.active = true; tour.dir = argv[i + 1]; }
+        else if (std::string(argv[i]) == "--bench-voz") { bench.active = true; bench.path = argv[i + 1]; }
     glfwSetErrorCallback(glfw_error_callback);
     grafik::enterProjectRoot();
     if (!grafik::initGlfw())
@@ -1428,6 +1431,7 @@ int main(int argc, char** argv)
             profMark("simulacion", profT);
             // --- Voz (hilo principal: validación y ejecución contra el motor)
             voice.update(activeAgentKey());
+            if (bench.active && bench.step(rawDt * 1000.0, voice)) glfwSetWindowShouldClose(window, GLFW_TRUE);
             const std::string speaker = voice.speakingAgent();
             const MorphWeights mw = voice.visemeWeights();
             for (size_t i = 0; i < avatars.size(); ++i)

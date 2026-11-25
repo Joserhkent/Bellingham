@@ -1,3 +1,4 @@
+#include "../src/anim/FaceVisemes.h"
 #include <iostream>
 #include <vector>
 #include <string>
@@ -173,8 +174,58 @@ int main()
                   << maxDelta * 100.0f << " cm\n";
     }
 
+    // -------------------------------------------------------------
+    // Test 6: los visemas en uso son locales a la boca y continuos (la cara no se parte al hablar)
+    // -------------------------------------------------------------
+    std::cout << "\n[Test 6] Visemas locales y continuos...\n";
+    for (const auto& name : memberNames)
+    {
+        Model model("assets/avatars/" + name + "_real.glb");
+        if (!model.isLoaded()) continue;
+        const bool rebuilt = FaceVisemes::rebuild(model);
+        assert(rebuilt);
+        glm::vec3 lo(1e9f), hi(-1e9f);
+        for (const auto& mesh : model.meshes)
+            if (mesh.hasMorphTargets && mesh.materialName.find("LABIO") != std::string::npos)
+                for (const auto& v : mesh.vertices) { lo = glm::min(lo, v.Position); hi = glm::max(hi, v.Position); }
+        const glm::vec3 lipCenter = (lo + hi) * 0.5f;
+        float maxDelta = 0.0f, maxEye = 0.0f, maxStretch = 0.0f, lipMove = 0.0f;
+        for (const auto& mesh : model.meshes)
+        {
+            const bool eye = mesh.materialName.find("IRIS") != std::string::npos || mesh.materialName.find("PUPILA") != std::string::npos;
+            const bool lip = mesh.materialName.find("LABIO") != std::string::npos;
+            const bool skin = mesh.materialName.find("PIEL") != std::string::npos;
+            for (const auto& mt : mesh.morphTargets)
+            {
+                if (mt.name.rfind("viseme_", 0) != 0) continue;
+                for (const auto& d : mt.positionDeltas)
+                {
+                    maxDelta = std::max(maxDelta, glm::length(d));
+                    if (eye) maxEye = std::max(maxEye, glm::length(d));
+                    if (lip) lipMove = std::max(lipMove, glm::length(d));
+                }
+                if (skin)   // deformación por arista (salto / longitud): los originales cortaban la cara con escalones de 18-43 mm
+                    for (size_t i = 0; i + 2 < mesh.indices.size(); i += 3)
+                        for (int e = 0; e < 3; ++e)
+                        {
+                            const unsigned int ia = mesh.indices[i + e], ib = mesh.indices[i + (e + 1) % 3];
+                            // En la línea de los labios el salto es la propia apertura de la boca
+                            const glm::vec3 pa = mesh.vertices[ia].Position - lipCenter, pb = mesh.vertices[ib].Position - lipCenter;
+                            if (std::abs(pa.y) < 0.012f || std::abs(pb.y) < 0.012f || pa.y * pb.y < 0.0f) continue;
+                            maxStretch = std::max(maxStretch, glm::distance(mt.positionDeltas[ia], mt.positionDeltas[ib]) / std::max(0.002f, glm::distance(pa, pb)));
+                        }
+            }
+        }
+        std::cout << "  -> " << name << ": max " << maxDelta * 1000.0f << " mm, labios " << lipMove * 1000.0f << " mm, ojos "
+                  << maxEye * 1000.0f << " mm, gradiente en la piel " << maxStretch << "\n";
+        assert(maxDelta < 0.016f);
+        assert(lipMove > 0.006f);
+        assert(maxEye < 1e-5f);
+        assert(maxStretch < 0.8f);
+    }
+
     std::cout << "\n========================================================\n";
-    std::cout << "TODOS LOS TESTS DE CARGA DE AVATARES PASARON (5/5)\n";
+    std::cout << "TODOS LOS TESTS DE CARGA DE AVATARES PASARON (6/6)\n";
     std::cout << "========================================================\n";
 
     Avatar::cleanupStaticBuffers();

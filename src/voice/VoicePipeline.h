@@ -99,6 +99,7 @@ private:
     VoiceContext& m_ctx;
     CommandExecutor& m_exec;
     AudioCapture m_capture;
+    std::future<bool> m_captureStart;   // abrir el dispositivo puede tardar cientos de ms: no en el hilo de render
     SpeechToText m_stt;
     TextToSpeech m_tts;
     LlmInterpreter m_llm;

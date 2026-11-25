@@ -1,5 +1,11 @@
 #include "SpeechToText.h"
 
+#ifdef __linux__
+#include <sys/resource.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+#endif
+
 #include <whisper.h>
 
 #include <algorithm>
@@ -46,7 +52,7 @@ bool SpeechToText::load(const std::string& modelPath, int threads)
         return false;
     }
     const int hw = static_cast<int>(std::thread::hardware_concurrency());
-    m_threads = threads > 0 ? threads : std::clamp(hw / 2, 2, 8);
+    m_threads = threads > 0 ? threads : std::clamp(hw / 4, 2, 4);   // deja núcleos al render y al audio
     m_modelName = std::filesystem::path(modelPath).filename().string();
     m_worker = std::thread(&SpeechToText::workerLoop, this);
     std::cout << "[STT] Whisper listo: " << m_modelName << " (" << m_threads << " hilos)\n";
@@ -86,6 +92,10 @@ void SpeechToText::cancel()
 
 void SpeechToText::workerLoop()
 {
+#ifdef __linux__
+    // Prioridad menor que el render: los hilos que crea whisper la heredan
+    setpriority(PRIO_PROCESS, static_cast<id_t>(syscall(SYS_gettid)), 10);
+#endif
     while (true)
     {
         std::pair<uint64_t, std::vector<float>> job;
@@ -145,7 +155,7 @@ SpeechToText::Result SpeechToText::transcribe(const std::vector<float>& samples)
     p.suppress_blank = true;
     p.suppress_nst = true;
     p.temperature = 0.0f;
-    p.temperature_inc = 0.2f;        // re-decodifica si la entropía es alta (habla ruidosa)
+    p.temperature_inc = 0.4f;        // como mucho 2 reintentos: con 0.2 el ruido disparaba hasta 5 decodificaciones; re-decodifica si la entropía es alta (habla ruidosa)
     p.no_speech_thold = 0.6f;
     p.greedy.best_of = 2;
     // El codificador procesa 30 s fijos (1500 posiciones). Para órdenes cortas se reduce el

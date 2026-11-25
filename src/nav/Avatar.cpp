@@ -1,4 +1,5 @@
 #include "Avatar.h"
+#include "../anim/FaceVisemes.h"
 #include "../core/Entity.h"
 #include "../core/Ray.h"
 #include <cmath>
@@ -628,6 +629,7 @@ std::shared_ptr<Model> Avatar::getModelForAvatar(const std::string& name)
     {
         testReal.close();
         auto newModel = std::make_shared<Model>(realPath);
+        FaceVisemes::rebuild(*newModel);   // las shape keys originales deforman media cabeza
         s_memberModels[memberKey] = newModel;
         fixSitClip(*newModel);
         relaxArms(*newModel);
