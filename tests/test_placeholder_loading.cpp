@@ -2,6 +2,7 @@
 #include <vector>
 #include <string>
 #include <cassert>
+#include <algorithm>
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
 #include "core/Platform.h"
@@ -148,8 +149,32 @@ int main()
         std::cout << "  pero cualquier modelo .fbx/.glb colocado en assets/avatars/<nombre>_real.glb es consumido directamente.\n";
     }
 
+    // -------------------------------------------------------------
+    // Test 5: Los morph targets se guardan como DELTAS (Assimp los entrega absolutos)
+    // -------------------------------------------------------------
+    std::cout << "\n[Test 5] Morph targets como deltas (no posiciones absolutas)...\n";
+    for (const auto& name : memberNames)
+    {
+        const std::string realPath = "assets/avatars/" + name + "_real.glb";
+        Model model(realPath);
+        if (!model.isLoaded()) continue;
+        float maxDelta = 0.0f;
+        size_t targets = 0;
+        for (const auto& mesh : model.meshes)
+            for (const auto& mt : mesh.morphTargets)
+            {
+                ++targets;
+                for (const auto& d : mt.positionDeltas) maxDelta = std::max(maxDelta, glm::length(d));
+            }
+        // Un visema mueve labios y mandíbula unos centímetros; un valor absoluto mal leído daría ~1.7 m
+        assert(targets > 0);
+        assert(maxDelta > 1e-4f && maxDelta < 0.15f);
+        std::cout << "  -> " << name << ": " << targets << " morph targets, desplazamiento maximo = "
+                  << maxDelta * 100.0f << " cm\n";
+    }
+
     std::cout << "\n========================================================\n";
-    std::cout << "TODOS LOS TESTS DE CARGA DE AVATARES PASARON (4/4)\n";
+    std::cout << "TODOS LOS TESTS DE CARGA DE AVATARES PASARON (5/5)\n";
     std::cout << "========================================================\n";
 
     Avatar::cleanupStaticBuffers();

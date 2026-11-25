@@ -129,10 +129,10 @@ void Inspector::render(std::vector<Entity*>& entities,
                        CrowdSimulator* crowdSim)
 {
     (void)cursorCaptured;
-    ImGui::SetNextWindowPos(ImVec2(10, 10), ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSize(ImVec2(540, 780), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowPos(ImVec2(16, 60), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(540, 640), ImGuiCond_FirstUseEver);
 
-    if (ImGui::Begin("Inspector grafico - Gemelo digital", nullptr, ImGuiWindowFlags_None))
+    if (ImGui::Begin("Inspector grafico  [F2]", nullptr, ImGuiWindowFlags_None))
     {
         // =========================================================================
         // 1. SISTEMA DE CÁMARAS Y NAVEGACIÓN (FASE 2.b)
@@ -173,7 +173,7 @@ void Inspector::render(std::vector<Entity*>& entities,
                     if (ImGui::Selectable((*avatars)[i].name.c_str(), followIdx == i))
                     {
                         camera.followAvatarIndex = i;
-                        camera.currentFollowDistance = 3.5f;
+                        camera.currentFollowDistance = camera.desiredFollowDistance = 3.5f;
                     }
                 }
                 ImGui::EndCombo();

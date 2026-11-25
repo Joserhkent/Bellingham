@@ -5,6 +5,7 @@
 #include "core/Platform.h"
 
 #include <glm/glm.hpp>
+#include <glm/gtc/type_ptr.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <imgui.h>
 #include <nlohmann/json.hpp>
@@ -85,7 +86,7 @@ namespace
     // Visualización
     bool showNav = false, showNavCells = false, showSecondaryViewport = true, showNormals = false, showTangents = false;
     bool enableNormalMapping = true, enableRoughnessMapping = true, enableVignette = true, enableFrustumCulling = true;
-    bool showInspector = false, showGameHUD = true, showVoice = true, hideRoof = false, showAABB = false, showCrowd = true;
+    bool showInspector = false, showGameHUD = true, showVoice = false, showHelp = false, showTeacher = false, hideRoof = false, showAABB = false, showCrowd = true;
     bool autoRotate = false;
     float autoRotateSpeed = 35.0f;
     int activeFloorView = 4;
@@ -290,7 +291,7 @@ namespace
         camera.followAvatarIndex = newIdx;
         camera.mode = CameraMode::SEGUIMIENTO;
         camera.IsOrthographic = false;
-        camera.currentFollowDistance = 3.5f;
+        camera.currentFollowDistance = camera.desiredFollowDistance = 3.5f;
         navMode = NavMode::Idle;
         cursorCaptured = true;
         if (g_Window) setCursorMode(g_Window, true);
@@ -648,7 +649,7 @@ namespace
         if (ImGui::GetIO().WantCaptureMouse) return;
         const float y = static_cast<float>(yoffset);
         if (camera.mode == CameraMode::SEGUIMIENTO)
-            camera.currentFollowDistance = std::clamp(camera.currentFollowDistance - y * 0.4f, 1.5f, 12.0f);
+            camera.desiredFollowDistance = std::clamp(camera.desiredFollowDistance - y * 0.4f, 1.5f, 12.0f);
         else if (navMode == NavMode::Look || navMode == NavMode::FPS)
             flySpeedScale = glm::clamp(flySpeedScale * (1.0f + 0.15f * y), 0.1f, 20.0f);
         else if (camera.IsOrthographic)
@@ -663,7 +664,12 @@ namespace
         // Pulsar para hablar: se procesa también al soltar
         if (key == GLFW_KEY_Z && !io.WantTextInput && g_pVoice)
         {
-            if (action == GLFW_PRESS) g_pVoice->pushToTalk(true);
+            if (action == GLFW_PRESS && !g_pVoice->settings.consent)
+            {
+                showVoice = true;
+                notify("Autorice el microfono en Consola de voz > Privacidad", 4.0f);
+            }
+            else if (action == GLFW_PRESS) g_pVoice->pushToTalk(true);
             else if (action == GLFW_RELEASE) g_pVoice->pushToTalk(false);
             return;
         }
@@ -672,6 +678,15 @@ namespace
         switch (key)
         {
         case GLFW_KEY_ESCAPE:
+            // Esc va de lo más urgente a lo menos: cortar la voz, cancelar la colocación, cerrar la ayuda, soltar el ratón
+            if (g_pVoice && g_pVoice->stage() != VoicePipeline::Stage::Idle)
+            {
+                g_pVoice->cancel();
+                notify("Voz cancelada");
+                break;
+            }
+            if (g_placeMode != PlaceMode::None) { g_placeMode = PlaceMode::None; break; }
+            if (showHelp) { showHelp = false; break; }
             selectedEntityIndex = -1;
             for (auto* e : g_Entities) if (e) e->isSelected = false;
             if (gizmo.isDragging) gizmo.resetInteraction();
@@ -710,8 +725,9 @@ namespace
             if (camera.mode != CameraMode::SEGUIMIENTO) switchActiveAvatar(std::max(0, activeAvatar()));
             else setManualControl(!g_manualControl);
             break;
-        case GLFW_KEY_F1: showInspector = !showInspector; break;
-        case GLFW_KEY_F2: showAABB = !showAABB; break;
+        case GLFW_KEY_F1: showHelp = !showHelp; break;
+        case GLFW_KEY_F2: showInspector = !showInspector; if (showInspector) showTeacher = false; break;
+        case GLFW_KEY_F4: showTeacher = !showTeacher; if (showTeacher) showInspector = false; break;
         case GLFW_KEY_F3: showVoice = !showVoice; break;
         case GLFW_KEY_V: g_PlayerCollision.noclip = !g_PlayerCollision.noclip; break;
         case GLFW_KEY_T: hideRoof = !hideRoof; break;
@@ -778,7 +794,7 @@ namespace
             av.transform.Scale.y = glm::mix(av.transform.Scale.y, crouch ? 0.65f : 1.0f, std::min(1.0f, deltaTime * 14.0f));
             float v = g_pSim->agents()[ai].desiredSpeed;
             if (crouch) v *= 0.5f;
-            else if (shift) v *= 1.6f;
+            else if (shift) v *= 2.0f;   // trote ~2.8 m/s (antes ×1.6 apenas se notaba)
             const glm::vec3 step = wish * (v * deltaTime);
             g_PlayerCollision.playerRadius = g_PlayerCollision.avatarBodyRadius;   // el cuerpo visible (manos incluidas) no cruza muros
             glm::vec3 next = av.transform.Position + step;
@@ -830,17 +846,39 @@ namespace
     }
 
     // ----------------------------------------------------------------------------------------- HUD
+    double g_subtitlesUntil = 0.0;   // mientras hay subtítulos no se muestra el aviso de puerta (se encimaban)
+
     void renderGameHUD(int winW, int winH, CrowdSimulator& sim, InspectorSim& simUi)
     {
         const ImGuiWindowFlags fixed = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings |
                                        ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoMove;
         ImGui::SetNextWindowPos(ImVec2(16.0f, 16.0f), ImGuiCond_Always);
-        ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.06f, 0.08f, 0.12f, 0.88f));
+        ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.06f, 0.08f, 0.12f, 0.80f));
         if (ImGui::Begin("HUD_Top", nullptr, fixed))
         {
-            ImGui::TextColored(ImVec4(0.2f, 0.85f, 1.0f, 1.0f), "GEMELO DIGITAL UNT - PABELLON DE INFORMATICA");
+            // Una sola línea de estado; las acciones están en la ayuda (F1) y el panel del docente (F4)
+            ImGui::TextColored(ImVec4(0.2f, 0.85f, 1.0f, 1.0f), "%s", scenarioLabel(sim.params().type));
+            if (sim.paused()) { ImGui::SameLine(); ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.2f, 1.0f), "| PAUSA"); }
             ImGui::SameLine();
-            ImGui::TextColored(ImVec4(0.6f, 0.9f, 0.6f, 1.0f), "[%.0f FPS]", g_fpsAvg);
+            if (sim.alarmActive())
+            {
+                const auto st = sim.stats();
+                ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.3f, 1.0f), "| %.0f s | evacuados %d/%d | sin ruta %d | incapacitados %d%s",
+                                   sim.simTime() - sim.alarmTime(), st.evacuated, st.total, st.waiting, st.incapacitated,
+                                   sim.finished() ? " | FINALIZADA" : "");
+                ImGui::SameLine();
+            }
+            ImGui::TextDisabled("| %.0f FPS | F1 Ayuda", g_fpsAvg);
+        }
+        const float hudBottom = ImGui::GetWindowPos().y + ImGui::GetWindowSize().y;
+        ImGui::End();
+
+        if (showTeacher)
+        {
+        ImGui::SetNextWindowPos(ImVec2(16.0f, hudBottom + 8.0f), ImGuiCond_Always);
+        if (ImGui::Begin("Panel del docente  [F4]", &showTeacher, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove |
+                         ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings))
+        {
             ImGui::Text("Ir a:");
             for (int f = 1; f <= 4; ++f)
             {
@@ -860,10 +898,11 @@ namespace
             if (ImGui::Button(lights.emergencyLights ? "Luces emergencia: ON" : "Luces emergencia: OFF")) lights.emergencyLights = !lights.emergencyLights;
             ImGui::SameLine();
             if (ImGui::Button(showNav ? "[G] Ocultar rutas" : "[G] Rutas")) showNav = !showNav;
+            ImGui::Checkbox("[N] Multitud", &showCrowd);
             ImGui::SameLine();
-            if (ImGui::Button("[F1] Inspector")) showInspector = !showInspector;
+            ImGui::Checkbox("Vista cenital", &showSecondaryViewport);
             ImGui::SameLine();
-            if (ImGui::Button("[F3] Voz")) showVoice = !showVoice;
+            ImGui::Checkbox("Cajas AABB", &showAABB);
 
             // Escenarios rápidos (mismos parámetros por defecto que la sección 8 del Inspector)
             ImGui::Text("Escenario:");
@@ -907,62 +946,41 @@ namespace
                 ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.2f, 1.0f), "Haga clic sobre el piso del edificio (clic de nuevo en el boton para cancelar)");
             else if (!g_placeMsg.empty())
                 ImGui::TextDisabled("%s", g_placeMsg.c_str());
-            if (sim.alarmActive())
-            {
-                const auto st = sim.stats();
-                ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.3f, 1.0f), "%s | %.0f s desde la alarma | evacuados %d/%d | evacuando %d | sin ruta %d | incapacitados %d%s",
-                                   scenarioLabel(sim.params().type), sim.simTime() - sim.alarmTime(), st.evacuated, st.total,
-                                   st.evacuating, st.waiting, st.incapacitated, sim.finished() ? " | FINALIZADA" : "");
-            }
         }
-        const float hudBottom = ImGui::GetWindowPos().y + ImGui::GetWindowSize().y;   // el panel crece con sus filas
         ImGui::End();
+        }
         ImGui::PopStyleColor();
 
         // Panel del integrante seguido
         if (g_pAvatars && camera.mode == CameraMode::SEGUIMIENTO && activeAvatar() >= 0)
         {
-            ImGui::SetNextWindowPos(ImVec2(16.0f, hudBottom + 8.0f), ImGuiCond_Always);
-            ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.04f, 0.05f, 0.08f, 0.85f));
+            ImGui::SetNextWindowPos(ImVec2(16.0f, static_cast<float>(winH) - 16.0f), ImGuiCond_Always, ImVec2(0.0f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.04f, 0.05f, 0.08f, 0.75f));
             if (ImGui::Begin("HUD_Team", nullptr, fixed))
             {
                 const int av = activeAvatar();
                 const CrowdAgent& a = sim.agents()[g_teamAgent[av]];
                 ImGui::TextColored(ImVec4(a.color.r, a.color.g, a.color.b, 1.0f), "%s", a.name.c_str());
-                ImGui::Text("Estado: %s | %s", agentStateName(a.state), g_pNav ? g_pNav->describeLocation(a.position).c_str() : "");
-                ImGui::Text("Control: %s", g_manualControl ? "MANUAL (WASD, Shift corre, Espacio salta)" : "AUTOMATICO (simulador)");
-                if (ImGui::Button(g_manualControl ? "[C] Pasar a automatico" : "[C] Tomar control")) setManualControl(!g_manualControl);
-                if (g_manualControl)
-                {
-                    ImGui::SameLine();
-                    if (ImGui::Button((*g_pAvatars)[av].isSitting ? "[Q] Levantarse" : "[Q] Sentarse")) trySit((*g_pAvatars)[av]);
-                }
-                for (int i = 0; i < static_cast<int>(g_pAvatars->size()); ++i)
-                {
-                    if (i) ImGui::SameLine();
-                    char lbl[64];
-                    std::snprintf(lbl, sizeof(lbl), "[%d] %s", i + 5, (*g_pAvatars)[i].name.substr(0, (*g_pAvatars)[i].name.find(' ')).c_str());
-                    if (i == av) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.12f, 0.65f, 0.85f, 1.0f));
-                    if (ImGui::Button(lbl)) switchActiveAvatar(i);
-                    if (i == av) ImGui::PopStyleColor();
-                }
-                ImGui::Checkbox("[N] Multitud", &showCrowd);
+                ImGui::SameLine();
+                ImGui::Text("| %s | %s", agentStateName(a.state), g_pNav ? g_pNav->describeLocation(a.position).c_str() : "");
+                ImGui::TextDisabled("%s", !g_manualControl ? "C: tomar control" : (*g_pAvatars)[av].isSitting ? "Q: levantarse   C: automatico"
+                                                                                                         : "WASD: mover   Q: sentarse   C: automatico");
             }
             ImGui::End();
             ImGui::PopStyleColor();
         }
 
-        // Barra inferior
-        ImGui::SetNextWindowPos(ImVec2(16.0f, static_cast<float>(winH) - 44.0f), ImGuiCond_Always);
-        ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.04f, 0.05f, 0.08f, 0.82f));
-        if (ImGui::Begin("HUD_Bottom", nullptr, fixed))
-            ImGui::TextUnformatted("[Z] Hablar  [R] Repetir  [WASD] Mover  [C] Manual/Auto  [5-9/X] Integrantes  [1-4] Pisos  [E] Puertas  "
-                                   "[L] Linterna  [F] Alarma  [Ctrl+Espacio] Pausa  [TAB] Raton  [F1] Inspector  [F3] Voz");
-        ImGui::End();
-        ImGui::PopStyleColor();
+        // La instrucción de colocación se ve aunque el panel del docente esté cerrado
+        if (g_placeMode != PlaceMode::None)
+        {
+            ImGui::SetNextWindowPos(ImVec2(winW * 0.5f, winH * 0.18f), ImGuiCond_Always, ImVec2(0.5f, 0.0f));
+            if (ImGui::Begin("HUD_Place", nullptr, fixed | ImGuiWindowFlags_NoInputs))
+                ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.2f, 1.0f), "Haga clic sobre el piso del edificio (Esc cancela)");
+            ImGui::End();
+        }
 
         // Puerta delante
-        if (g_pDoors && g_pDoors->hasHoveredPortal())
+        if (g_pDoors && g_pDoors->hasHoveredPortal() && !showHelp && (showVoice || glfwGetTime() > g_subtitlesUntil))
         {
             const std::string prompt = g_pDoors->getHoveredPortalPrompt();
             const ImVec2 sz = ImGui::CalcTextSize(prompt.c_str());
@@ -991,6 +1009,68 @@ namespace
             const ImVec2 c(static_cast<float>(winW) * 0.5f, static_cast<float>(winH) * 0.5f);
             ImGui::GetForegroundDrawList()->AddCircleFilled(c, door ? 5.0f : 2.5f, door ? IM_COL32(50, 255, 200, 230) : IM_COL32(255, 255, 255, 175));
         }
+    }
+
+    // Con la consola de voz cerrada: lo que se reconoció y la respuesta (9.2), solo mientras hay actividad
+    void renderSubtitles(int winW, int winH)
+    {
+        if (!g_pVoice) return;
+        const auto stage = g_pVoice->stage();
+        const double now = glfwGetTime();
+        if (stage != VoicePipeline::Stage::Idle) g_subtitlesUntil = now + std::max(4.0, g_pVoice->lastResponse().size() / 15.0);   // legible aunque no haya TTS
+        if (now > g_subtitlesUntil) return;
+        const float w = std::min(760.0f, winW * 0.6f);
+        ImGui::SetNextWindowPos(ImVec2(winW * 0.5f, winH - 76.0f), ImGuiCond_Always, ImVec2(0.5f, 1.0f));
+        ImGui::SetNextWindowSize(ImVec2(w, 0.0f));
+        ImGui::SetNextWindowBgAlpha(0.78f);
+        if (ImGui::Begin("HUD_Subtitles", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoSavedSettings |
+                         ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav))
+        {
+            if (stage == VoicePipeline::Stage::Listening) ImGui::TextColored(ImVec4(0.35f, 0.85f, 0.45f, 1), "Escuchando...");
+            else if (stage == VoicePipeline::Stage::Transcribing) ImGui::TextColored(ImVec4(1, 0.7f, 0.3f, 1), "Transcribiendo...");
+            else
+            {
+                if (!g_pVoice->lastTranscript().empty())
+                {
+                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.62f, 0.66f, 0.72f, 1.0f));
+                    ImGui::TextWrapped("\"%s\"", g_pVoice->lastTranscript().c_str());
+                    ImGui::PopStyleColor();
+                }
+                if (stage == VoicePipeline::Stage::Interpreting) ImGui::TextColored(ImVec4(1, 0.7f, 0.3f, 1), "Interpretando...");
+                else if (!g_pVoice->lastResponse().empty()) ImGui::TextWrapped("%s", g_pVoice->lastResponse().c_str());
+            }
+            ImGui::TextDisabled("Esc cancela   R repite   F3 consola completa");
+        }
+        ImGui::End();
+    }
+
+    void renderHelp(int winW, int winH)
+    {
+        static const char* rows[][2] = {
+            { "", "Paneles" }, { "F1", "Esta ayuda" }, { "F2", "Inspector grafico (matrices, vertices, luces, shaders, gizmos)" },
+            { "F3", "Consola de voz" }, { "F4", "Panel del docente: escenarios, incendio u obstaculo con un clic" },
+            { "", "Moverse" }, { "1 2 3 / 4", "Pisos / vista exterior" }, { "5-9 / X", "Seguir a un integrante / siguiente" },
+            { "C", "Control manual o automatico" }, { "W A S D", "Mover (Shift corre, Ctrl agacha, Espacio salta)" },
+            { "Q / E", "Sentarse / abrir o cerrar puerta" }, { "TAB / Esc", "Capturar / soltar el raton" }, { "V", "Colisiones si/no" },
+            { "", "Voz" }, { "Z (mantener)", "Hablar" }, { "R", "Repetir la respuesta" }, { "Esc", "Cancelar la orden o la respuesta" },
+            { "", "Emergencia y vista" }, { "F", "Activar la alarma" }, { "Ctrl+Espacio", "Pausar la simulacion" },
+            { "B / L", "Apagon / linterna" }, { "T / G / N", "Techo / rutas / multitud" }, { "M", "Phong o Blinn-Phong" },
+            { "Clic izq.", "Seleccionar triangulo (picking)" }, { "Arrastre, clic der., rueda", "Orbitar, mirar, acercar" },
+            { "Shift+R", "Restablecer camara y objetos" }, { "F12", "Captura de pantalla" },
+        };
+        ImGui::SetNextWindowPos(ImVec2(winW * 0.5f, winH * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+        ImGui::SetNextWindowSizeConstraints(ImVec2(0, 0), ImVec2(winW * 0.95f, winH * 0.95f));
+        ImGui::SetNextWindowBgAlpha(0.95f);
+        if (ImGui::Begin("Ayuda  [F1]", &showHelp, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse |
+                         ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings))
+            for (const auto& r : rows)
+            {
+                if (!r[0][0]) { ImGui::SeparatorText(r[1]); continue; }
+                ImGui::TextColored(ImVec4(0.55f, 0.88f, 1.0f, 1.0f), "%s", r[0]);
+                ImGui::SameLine(215.0f);
+                ImGui::TextUnformatted(r[1]);
+            }
+        ImGui::End();
     }
 
     // Etiqueta 3D sobre la cabeza (coordenadas de ventana: ImGui trabaja en puntos de ventana, no en píxeles del framebuffer)
@@ -1114,7 +1194,7 @@ int main(int argc, char** argv)
     }
     g_Window = window;
     glfwMakeContextCurrent(window);
-    glfwSwapInterval(1);
+    glfwSwapInterval(std::getenv("GRAFIK_NO_VSYNC") ? 0 : 1);   // GRAFIK_NO_VSYNC=1 para perfilar sin esperar al monitor
     const int version = gladLoadGL(reinterpret_cast<GLADloadfunc>(glfwGetProcAddress));
     if (!version)
     {
@@ -1343,7 +1423,7 @@ int main(int argc, char** argv)
             std::vector<glm::vec3> agentPos;
             agentPos.reserve(sim.agents().size());
             for (const auto& a : sim.agents()) if (a.isActive()) agentPos.push_back(a.position);
-            doorSystem.autoOpenForAgents(agentPos, deltaTime);
+            doorSystem.autoOpenForAgents(agentPos, deltaTime, 1.4f, sim.alarmActive());   // en emergencia no se cierran
 
             profMark("simulacion", profT);
             // --- Voz (hilo principal: validación y ejecución contra el motor)
@@ -1382,7 +1462,7 @@ int main(int argc, char** argv)
             if (camera.mode == CameraMode::SEGUIMIENTO && activeAvatar() >= 0)
             {
                 auto obs = [&](const Ray& r, float& t, glm::vec3& p) { return buildingEntity.intersectRay(r, t, p, true); };
-                camera.updateFollow(avatars[activeAvatar()].transform.Position, camera.currentFollowDistance, 2.0f, obs, deltaTime);
+                camera.updateFollow(avatars[activeAvatar()].transform.Position, camera.desiredFollowDistance, 2.0f, obs, deltaTime);
             }
             else if (camera.mode == CameraMode::INSPECCION && inspectRadius > 0.0f && selectedEntityIndex < 0)
             {
@@ -1444,19 +1524,35 @@ int main(int argc, char** argv)
             // --- Pase 1: sombras
             if (shadowMap.enabled)
             {
-                shadowMap.bindForWriting();
                 shadowDepthShader.use();
                 shadowDepthShader.setMat4("lightSpaceMatrix", lightSpace);
                 shadowDepthShader.setBool("u_HasAnimation", false);
+                // El edificio y las entidades estáticas se rasterizan solo si cambió la luz o alguna entidad se
+                // movió (gizmo / inspector); antes costaba ~14 ms por fotograma repetir siempre lo mismo
+                static std::vector<float> s_shadowKey;
+                std::vector<float> key(glm::value_ptr(lightSpace), glm::value_ptr(lightSpace) + 16);
                 for (auto* e : entities)
                 {
-                    shadowDepthShader.setMat4("model", e->getWorldMatrix());
-                    if (e->model) e->model->draw(shadowDepthShader);
-                    else if (e->cubeMesh) e->cubeMesh->draw();
+                    const glm::mat4 m = e->getWorldMatrix();
+                    key.insert(key.end(), glm::value_ptr(m), glm::value_ptr(m) + 16);
                 }
+                for (const auto& l : doorSystem.leaves) key.push_back(l.currentAngle);   // puertas: solo al girar
+                if (!shadowMap.staticValid || key != s_shadowKey)
+                {
+                    shadowMap.bindStaticForWriting();
+                    for (auto* e : entities)
+                    {
+                        shadowDepthShader.setMat4("model", e->getWorldMatrix());
+                        if (e->model) e->model->draw(shadowDepthShader);
+                        else if (e->cubeMesh) e->cubeMesh->draw();
+                    }
+                    doorSystem.drawShadow(shadowDepthShader);
+                    shadowMap.staticValid = true;
+                    s_shadowKey = std::move(key);
+                }
+                shadowMap.bindForWritingFromStatic();
                 for (const auto& av : avatars) av.drawShadow(shadowDepthShader);
                 if (showCrowd) sim.draw(shadowDepthShader, false, true);
-                doorSystem.drawShadow(shadowDepthShader);
                 shadowMap.unbindWriting(fbW, fbH);
             }
 
@@ -1474,6 +1570,8 @@ int main(int argc, char** argv)
             shadowMap.bindForReading(GL_TEXTURE2);
             modelShader.setInt("shadowMap", 2);
             modelShader.setBool("u_HasAnimation", false);
+            modelShader.setBool("u_NormalMapsOff", !enableNormalMapping);
+            modelShader.setBool("u_RoughnessMapsOff", !enableRoughnessMapping);
             const Frustum frustum = Frustum::createFrustumFromMatrix(projection * view);
             cullStats = CullStatistics();
             for (auto* e : entities)
@@ -1518,9 +1616,30 @@ int main(int argc, char** argv)
             if (showSecondaryViewport)
             {
                 const int pipW = fbW / 3, pipH = fbH / 3, pipX = fbW - pipW - 20, pipY = fbH - pipH - 20;
-                glEnable(GL_SCISSOR_TEST);
-                glScissor(pipX, pipY, pipW, pipH);
-                glViewport(pipX, pipY, pipW, pipH);
+                // La vista cenital se dibuja en una textura propia a 10 Hz y cada fotograma solo se copia a pantalla:
+                // repintar el edificio entero aquí costaba ~12 ms por fotograma
+                static GLuint pipFBO = 0, pipColor = 0, pipDepth = 0;
+                static int pipFboW = 0, pipFboH = 0;
+                static float pipTimer = 1e9f;
+                if (pipW != pipFboW || pipH != pipFboH)
+                {
+                    if (!pipFBO) { glGenFramebuffers(1, &pipFBO); glGenRenderbuffers(1, &pipColor); glGenRenderbuffers(1, &pipDepth); }
+                    glBindRenderbuffer(GL_RENDERBUFFER, pipColor);
+                    glRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, std::max(1, pipW), std::max(1, pipH));
+                    glBindRenderbuffer(GL_RENDERBUFFER, pipDepth);
+                    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, std::max(1, pipW), std::max(1, pipH));
+                    glBindFramebuffer(GL_FRAMEBUFFER, pipFBO);
+                    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, pipColor);
+                    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, pipDepth);
+                    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+                    pipFboW = pipW; pipFboH = pipH; pipTimer = 1e9f;
+                }
+                pipTimer += deltaTime;
+                if (pipTimer >= 0.1f)
+                {
+                pipTimer = 0.0f;
+                glBindFramebuffer(GL_FRAMEBUFFER, pipFBO);
+                glViewport(0, 0, pipW, pipH);
                 glClearColor(0.04f, 0.05f, 0.08f, 1.0f);
                 glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
                 const float pipAspect = pipH > 0 ? static_cast<float>(pipW) / static_cast<float>(pipH) : 1.0f;
@@ -1535,13 +1654,17 @@ int main(int argc, char** argv)
                 modelShader.setBool("u_HideRoof", true);
                 for (auto* e : entities) e->draw(modelShader);
                 for (const auto& av : avatars) av.draw(modelShader);
-                if (showCrowd) { sim.animateCrowd(deltaTime); sim.draw(modelShader, false); }
+                if (showCrowd) sim.draw(modelShader, false);   // ya animada en el pase principal (antes iba al doble)
                 sim.drawHazards(modelShader);
                 glDisable(GL_DEPTH_TEST);
                 drawFrustumWireframe(MathPipeline::computeFrustumCorners(view, projection), camera.Position, cenView, cenProj, lineShader);
                 nav.draw(cenView, cenProj, lineShader, sim.activePaths(), false);
                 glEnable(GL_DEPTH_TEST);
-                glDisable(GL_SCISSOR_TEST);
+                }
+                glBindFramebuffer(GL_READ_FRAMEBUFFER, pipFBO);
+                glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+                glBlitFramebuffer(0, 0, pipW, pipH, pipX, pipY, pipX + pipW, pipY + pipH, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+                glBindFramebuffer(GL_FRAMEBUFFER, 0);
                 glViewport(0, 0, fbW, fbH);
             }
 
@@ -1558,6 +1681,8 @@ int main(int argc, char** argv)
                 drawLabel(avatars[i].transform.Position + glm::vec3(0, 1.95f, 0), label, a.color, vp, winW, winH);
             }
             if (showGameHUD) renderGameHUD(winW, winH, sim, simUi);
+            if (showGameHUD && !showVoice) renderSubtitles(winW, winH);
+            if (showHelp) renderHelp(winW, winH);
             if (showVoice)
             {
                 std::vector<VoicePanel::Member> members;
@@ -1584,7 +1709,7 @@ int main(int argc, char** argv)
             profMark("interfaz", profT);
             if (profile && ++profFrames == 30)
             {
-                std::cout << "[Perfil ms/frame]";
+                std::cout << "[Perfil t=" << glfwGetTime() << " s, ms/frame]";
                 for (auto& [k, v] : prof) { std::cout << " " << k << "=" << v / profFrames; v = 0.0; }
                 std::cout << "\n";
                 profFrames = 0;
@@ -1646,7 +1771,9 @@ int main(int argc, char** argv)
                 const glm::vec3 fr = fireRoom ? fireRoom->position : glm::vec3(60.0f, 8.0f, -16.0f);
                 switch (tour.step)
                 {
-                case 0: if (tour.timer > 3.0f) { shot("01_seguimiento_integrante.png"); tour.step = 20; tour.timer = 0; } break;
+                case 0: if (tour.timer > 3.0f) { shot("01_seguimiento_integrante.png"); showHelp = true; tour.step = 30; tour.timer = 0; } break;
+                case 30: if (tour.timer > 0.5f) { shot("00_ayuda_f1.png"); showHelp = false; showTeacher = true; tour.step = 31; tour.timer = 0; } break;
+                case 31: if (tour.timer > 0.5f) { shot("00_panel_docente_f4.png"); showTeacher = false; tour.step = 20; tour.timer = 0; } break;
                 case 20:
                 {
                     // Integrante sentado en una carpeta real de seats_v2 (P3_LAB_C), con iluminación normal
@@ -1683,7 +1810,8 @@ int main(int argc, char** argv)
                     break;
                 case 22:
                     switchActiveAvatar(0);
-                    if (tour.timer > 6.0f) { shot("01c_consola_de_voz.png"); tour.step = 1; tour.timer = 0; }
+                    if (tour.timer > 5.0f && !showVoice) { shot("01d_subtitulos.png"); showVoice = true; }
+                    if (tour.timer > 6.0f) { shot("01c_consola_de_voz.png"); showVoice = false; tour.step = 1; tour.timer = 0; }
                     break;
                 case 1:
                     simUi.edit = ScenarioParams::defaults(ScenarioType::Fire);

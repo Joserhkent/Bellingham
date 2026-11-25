@@ -94,6 +94,8 @@ void VoicePipeline::cancel()
     m_llm.cancel();
     m_tts.cancel();
     m_sttJob = 0;
+    m_pendingText = false;
+    m_discardPending = m_interpreting;
     m_stage = Stage::Idle;
     m_status = "cancelado";
 }
@@ -366,7 +368,7 @@ void VoicePipeline::update(const std::string& activeAgent)
             logRejected("stt_baja_confianza", msg);
             continue;
         }
-        if (m_interpreting) { m_llm.cancel(); m_pending.wait(); m_interpreting = false; }
+        if (m_interpreting) { m_llm.cancel(); m_pending.wait(); m_interpreting = false; m_discardPending = false; }
         startInterpretation(m_turn, activeAgent);
     }
 
@@ -374,7 +376,13 @@ void VoicePipeline::update(const std::string& activeAgent)
     if (m_interpreting && m_pending.valid() &&
         m_pending.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
     {
-        finishInterpretation(m_pending.get(), activeAgent);
+        Interpretation in = m_pending.get();
+        if (m_discardPending)
+        {
+            m_discardPending = false;
+            m_interpreting = false;
+        }
+        else finishInterpretation(std::move(in), activeAgent);
     }
 
     if (!m_interpreting && m_stage != Stage::Transcribing)

@@ -557,7 +557,7 @@ bool DoorSystem::setPortalLocked(const std::string& portalId, bool locked)
     return true;
 }
 
-void DoorSystem::autoOpenForAgents(const std::vector<glm::vec3>& agentPositions, float dt, float radius)
+void DoorSystem::autoOpenForAgents(const std::vector<glm::vec3>& agentPositions, float dt, float radius, bool holdOpen)
 {
     for (auto& p : portals)
     {
@@ -577,7 +577,7 @@ void DoorSystem::autoOpenForAgents(const std::vector<glm::vec3>& agentPositions,
                 p.autoOpened = true;
             }
         }
-        else if (p.autoOpened && (p.state == DoorState::OPEN || p.state == DoorState::OPENING))
+        else if (p.autoOpened && !holdOpen && (p.state == DoorState::OPEN || p.state == DoorState::OPENING))
         {
             p.autoCloseTimer -= dt;
             if (p.autoCloseTimer <= 0.0f) { p.state = DoorState::CLOSING; p.autoOpened = false; }

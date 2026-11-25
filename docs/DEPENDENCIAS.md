@@ -55,12 +55,12 @@ Este documento registra todas las bibliotecas y dependencias externas utilizadas
 
 ## 2. Bibliotecas Planificadas (Fases Posteriores)
 
-### Vosk / whisper.cpp (Fase 6: Voz y STT Local)
-- **Licencia:** Apache 2.0 (Vosk) / MIT (whisper.cpp).
+### whisper.cpp (Fase 6: Voz y STT Local) — en uso (submódulo `external/whisper.cpp`)
+- **Licencia:** MIT. (Vosk se evaluó y se descartó.)
 - **Justificación:** Reconocimiento de voz local offline en español para recepción de comandos de evacuación sin requerir servicios en la nube ni latencia de red.
 
-### Piper / eSpeak-NG (Fase 6: TTS Local)
-- **Licencia:** MIT / GPLv3.
+### eSpeak-NG (Fase 6: TTS Local) — en uso (`libespeak-ng`)
+- **Licencia:** GPLv3. (Piper se evaluó y se descartó.)
 - **Justificación:** Síntesis de voz local para respuestas auditivas del gemelo digital ante situaciones críticas.
 
 ### Blender (Herramienta de Modelado Paramétrico y Exportación Nativa)

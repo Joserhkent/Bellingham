@@ -73,7 +73,11 @@ uniform sampler2D shadowMap;
 uniform bool hasTexture;
 uniform bool hasSpecularMap;
 uniform bool hasNormalMap;
+uniform bool u_AlphaMask;      // glTF alphaMode MASK (cejas, pestañas, cabello)
+uniform float u_AlphaCutoff;
 uniform bool hasRoughnessMap;
+uniform bool u_NormalMapsOff;      // interruptores del Inspector (por defecto, mapas activos)
+uniform bool u_RoughnessMapsOff;
 uniform bool isSelected;
 uniform vec3 tintColor;
 uniform vec3 viewPos;
@@ -301,9 +305,14 @@ void main()
         discard;
     }
 
+    if (u_AlphaMask && hasTexture && texture(texture_diffuse1, TexCoords).a < u_AlphaCutoff)
+    {
+        discard;
+    }
+
     vec3 norm = normalize(Normal);
     // Perturbación de normal mediante Normal Mapping en espacio tangente
-    if (hasNormalMap)
+    if (hasNormalMap && !u_NormalMapsOff)
     {
         vec3 nMap = texture(normalMap, TexCoords).rgb;
         nMap = normalize(nMap * 2.0 - 1.0);
@@ -339,7 +348,7 @@ void main()
     // 6. En Blinn-Phong se aplica el factor 2.0x sobre s_phong en CalcSpecularFactor() debido a que el ángulo (N·H)
     //    es la mitad del ángulo de reflexión (R·V), garantizando lóbulos de tamaño idéntico sin duplicación.
     float currentShininess = material.shininess;
-    if (hasRoughnessMap)
+    if (hasRoughnessMap && !u_RoughnessMapsOff)
     {
         float r_perceptual = max(texture(roughnessMap, TexCoords).r, 0.05); // Mínimo estricto 0.05
         float r4 = r_perceptual * r_perceptual * r_perceptual * r_perceptual; // alpha_real^2

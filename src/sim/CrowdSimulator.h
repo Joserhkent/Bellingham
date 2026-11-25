@@ -108,6 +108,8 @@ private:
     void updateDensity();
     void stepAgent(CrowdAgent& a, size_t index, float dt);
     void applyForces(float dt);
+    void separateAgents();
+    glm::vec3 laneWaypoint(const CrowdAgent& a, size_t k) const;   // restricción de no interpenetración con margen
     bool planEvacuation(CrowdAgent& a);
     bool followPath(CrowdAgent& a, glm::vec3& desiredDir, float& speedFactor, bool& onStairs);
     void enterState(CrowdAgent& a, AgentState s, const std::string& detail = "");

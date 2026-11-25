@@ -63,7 +63,8 @@ public:
     float OrthoSize;
     CameraMode mode{CameraMode::LIBRE};
     int followAvatarIndex{0};
-    float currentFollowDistance{3.8f};
+    float currentFollowDistance{3.8f};   // distancia real este fotograma (se acorta ante muros)
+    float desiredFollowDistance{3.8f};   // distancia elegida por el usuario (rueda del ratón); a ella se vuelve
     glm::vec3 orbitPivot{0.0f, 1.0f, 0.0f};
     float orbitDistance{8.0f};
 

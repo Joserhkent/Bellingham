@@ -1,4 +1,5 @@
 #include "Mesh.h"
+#include <cmath>
 
 Mesh::Mesh(const std::vector<Vertex>& vertices,
            const std::vector<unsigned int>& indices,
@@ -29,6 +30,9 @@ Mesh::Mesh(Mesh&& other) noexcept
       morphTargets(std::move(other.morphTargets)),
       hasMorphTargets(other.hasMorphTargets),
       morphDirty(other.morphDirty),
+      alphaMask(other.alphaMask),
+      alphaCutoff(other.alphaCutoff),
+      doubleSided(other.doubleSided),
       localAABB(other.localAABB),
       bvh(std::move(other.bvh)),
       useBVH(other.useBVH),
@@ -56,6 +60,9 @@ Mesh& Mesh::operator=(Mesh&& other) noexcept
         morphTargets = std::move(other.morphTargets);
         hasMorphTargets = other.hasMorphTargets;
         morphDirty = other.morphDirty;
+        alphaMask = other.alphaMask;
+        alphaCutoff = other.alphaCutoff;
+        doubleSided = other.doubleSided;
         localAABB = other.localAABB;
         bvh = std::move(other.bvh);
         useBVH = other.useBVH;
@@ -80,8 +87,10 @@ void Mesh::setMorphWeight(size_t index, float weight)
 {
     if (index < morphTargets.size())
     {
-        morphTargets[index].weight = std::clamp(weight, 0.0f, 1.0f);
-        morphDirty = true;
+        const float w = std::clamp(weight, 0.0f, 1.0f);
+        // Solo si cambia: los visemas se fijan cada fotograma (también en reposo) y recalcular + subir la malla
+        // entera a la GPU sin necesidad costaba varios ms por personaje
+        if (std::abs(morphTargets[index].weight - w) > 1e-4f) { morphTargets[index].weight = w; morphDirty = true; }
     }
 }
 
@@ -91,8 +100,8 @@ void Mesh::setMorphWeight(const std::string& name, float weight)
     {
         if (mt.name == name)
         {
-            mt.weight = std::clamp(weight, 0.0f, 1.0f);
-            morphDirty = true;
+            const float w = std::clamp(weight, 0.0f, 1.0f);
+            if (std::abs(mt.weight - w) > 1e-4f) { mt.weight = w; morphDirty = true; }
             return;
         }
     }
@@ -197,6 +206,9 @@ void Mesh::draw(const Shader& shader) const
     unsigned int specularNr = 1;
 
     bool hasDiffTexture = false;
+    bool hasOwnNormal = false, hasOwnRoughness = false;
+    constexpr int kRoughnessUnit = 8;
+    constexpr int kNormalUnit = 7;  // unidad propia: Entity usa la 3 para su normalMap de material
 
     for (unsigned int i = 0; i < textures.size(); ++i)
     {
@@ -213,17 +225,48 @@ void Mesh::draw(const Shader& shader) const
         {
             number = std::to_string(specularNr++);
         }
+        else if (name == "texture_normal")
+        {
+            if (!hasOwnNormal)
+            {
+                glActiveTexture(GL_TEXTURE0 + kNormalUnit);
+                glBindTexture(GL_TEXTURE_2D, textures[i].id);
+                shader.setInt("normalMap", kNormalUnit);
+                hasOwnNormal = true;
+            }
+            continue;
+        }
+        else if (name == "texture_roughness")
+        {
+            glActiveTexture(GL_TEXTURE0 + kRoughnessUnit);
+            glBindTexture(GL_TEXTURE_2D, textures[i].id);
+            shader.setInt("roughnessMap", kRoughnessUnit);
+            hasOwnRoughness = true;
+            continue;
+        }
 
         shader.setInt((name + number).c_str(), static_cast<int>(i));
         glBindTexture(GL_TEXTURE_2D, textures[i].id);
     }
 
     shader.setBool("hasTexture", hasDiffTexture);
+    if (hasOwnNormal) shader.setBool("hasNormalMap", true);
+    if (hasOwnRoughness) shader.setBool("hasRoughnessMap", true);
+    // Alpha clip (glTF alphaMode MASK): el fragment shader y el de sombras descartan alfa < corte
+    shader.setBool("u_AlphaMask", alphaMask && hasDiffTexture);
+    shader.setFloat("u_AlphaCutoff", alphaCutoff);
+    const bool cullWasOn = glIsEnabled(GL_CULL_FACE);
+    if (doubleSided && cullWasOn) glDisable(GL_CULL_FACE);
 
     // Dibujar elementos indexados mediante EBO
     glBindVertexArray(VAO);
     glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(indices.size()), GL_UNSIGNED_INT, 0);
     glBindVertexArray(0);
+
+    if (doubleSided && cullWasOn) glEnable(GL_CULL_FACE);
+    if (alphaMask) shader.setBool("u_AlphaMask", false);
+    if (hasOwnNormal) shader.setBool("hasNormalMap", false);
+    if (hasOwnRoughness) shader.setBool("hasRoughnessMap", false);
 
     // Restaurar textura activa
     glActiveTexture(GL_TEXTURE0);

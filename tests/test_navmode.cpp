@@ -371,6 +371,17 @@ int main()
     std::cout << "  -> Recuperacion amortiguada hacia espacio abierto (dist="
               << springCam.currentFollowDistance << " m). OK\n";
 
+    // Caso 9.4 (regresión): como en main.cpp, la distancia pedida es la elegida por el usuario, no la actual.
+    // Antes se pasaba currentFollowDistance y cada roce con un muro acercaba la cámara para siempre.
+    springCam.desiredFollowDistance = 3.8f;
+    for (int k = 0; k < 5; ++k)
+    {
+        springCam.updateFollow(avatarPos, springCam.desiredFollowDistance, 2.0f, mockWallQuery, 0.016f);
+        for (int f = 0; f < 120; ++f) springCam.updateFollow(avatarPos, springCam.desiredFollowDistance, 2.0f, nullptr, 0.016f);
+    }
+    assert(springCam.currentFollowDistance > 3.7f);
+    std::cout << "  -> Tras 5 roces con muros la camara vuelve a la distancia elegida (" << springCam.currentFollowDistance << " m). OK\n";
+
     std::cout << "\nTODAS LAS 9 PRUEBAS DE NAVMODE Y SPRINGARM PASARON EXITOSAMENTE (9/9 CASOS).\n";
     return 0;
 }

@@ -14,6 +14,9 @@
 
 namespace
 {
+    constexpr float kSeparationMargin = 0.05f; // m: holgura mínima entre cuerpos de agentes (no se tocan)
+    constexpr int kSeparationIters = 3;
+    constexpr float kStairLaneOffset = 0.30f;  // m a la derecha del eje del tramo de escalera        // pasadas de proyección de posiciones por paso
     constexpr float kMaxAccel = 6.0f;          // m/s²: cota física (la marcha cómoda está en 1-2 m/s²)
     constexpr float kArriveRadius = 0.35f;
     constexpr float kStairSpeedFactor = 0.62f; // velocidad horizontal en escaleras (Fruin 1971: ~0.6 v0)
@@ -202,6 +205,8 @@ void CrowdSimulator::loadScenario(const ScenarioParams& params)
         }
     }
     m_lastBlockRevision = m_nav->blockRevision();
+    for (int k = 0; k < 10; ++k) separateAgents();   // nadie aparece encimado sobre otro agente
+    for (auto& a : m_agents) a.prevPosition = a.position;
     if (params.startAlarmImmediately && params.type != ScenarioType::Normal) triggerAlarm();
 }
 
@@ -473,13 +478,29 @@ bool CrowdSimulator::planEvacuation(CrowdAgent& a)
     return true;
 }
 
+// En escaleras y descansos cada sentido de marcha va por su carril (a la derecha del tramo): quien sube y quien
+// baja se cruzan sin encimarse. Los tramos miden ~1.25 m: 0.30 m + radio 0.24 m queda dentro del medio ancho.
+glm::vec3 CrowdSimulator::laneWaypoint(const CrowdAgent& a, size_t k) const
+{
+    const auto& wps = a.path.waypoints;
+    if (k >= wps.size() || k >= a.path.waypointNodes.size() ||
+        m_nav->nodeKind(a.path.waypointNodes[k]) == NavNodeKind::Floor)
+        return wps[k];
+    glm::vec3 seg = k > 0 ? wps[k] - wps[k - 1] : wps[k] - a.position;
+    seg.y = 0.0f;
+    const float l = glm::length(seg);
+    if (l < 1e-3f) return wps[k];
+    seg /= l;
+    return wps[k] + glm::vec3(-seg.z, 0.0f, seg.x) * kStairLaneOffset;
+}
+
 bool CrowdSimulator::followPath(CrowdAgent& a, glm::vec3& dir, float& speedFactor, bool& onStairs)
 {
     const auto& wps = a.path.waypoints;
     onStairs = false;
     while (a.waypoint < wps.size())
     {
-        const glm::vec3 d = wps[a.waypoint] - a.position;
+        const glm::vec3 d = laneWaypoint(a, a.waypoint) - a.position;
         const bool vertical = std::abs(d.y) > 0.12f;
         const float h = glm::length(glm::vec2(d.x, d.z));
         if (h < (vertical ? 0.12f : kArriveRadius) && std::abs(d.y) < 0.35f) a.waypoint++;
@@ -493,7 +514,7 @@ bool CrowdSimulator::followPath(CrowdAgent& a, glm::vec3& dir, float& speedFacto
         const glm::vec3& nxt = wps[a.waypoint + 1];
         if (std::abs(nxt.y - a.position.y) < 0.1f && m_nav->lineOfSight(a.position, nxt)) a.waypoint++;
     }
-    const glm::vec3 t = wps[a.waypoint];
+    const glm::vec3 t = laneWaypoint(a, a.waypoint);
     glm::vec3 d = t - a.position;
     const bool targetIsStair = a.waypoint < a.path.waypointNodes.size() &&
                                m_nav->nodeKind(a.path.waypointNodes[a.waypoint]) != NavNodeKind::Floor;
@@ -704,14 +725,39 @@ void CrowdSimulator::stepAgent(CrowdAgent& a, size_t index, float dt)
             const glm::vec3 rel = o.position - a.position;
             if (glm::length(rel) < 0.75f && glm::dot(rel, dir) > 0.0f) v *= 0.3f;   // cola en la escalera
         }
-        const glm::vec3 target = a.path.waypoints[a.waypoint];
+        const glm::vec3 target = laneWaypoint(a, a.waypoint);
         const float dist = glm::distance(target, a.position);
         // Aceleración acotada también sobre la escalera (sin saltos de velocidad)
         glm::vec3 dv = dir * v - a.velocity;
         const float dvm = glm::length(dv);
         if (dvm > kMaxAccel * dt) dv *= kMaxAccel * dt / dvm;
         a.velocity += dv;
-        const float step = std::min(dist, std::max(0.0f, glm::dot(a.velocity, dir)) * dt);
+        float step = std::min(dist, std::max(0.0f, glm::dot(a.velocity, dir)) * dt);
+        // Cola sin contacto: el avance se recorta para no quedar a menos de r_a + r_b + margen de quien va delante
+        for (const auto& o : m_agents)
+        {
+            // Solo entre quienes van por la escalera (cola real); a quien está parado en el rellano lo aparta
+            // separateAgents, así no hay bloqueos frente a frente
+            if (&o == &a || !o.isActive() || !o.onRail) continue;
+            glm::vec3 rel = o.position - a.position;
+            if (std::abs(rel.y) > 1.2f) continue;
+            rel.y = 0.0f;   // separación entre cuerpos: en planta
+            glm::vec3 dirH(dir.x, 0.0f, dir.z);
+            const float hl = glm::length(dirH);
+            if (hl < 1e-4f) continue;
+            dirH /= hl;
+            const float along = glm::dot(rel, dirH);
+            if (along <= 0.0f || along > 2.0f) continue;
+            // Bloqueo mutuo (ambos se ven "delante", p. ej. confluyendo en un descanso): pasa primero el de menor id
+            glm::vec3 od(o.velocity.x, 0.0f, o.velocity.z);
+            if (glm::length(od) > 1e-3f && glm::dot(-rel, glm::normalize(od)) > 0.0f && a.id < o.id) continue;
+            const float minDist = a.radius + o.radius + kSeparationMargin;
+            const float lat2 = glm::dot(rel, rel) - along * along;
+            if (lat2 >= minDist * minDist) continue;
+            const float maxStep = along - std::sqrt(minDist * minDist - lat2);
+            const float maxStep3 = maxStep / hl;   // el paso se da sobre la dirección 3D de la escalera
+            if (maxStep3 < step) step = std::max(0.0f, maxStep3);
+        }
         a.position += dir * step;
         a.distanceTravelled += step;
         a.desiredDirection = glm::vec3(0.0f);
@@ -778,7 +824,9 @@ void CrowdSimulator::applyForces(float dt)
             const glm::vec3 d = a.position - b.position;
             if (std::abs(d.y) > 1.2f || d.x * d.x + d.z * d.z > 9.0f) continue;
             F += SFM::computeAgentRepulsionForce(a.position, a.velocity, a.radius, b.position, b.velocity, b.radius, dirN, sfm);
-            const bool contact = glm::length(glm::vec2(d.x, d.z)) < a.radius + b.radius;
+            // Contacto registrado (métrica de colisiones): cuerpos apretados contra el margen de seguridad. Con la
+            // restricción de separación nunca llegan a solaparse; esto cuenta las interacciones de empuje.
+            const bool contact = glm::length(glm::vec2(d.x, d.z)) < a.radius + b.radius + kSeparationMargin + 0.02f;
             uint8_t& prev = m_contactPrev[std::min(i, j) * n + std::max(i, j)];
             if (i < j)
             {
@@ -828,9 +876,27 @@ void CrowdSimulator::applyForces(float dt)
             const glm::vec3 px(a.position.x + step.x, a.position.y, a.position.z);
             const glm::vec3 pz(a.position.x, a.position.y, a.position.z + step.z);
             // Contacto con muro: se anula la componente normal (impulso de contacto, se registra como colisión)
-            if (m_nav->walkable(px)) { np = px; a.velocity.z = 0.0f; }
-            else if (m_nav->walkable(pz)) { np = pz; a.velocity.x = 0.0f; }
-            else { np = a.position; a.velocity = glm::vec3(0.0f); }
+            const float minSlide = 0.1f * a.desiredSpeed * dt;   // un deslizamiento que no avanza no cuenta
+            if (m_nav->walkable(px) && std::abs(step.x) > minSlide) { np = px; a.velocity.z = 0.0f; }
+            else if (m_nav->walkable(pz) && std::abs(step.z) > minSlide) { np = pz; a.velocity.x = 0.0f; }
+            else
+            {
+                // Esquina (p. ej. jamba de una puerta): la fuerza del muro puede anular la de avance y dejar al
+                // agente clavado en el borde de la celda. Se prueba la dirección deseada girada ±45° y ±90°.
+                np = a.position;
+                a.velocity = glm::vec3(0.0f);
+                glm::vec3 want(a.desiredDirection.x, 0.0f, a.desiredDirection.z);
+                if (glm::length(want) > 1e-4f)
+                {
+                    want = glm::normalize(want) * (0.5f * a.desiredSpeed * dt);
+                    for (float ang : { 0.785398f, -0.785398f, 1.570796f, -1.570796f })
+                    {
+                        const float c = std::cos(ang), sn = std::sin(ang);
+                        const glm::vec3 r(want.x * c - want.z * sn, 0.0f, want.x * sn + want.z * c);
+                        if (m_nav->walkable(a.position + r)) { np = a.position + r; break; }
+                    }
+                }
+            }
             a.wallImpact = true;
             if (a.stuckTimer <= 0.0f) a.wallContacts++;
             a.stuckTimer += dt;
@@ -853,6 +919,72 @@ void CrowdSimulator::applyForces(float dt)
             a.stuckTimer = 0.0f;
             m_metrics.addEvent(m_time, a.id, a.name, "atascado", "replanificando");
         }
+    }
+}
+
+// Restricción dura de no interpenetración (proyección de posiciones, como en PBD): tras integrar las fuerzas
+// sociales, todo par de agentes del mismo nivel queda separado al menos r_i + r_j + margen. Las fuerzas de
+// Helbing ya repelen, pero con congestión no garantizan nada; esta pasada sí. Un agente manual (WASD) o en
+// raíl no se desplaza: se aparta el otro. Nunca se empuja a un agente fuera de la malla transitable.
+void CrowdSimulator::separateAgents()
+{
+    const size_t n = m_agents.size();
+    for (int it = 0; it < kSeparationIters; ++it)
+    {
+        bool moved = false;
+        for (size_t i = 0; i < n; ++i)
+        {
+            CrowdAgent& a = m_agents[i];
+            if (!a.isActive()) continue;
+            for (size_t j = i + 1; j < n; ++j)
+            {
+                CrowdAgent& b = m_agents[j];
+                if (!b.isActive()) continue;
+                glm::vec3 d = a.position - b.position;
+                if (std::abs(d.y) > 1.2f) continue;
+                d.y = 0.0f;
+                const float minDist = a.radius + b.radius + kSeparationMargin;
+                const float dist2 = d.x * d.x + d.z * d.z;
+                if (dist2 >= minDist * minDist) continue;
+                float dist = std::sqrt(dist2);
+                if (dist < 1e-4f)
+                {   // superpuestos exactamente: dirección determinista (reproducible) según los índices
+                    const float ang = 2.399963f * static_cast<float>(i * 31 + j);
+                    d = glm::vec3(std::cos(ang), 0.0f, std::sin(ang));
+                    dist = 0.0f;
+                }
+                else d /= dist;
+                const float pen = minDist - dist;
+                // En raíl sobre peldaños no se le puede desplazar lateralmente; sobre un descanso transitable sí
+                const bool fixA = a.isManual || (a.onRail && !m_nav->walkable(a.position));
+                const bool fixB = b.isManual || (b.onRail && !m_nav->walkable(b.position));
+                if (fixA && fixB) continue;
+                const float wa = fixA ? 0.0f : (fixB ? 1.0f : 0.5f);
+                const float wb = 1.0f - wa;
+                // Se prueba la dirección natural (de centro a centro) y, si choca con un muro o marco de puerta,
+                // giros de 45° hasta encontrar un desplazamiento transitable (p. ej. dos agentes en un umbral)
+                bool resolved = false;
+                glm::vec3 pa = a.position, pb = b.position;
+                for (int r = 0; r < 8 && !resolved; ++r)
+                {
+                    const float ang = (r % 2 ? 1.0f : -1.0f) * 0.785398f * static_cast<float>((r + 1) / 2);
+                    const float c = std::cos(ang), sn = std::sin(ang);
+                    const glm::vec3 dr(d.x * c - d.z * sn, 0.0f, d.x * sn + d.z * c);
+                    // la componente a lo largo de d debe deshacer el solape: se alarga el empuje al girar
+                    const float push = pen / std::max(0.35f, glm::dot(dr, d));
+                    const glm::vec3 ca = a.position + dr * (push * wa), cb = b.position - dr * (push * wb);
+                    if ((wa == 0.0f || m_nav->walkable(ca)) && (wb == 0.0f || m_nav->walkable(cb))) { pa = ca; pb = cb; resolved = true; }
+                    else if (!fixB && (wb == 0.0f || wa > 0.0f) && m_nav->walkable(b.position - dr * push)) { pa = a.position; pb = b.position - dr * push; resolved = true; }
+                    else if (!fixA && m_nav->walkable(a.position + dr * push)) { pa = a.position + dr * push; pb = b.position; resolved = true; }
+                }
+                if (!resolved) continue;   // encajonados entre muros: lo resuelven las fuerzas
+                // Corrección solo de posición: la velocidad la siguen gobernando las fuerzas (aceleración acotada)
+                a.position.x = pa.x; a.position.z = pa.z;
+                b.position.x = pb.x; b.position.z = pb.z;
+                moved = true;
+            }
+        }
+        if (!moved) break;
     }
 }
 
@@ -891,6 +1023,7 @@ void CrowdSimulator::stepOnce()
 
     for (size_t i = 0; i < m_agents.size(); ++i) stepAgent(m_agents[i], i, dt);
     applyForces(dt);
+    separateAgents();
     m_time += dt;
 
     m_sampleTimer += dt;

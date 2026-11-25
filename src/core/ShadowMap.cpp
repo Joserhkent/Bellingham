@@ -18,10 +18,14 @@ ShadowMap::ShadowMap(ShadowMap&& other) noexcept
       height(other.height),
       depthMapFBO(other.depthMapFBO),
       depthMapTexture(other.depthMapTexture),
+      staticFBO(other.staticFBO),
+      staticTexture(other.staticTexture),
       isInitialized(other.isInitialized)
 {
     other.depthMapFBO = 0;
     other.depthMapTexture = 0;
+    other.staticFBO = 0;
+    other.staticTexture = 0;
     other.isInitialized = false;
 }
 
@@ -32,6 +36,9 @@ ShadowMap& ShadowMap::operator=(ShadowMap&& other) noexcept
         cleanUp();
         depthMapFBO = other.depthMapFBO;
         depthMapTexture = other.depthMapTexture;
+        staticFBO = other.staticFBO;
+        staticTexture = other.staticTexture;
+        staticValid = false;
         width = other.width;
         height = other.height;
         isInitialized = other.isInitialized;
@@ -40,6 +47,8 @@ ShadowMap& ShadowMap::operator=(ShadowMap&& other) noexcept
 
         other.depthMapFBO = 0;
         other.depthMapTexture = 0;
+        other.staticFBO = 0;
+        other.staticTexture = 0;
         other.isInitialized = false;
     }
     return *this;
@@ -56,19 +65,7 @@ bool ShadowMap::init()
     glGenFramebuffers(1, &depthMapFBO);
 
     // 2. Generar textura de profundidad 2D
-    glGenTextures(1, &depthMapTexture);
-    glBindTexture(GL_TEXTURE_2D, depthMapTexture);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT,
-                 width, height, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
-
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-
-    // Para evitar sombras fuera del frustum de la luz, usamos GL_CLAMP_TO_BORDER con valor 1.0 (profundidad máxima)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
-    float borderColor[] = { 1.0f, 1.0f, 1.0f, 1.0f };
-    glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, borderColor);
+    depthMapTexture = createDepthTexture(width, height);
 
     // 3. Asociar textura de profundidad al FBO
     glBindFramebuffer(GL_FRAMEBUFFER, depthMapFBO);
@@ -84,6 +81,20 @@ bool ShadowMap::init()
         std::cerr << "[ShadowMap ERROR] El framebuffer de sombras no está completo! Estado: " << status << "\n";
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
         return false;
+    }
+
+    // Mapa estático (caché del edificio) con el mismo formato: permite copiarlo por blit de profundidad
+    glGenFramebuffers(1, &staticFBO);
+    staticTexture = createDepthTexture(width, height);
+    glBindFramebuffer(GL_FRAMEBUFFER, staticFBO);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, staticTexture, 0);
+    glDrawBuffer(GL_NONE);
+    glReadBuffer(GL_NONE);
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+    {
+        std::cerr << "[ShadowMap AVISO] Sin caché estática de sombras (framebuffer incompleto)\n";
+        glDeleteFramebuffers(1, &staticFBO);
+        staticFBO = 0;
     }
 
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -104,6 +115,9 @@ void ShadowMap::cleanUp()
         glDeleteTextures(1, &depthMapTexture);
         depthMapTexture = 0;
     }
+    if (staticFBO != 0) { glDeleteFramebuffers(1, &staticFBO); staticFBO = 0; }
+    if (staticTexture != 0) { glDeleteTextures(1, &staticTexture); staticTexture = 0; }
+    staticValid = false;
     isInitialized = false;
 }
 
@@ -112,6 +126,39 @@ void ShadowMap::bindForWriting()
     glViewport(0, 0, width, height);
     glBindFramebuffer(GL_FRAMEBUFFER, depthMapFBO);
     glClear(GL_DEPTH_BUFFER_BIT);
+}
+
+unsigned int ShadowMap::createDepthTexture(unsigned int w, unsigned int h)
+{
+    unsigned int tex = 0;
+    glGenTextures(1, &tex);
+    glBindTexture(GL_TEXTURE_2D, tex);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, w, h, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    // Para evitar sombras fuera del frustum de la luz, usamos GL_CLAMP_TO_BORDER con valor 1.0 (profundidad máxima)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
+    const float borderColor[] = { 1.0f, 1.0f, 1.0f, 1.0f };
+    glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, borderColor);
+    return tex;
+}
+
+void ShadowMap::bindStaticForWriting()
+{
+    glViewport(0, 0, width, height);
+    glBindFramebuffer(GL_FRAMEBUFFER, staticFBO ? staticFBO : depthMapFBO);
+    glClear(GL_DEPTH_BUFFER_BIT);
+}
+
+void ShadowMap::bindForWritingFromStatic()
+{
+    if (!staticFBO || !staticValid) { bindForWriting(); return; }
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, staticFBO);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, depthMapFBO);
+    glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+    glBindFramebuffer(GL_FRAMEBUFFER, depthMapFBO);
+    glViewport(0, 0, width, height);
 }
 
 void ShadowMap::unbindWriting(int screenWidth, int screenHeight)

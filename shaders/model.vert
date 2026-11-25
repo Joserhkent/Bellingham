@@ -77,7 +77,9 @@ void main()
     vec3 T = normalize(normalMatrix * totalTangent);
     vec3 N = Normal;
     T = normalize(T - dot(T, N) * N);
-    vec3 B = cross(N, T);
+    // Signo de la base: las UV reflejadas invierten la bitangente
+    float handedness = dot(cross(aNormal, aTangent), aBitangent) < 0.0 ? -1.0 : 1.0;
+    vec3 B = cross(N, T) * handedness;
     TBN = mat3(T, B, N);
 
     FragPosLightSpace = lightSpaceMatrix * vec4(FragPos, 1.0);

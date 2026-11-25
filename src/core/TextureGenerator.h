@@ -17,4 +17,10 @@ public:
     static unsigned int createSpecularGrid(int width = 512, int height = 512, int checkSize = 32);
     static unsigned int createTileNormalMap(int width = 512, int height = 512, int tileSize = 64, float bevelWidth = 4.0f);
     static unsigned int createRoughnessMap(int width = 512, int height = 512, int checkSize = 32, float roughA = 0.25f, float roughB = 0.85f);
+
+    // Despiece de un revestimiento (piezas de pieceW x pieceH téxeles, junta hundida y bisel), alineado con las
+    // texturas difusas del edificio; 'stagger' desplaza media pieza las filas impares (aparejo de ladrillo).
+    struct Masonry { int pieceW, pieceH; float joint, bevel, depth; bool stagger; float grain, roughPiece, roughJoint; };
+    static unsigned int createMasonryNormalMap(int size, const Masonry& m);
+    static unsigned int createMasonryRoughnessMap(int size, const Masonry& m);
 };

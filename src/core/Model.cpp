@@ -1,9 +1,11 @@
 #include "Model.h"
+#include "TextureGenerator.h"
 
 #include <iostream>
 #include <fstream>
 #include <algorithm>
 #include <stb/stb_image.h>
+#include <assimp/GltfMaterial.h>
 #include "../anim/HumanoidRig.h"
 #include "../anim/Animation.h"
 
@@ -137,6 +139,14 @@ void Model::loadModel(const std::string& path)
     totalIndices = 0;
 
     processNode(scene->mRootNode, scene);
+
+    if (boneCounter > 100)
+    {
+        // shaders/model.vert y shadow_depth.vert declaran finalBonesMatrices[100]: los vértices de huesos con
+        // índice >= 100 se quedarían sin deformar. Usar el rig 'game_engine' de MPFB (53 huesos), no 'default'.
+        std::cerr << "[Model AVISO] " << path << " tiene " << boneCounter
+                  << " huesos y el shader admite 100 (MAX_BONES): parte de la malla no se animará\n";
+    }
 
     // Leer jerarquía completa de nodos para esqueletos y animación
     readNodeHierarchy(scene->mRootNode, rootNode);
@@ -389,6 +399,10 @@ Mesh Model::processMesh(aiMesh* mesh, const aiScene* scene)
     }
 
     // 3. Procesar materiales y texturas
+    const bool isGltf = filePath.size() > 4 && (filePath.compare(filePath.size() - 4, 4, ".glb") == 0 ||
+                                                filePath.compare(filePath.size() - 5, 5, ".gltf") == 0);
+    bool alphaMaskMat = false, doubleSidedMat = false;
+    float alphaCutoffMat = 0.5f;
     if (mesh->mMaterialIndex < scene->mNumMaterials)
     {
         aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
@@ -405,6 +419,47 @@ Mesh Model::processMesh(aiMesh* mesh, const aiScene* scene)
         // Mapas especulares
         std::vector<Texture> specularMaps = loadMaterialTextures(material, aiTextureType_SPECULAR, "texture_specular", scene);
         textures.insert(textures.end(), specularMaps.begin(), specularMaps.end());
+
+        // Normal maps solo en glTF: los MTL del edificio declaran bump maps que no son normal maps en tangente
+        if (isGltf)
+        {
+            std::vector<Texture> normalMaps = loadMaterialTextures(material, aiTextureType_NORMALS, "texture_normal", scene);
+            textures.insert(textures.end(), normalMaps.begin(), normalMaps.end());
+
+            aiString alphaMode;
+            if (material->Get(AI_MATKEY_GLTF_ALPHAMODE, alphaMode) == AI_SUCCESS && std::string(alphaMode.C_Str()) == "MASK")
+            {
+                alphaMaskMat = true;
+                material->Get(AI_MATKEY_GLTF_ALPHACUTOFF, alphaCutoffMat);
+            }
+            int twoSided = 0;
+            if (material->Get(AI_MATKEY_TWOSIDED, twoSided) == AI_SUCCESS) doubleSidedMat = twoSided != 0;
+        }
+        else if (!diffuseMaps.empty())
+        {
+            // Revestimientos del edificio: relieve y rugosidad calculados con el mismo despiece de su textura difusa
+            struct Cladding { const char* name; TextureGenerator::Masonry m; };
+            static const Cladding claddings[] = {
+                // piezaW, piezaH, junta, bisel, profundidad, traba, grano, rugosidad pieza / junta
+                { "MAT_LADRILLO_ROJO", { 128, 64, 1.5f, 4.0f, 3.0f, true, 0.12f, 0.65f, 0.80f } },
+                { "MAT_CERAMICA_AMARILLA", { 64, 128, 0.5f, 3.0f, 2.2f, false, 0.0f, 0.38f, 0.75f } },
+                { "MAT_TERRAZO_PISO", { 512, 512, 1.0f, 3.0f, 2.0f, false, 0.03f, 0.45f, 0.75f } },
+            };
+            for (const auto& c : claddings)
+            {
+                if (diffuseMaps[0].path.find(c.name) == std::string::npos) continue;
+                auto generated = [&](const std::string& type, auto create) {
+                    const std::string key = std::string("generado:") + c.name + ":" + type;
+                    for (const auto& t : textures_loaded)
+                        if (t.path == key) { textures.push_back(t); return; }
+                    const Texture t{ create(512, c.m), type, key };
+                    textures_loaded.push_back(t);
+                    textures.push_back(t);
+                };
+                generated("texture_normal", TextureGenerator::createMasonryNormalMap);
+                generated("texture_roughness", TextureGenerator::createMasonryRoughnessMap);
+            }
+        }
     }
 
     totalVertices += vertices.size();
@@ -461,8 +516,14 @@ Mesh Model::processMesh(aiMesh* mesh, const aiScene* scene)
     }
 
     Mesh resultMesh(vertices, indices, textures);
+    resultMesh.alphaMask = alphaMaskMat;
+    resultMesh.alphaCutoff = alphaCutoffMat;
+    resultMesh.doubleSided = doubleSidedMat;
 
     // 5. Carga de Morph Targets (Shape Keys / Visemas faciales) desde Assimp
+    // Assimp entrega cada aiAnimMesh con posiciones y normales ABSOLUTAS (el importador glTF2 suma el
+    // delta del archivo a la base). Mesh::updateMorphBuffers() espera deltas, así que se resta la base:
+    // sumarlas tal cual duplicaba la geometría del rostro en cuanto un visema tenía peso > 0.
     for (unsigned int k = 0; k < mesh->mNumAnimMeshes; ++k)
     {
         const aiAnimMesh* animMesh = mesh->mAnimMeshes[k];
@@ -472,15 +533,18 @@ Mesh Model::processMesh(aiMesh* mesh, const aiScene* scene)
         target.positionDeltas.resize(mesh->mNumVertices, glm::vec3(0.0f));
         target.normalDeltas.resize(mesh->mNumVertices, glm::vec3(0.0f));
 
-        for (unsigned int vi = 0; vi < mesh->mNumVertices; ++vi)
+        const unsigned int n = std::min(mesh->mNumVertices, animMesh->mNumVertices);
+        for (unsigned int vi = 0; vi < n; ++vi)
         {
             if (animMesh->HasPositions())
             {
-                target.positionDeltas[vi] = glm::vec3(animMesh->mVertices[vi].x, animMesh->mVertices[vi].y, animMesh->mVertices[vi].z);
+                const aiVector3D d = animMesh->mVertices[vi] - mesh->mVertices[vi];
+                target.positionDeltas[vi] = glm::vec3(d.x, d.y, d.z);
             }
-            if (animMesh->HasNormals())
+            if (animMesh->HasNormals() && mesh->HasNormals())
             {
-                target.normalDeltas[vi] = glm::vec3(animMesh->mNormals[vi].x, animMesh->mNormals[vi].y, animMesh->mNormals[vi].z);
+                const aiVector3D d = animMesh->mNormals[vi] - mesh->mNormals[vi];
+                target.normalDeltas[vi] = glm::vec3(d.x, d.y, d.z);
             }
         }
         resultMesh.addMorphTarget(target);

@@ -1,5 +1,6 @@
 #version 330 core
 layout (location = 0) in vec3 aPos;
+layout (location = 2) in vec2 aTexCoords;
 layout (location = 6) in ivec4 aBoneIds;
 layout (location = 7) in vec4 aWeights;
 
@@ -10,8 +11,11 @@ const int MAX_BONES = 100;
 uniform mat4 finalBonesMatrices[MAX_BONES];
 uniform bool u_HasAnimation;
 
+out vec2 TexCoords;
+
 void main()
 {
+    TexCoords = aTexCoords;
     vec4 totalPosition = vec4(0.0);
     if (u_HasAnimation)
     {

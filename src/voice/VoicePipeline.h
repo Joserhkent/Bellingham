@@ -110,6 +110,7 @@ private:
     Turn m_turn;
     std::future<Interpretation> m_pending;
     bool m_interpreting{false};
+    bool m_discardPending{false};   // cancelada mientras se interpretaba: el resultado se descarta sin ejecutarse
     uint64_t m_sttJob{0};
     int m_recordingIndex{0};
     bool m_pendingText{false};

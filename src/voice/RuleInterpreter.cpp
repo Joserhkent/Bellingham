@@ -47,6 +47,51 @@ namespace
         "vayan", "dirijanse", "caminen", "muevanse", "corran", "suban", "bajen", "detenganse", "detengan", "quietos",
         "quedense", "paren", "sigan", "esperen", "evacuen", "salgan", "desalojen", "entren", "regresen", "vuelvan",
     };
+
+    // Tolerancia a errores del transcriptor: una palabra desconocida de 5+ letras a distancia de edición pequeña
+    // (1, o 2 si tiene 7+ letras) de un verbo/sustantivo clave, con la misma inicial, se corrige a ese término.
+    // Ejemplos reales de Whisper: "renisa" -> "revisa", "encuentale" -> "encuentra", "examiar" -> "examina".
+    int editDistance(const std::string& a, const std::string& b)
+    {
+        std::vector<int> prev(b.size() + 1), cur(b.size() + 1);
+        for (size_t j = 0; j <= b.size(); ++j) prev[j] = static_cast<int>(j);
+        for (size_t i = 1; i <= a.size(); ++i)
+        {
+            cur[0] = static_cast<int>(i);
+            for (size_t j = 1; j <= b.size(); ++j)
+                cur[j] = std::min({ prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1) });
+            std::swap(prev, cur);
+        }
+        return prev[b.size()];
+    }
+
+    std::string correctKeywords(const std::string& norm)
+    {
+        static const std::set<std::string> kNouns = { "linterna", "evacuacion", "escalera", "laboratorio", "emergencia",
+                                                      "posterior", "principal", "profesores", "salida", "ruta", "rutas" };
+        std::string out;
+        for (const auto& w : words(norm))
+        {
+            std::string best = w;
+            if (w.size() >= 5 && !kVerbStarts.count(w) && !kNouns.count(w))
+            {
+                const int maxD = w.size() >= 7 ? 2 : 1;
+                int bestD = maxD + 1;
+                bool tie = false;
+                for (const auto* vocab : { &kVerbStarts, &kNouns })
+                    for (const auto& k : *vocab)
+                    {
+                        if (k.size() < 5 || k[0] != w[0]) continue;
+                        const int d = editDistance(w, k);
+                        if (d < bestD) { bestD = d; best = k; tie = false; }
+                        else if (d == bestD && k != best) tie = true;
+                    }
+                if (bestD > maxD || tie) best = w;   // ambiguo o lejano: se deja como se oyó
+            }
+            out += (out.empty() ? "" : " ") + best;
+        }
+        return out;
+    }
 }
 
 std::vector<std::string> RuleInterpreter::splitClauses(const std::string& norm) const
@@ -255,7 +300,7 @@ Interpretation RuleInterpreter::interpret(const std::string& transcript) const
     {
         std::string seg;
         auto flushSeg = [&] {
-            const std::string n = normalizeText(seg);
+            const std::string n = correctKeywords(normalizeText(seg));
             for (const auto& cl : splitClauses(n)) clauseList.push_back(cl);
             seg.clear();
         };

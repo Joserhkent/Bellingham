@@ -1,3 +1,4 @@
+#include <cstdlib>
 // Evaluación de la cadena de voz completa con audio (requisito 9.5):
 // audio -> Whisper -> intérprete -> validador -> motor, por hablante y nivel de ruido.
 //
@@ -75,8 +76,9 @@ int main(int argc, char** argv)
     }
 
     struct Noise { std::string name; float snr; bool babble; };
-    const std::vector<Noise> noises = { { "limpio", 99.0f, false }, { "blanco_20dB", 20.0f, false },
-                                        { "murmullo_10dB", 10.0f, true }, { "murmullo_5dB", 5.0f, true } };
+    std::vector<Noise> noises = { { "limpio", 99.0f, false }, { "blanco_20dB", 20.0f, false },
+                                  { "murmullo_10dB", 10.0f, true }, { "murmullo_5dB", 5.0f, true } };
+    if (std::getenv("GRAFIK_EVAL_RAPIDO")) { noises.resize(1); if (speakers.size() > 1) speakers.resize(1); }   // diagnóstico
 
     nlohmann::json report;
     report["modelo"] = stt.modelName();
@@ -106,6 +108,10 @@ int main(int argc, char** argv)
                 const auto noisy = nz.snr >= 90.0f ? clean : audio::addNoise(clean, nz.snr, nz.babble, 1234u + static_cast<uint32_t>(i));
                 const auto r = stt.transcribe(noisy);
                 const auto o = evaluateTranscript(r.ok ? r.text : "", corpus[i], nav, sim, ctx, "joserh");
+                // GRAFIK_EVAL_FALLOS=1: lista cada fallo con su transcripción (para separar errores de STT y de NLU)
+                if (std::getenv("GRAFIK_EVAL_FALLOS") && o.predictedIntent != corpus[i].intent)
+                    std::cout << "  FALLO [" << corpus[i].intent << " -> " << o.predictedIntent << "] dicho: \"" << corpus[i].text
+                              << "\" | oido: \"" << r.text << "\"\n";
                 st.add(corpus[i], o, r.processingMs + o.nluMs + o.execMs);
                 global.add(corpus[i], o, r.processingMs + o.nluMs + o.execMs);
                 sttMsSum += r.processingMs;

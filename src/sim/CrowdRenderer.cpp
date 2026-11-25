@@ -92,11 +92,6 @@ void CrowdRenderer::draw(const Shader& shader, const std::vector<CrowdAgent>& ag
         shader.setBool("hasRoughnessMap", false);
     }
     shader.setBool("u_HasAnimation", true);
-    static std::array<std::string, 100> boneNames = [] {
-        std::array<std::string, 100> n;
-        for (size_t i = 0; i < n.size(); ++i) n[i] = "finalBonesMatrices[" + std::to_string(i) + "]";
-        return n;
-    }();
     for (size_t g = 0; g < groups.size(); ++g)
     {
         if (groups[g].empty()) continue;
@@ -104,7 +99,7 @@ void CrowdRenderer::draw(const Shader& shader, const std::vector<CrowdAgent>& ag
         const int clip = static_cast<int>(g % clipsPerVariant);
         const Animator& anim = clip < kWalkPhases ? *var.walk[clip] : *var.idle;
         const auto& bones = anim.getFinalBoneMatrices();
-        for (size_t i = 0; i < bones.size() && i < boneNames.size(); ++i) shader.setMat4(boneNames[i], bones[i]);
+        shader.setMat4Array("finalBonesMatrices[0]", bones.data(), static_cast<int>(std::min<size_t>(bones.size(), 100)));
         for (int idx : groups[g])
         {
             const CrowdAgent& a = agents[idx];

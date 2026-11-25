@@ -134,6 +134,7 @@ set(GRAFIK_TESTS
     test_visemes:tests/test_visemes.cpp
     test_scenarios:tests/test_scenarios.cpp
     test_avatar_pose:tests/test_avatar_pose.cpp
+    test_control_y_separacion:tests/test_control_y_separacion.cpp
 )
 foreach(entry ${GRAFIK_TESTS})
     string(REPLACE ":" ";" parts ${entry})

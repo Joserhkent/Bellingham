@@ -382,8 +382,10 @@ void Avatar::applyManualLocomotion(const glm::vec3& resolvedDisplacement, float 
 
         setAnimationState(AvatarAnimState::Walk, 0.15f);
         // Si el desplazamiento físico es no nulo, ajustar velocidad de reproducción
+        // El clip de marcha está autorado a ~1.35 m/s (igual que en driveFromAgent). Antes se dividía por 2.5 y
+        // con WASD las piernas iban a la mitad de ritmo y patinaban: el integrante parecía lento
         float effectiveSpeed = (dt > 1e-5f) ? (horizDisplacement / dt) : speed;
-        animator.setPlaybackSpeed(std::clamp(effectiveSpeed / 2.5f, 0.3f, 1.5f));
+        animator.setPlaybackSpeed(std::clamp(effectiveSpeed / 1.35f, 0.4f, 2.1f));
     }
     else
     {
@@ -463,7 +465,7 @@ void Avatar::update(float deltaTime, bool emergencyActive, const Entity* buildin
     }
 
     setAnimationState(AvatarAnimState::Walk, 0.15f);
-    animator.setPlaybackSpeed(speed / 2.5f);
+    animator.setPlaybackSpeed(std::clamp(speed / 1.35f, 0.4f, 2.1f));
     animator.updateAnimation(deltaTime);
 
     glm::vec3 target = currentPath[targetWaypointIndex];
@@ -703,10 +705,8 @@ void Avatar::draw(const Shader& shader) const
     // GPU Skeletal Skinning: subir las 22 matrices de transformación de huesos
     shader.setBool("u_HasAnimation", true);
     const auto& boneTransforms = animator.getFinalBoneMatrices();
-    for (size_t i = 0; i < boneTransforms.size(); ++i)
-    {
-        shader.setMat4("finalBonesMatrices[" + std::to_string(i) + "]", boneTransforms[i]);
-    }
+    shader.setMat4Array("finalBonesMatrices[0]", boneTransforms.data(),
+                        static_cast<int>(std::min<size_t>(boneTransforms.size(), 100)));
 
     model->draw(shader);
 
@@ -723,10 +723,8 @@ void Avatar::drawShadow(const Shader& shadowShader) const
 
     shadowShader.setBool("u_HasAnimation", true);
     const auto& boneTransforms = animator.getFinalBoneMatrices();
-    for (size_t i = 0; i < boneTransforms.size(); ++i)
-    {
-        shadowShader.setMat4("finalBonesMatrices[" + std::to_string(i) + "]", boneTransforms[i]);
-    }
+    shadowShader.setMat4Array("finalBonesMatrices[0]", boneTransforms.data(),
+                        static_cast<int>(std::min<size_t>(boneTransforms.size(), 100)));
 
     model->draw(shadowShader);
 

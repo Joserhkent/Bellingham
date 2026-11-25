@@ -1,4 +1,5 @@
 #include "TextureGenerator.h"
+#include <algorithm>
 #include <cmath>
 
 static unsigned int uploadTexture(int width, int height, const std::vector<unsigned char>& data, GLenum format = GL_RGBA)
@@ -167,4 +168,53 @@ unsigned int TextureGenerator::createRoughnessMap(int width, int height, int che
         }
     }
     return uploadTexture(width, height, data);
+}
+
+namespace
+{
+    // Altura en [0, 1]: 0 en la junta, 1 en la cara de la pieza, con grano pseudoaleatorio repetible
+    float masonryHeight(int x, int y, int size, const TextureGenerator::Masonry& m)
+    {
+        x = (x % size + size) % size;
+        y = (y % size + size) % size;
+        const int row = y / m.pieceH;
+        const int sx = m.stagger && (row % 2) ? x + m.pieceW / 2 : x;
+        const float px = static_cast<float>(sx % m.pieceW), py = static_cast<float>(y % m.pieceH);
+        const float d = std::min(std::min(px, m.pieceW - 1 - px), std::min(py, m.pieceH - 1 - py));   // al borde de la pieza
+        const float h = glm::smoothstep(m.joint, m.joint + m.bevel, d);
+        unsigned int n = static_cast<unsigned int>(x) * 374761393u + static_cast<unsigned int>(y) * 668265263u;
+        n = (n ^ (n >> 13)) * 1274126177u;
+        const float noise = static_cast<float>((n ^ (n >> 16)) & 0xFFFFu) / 65535.0f - 0.5f;
+        return h + noise * m.grain * h;
+    }
+}
+
+unsigned int TextureGenerator::createMasonryNormalMap(int size, const Masonry& m)
+{
+    std::vector<unsigned char> data(static_cast<size_t>(size) * size * 4);
+    for (int y = 0; y < size; ++y)
+        for (int x = 0; x < size; ++x)
+        {
+            // N = normalize(-dh/du, -dh/dv, 1) por diferencias centrales
+            const float du = (masonryHeight(x + 1, y, size, m) - masonryHeight(x - 1, y, size, m)) * 0.5f * m.depth;
+            const float dv = (masonryHeight(x, y + 1, size, m) - masonryHeight(x, y - 1, size, m)) * 0.5f * m.depth;
+            const glm::vec3 n = glm::normalize(glm::vec3(-du, -dv, 1.0f)) * 0.5f + 0.5f;
+            unsigned char* p = &data[(static_cast<size_t>(y) * size + x) * 4];
+            for (int c = 0; c < 3; ++c) p[c] = static_cast<unsigned char>(n[c] * 255.0f + 0.5f);
+            p[3] = 255;
+        }
+    return uploadTexture(size, size, data);
+}
+
+unsigned int TextureGenerator::createMasonryRoughnessMap(int size, const Masonry& m)
+{
+    std::vector<unsigned char> data(static_cast<size_t>(size) * size * 4, 255);
+    for (int y = 0; y < size; ++y)
+        for (int x = 0; x < size; ++x)
+        {
+            const float r = glm::mix(m.roughJoint, m.roughPiece, glm::clamp(masonryHeight(x, y, size, m), 0.0f, 1.0f));
+            unsigned char* p = &data[(static_cast<size_t>(y) * size + x) * 4];
+            p[0] = p[1] = p[2] = static_cast<unsigned char>(glm::clamp(r, 0.0f, 1.0f) * 255.0f);
+        }
+    return uploadTexture(size, size, data);
 }

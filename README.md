@@ -1,7 +1,7 @@
 # Gemelo Digital - Motor Gráfico 3D (OpenGL 3.3 Core)
 
 Proyecto universitario para la asignatura de **Computación Gráfica** (Universidad Nacional de Trujillo, 2026).
-- **Docente:** [Pendiente de confirmación]
+- **Docente:** Ing. José Luis Peralta Luján
 - **Equipo de Desarrollo:**
   1. Joserh Kent (Líder de Proyecto)
   2. Jean Pierre
@@ -39,7 +39,6 @@ grafiK/
 │   └── imgui/                    # Backends GLFW y OpenGL3 para Dear ImGui
 ├── screenshots/                  # Evidencias visuales reales generadas desde el framebuffer
 ├── shaders/
-│   ├── basic.vert / .frag        # Shaders para geometrías básicas y cubos de calibración
 │   ├── model.vert / .frag        # Shaders con Phong/Blinn-Phong, N luces y sombras PCF
 │   ├── line.vert / .frag         # Shaders para cajas envolventes (AABB) y grafo de navegación 3D
 │   └── shadow_depth.vert / .frag # Pase de profundidad de sombras dinámicas (FBO 2048x2048)
@@ -127,7 +126,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j$(nproc)
 
 Pruebas (los `assert` se ejecutan también en Release):
 ```bash
-(cd build && ctest)            # 12 pruebas: picking, BVH, pipeline, NavMesh, escenarios, voz, visemas...
+(cd build && ctest)            # 15 pruebas: picking, BVH, pipeline, NavMesh, escenarios, voz, visemas...
 ./build/run_experiments 5 60   # 3 escenarios × 5 semillas -> results/experimentos/resumen.csv
 ./build/voice_eval             # audio -> Whisper -> comandos, por hablante y nivel de ruido
 ./build/grafiK --capture results/capturas   # recorrido automático con capturas
@@ -159,11 +158,12 @@ local. Detalles en `docs/VOZ.md`; estado y hallazgos en `docs/AUDITORIA.md`.
 | **Clic izquierdo** | Picking: entidad, malla, triángulo, baricéntricas y normal (Inspector, sección 5). |
 | **Arrastre izq.**, **clic der.**, **clic central**, rueda | Orbitar, mirar, desplazar, acercar. |
 | **J/K**, **U/I**, **RePág/AvPág**, **P** | Rotar, cabecear, escalar y autorrotar la entidad seleccionada. |
-| **TAB** / **Esc** | Capturar / liberar el ratón. |
+| **TAB** | Capturar / liberar el ratón. |
 | **V** | Colisión con muros ↔ modo espectador. |
-| **F1** / **F2** / **F3** | Inspector / cajas AABB / consola de voz. |
+| **F1** / **F2** / **F3** / **F4** | Ayuda / Inspector (incluye cajas AABB) / consola de voz / panel del docente. |
+| **Esc** | Cancelar la voz en curso; si no hay, la colocación, la ayuda o el ratón capturado. |
 | **F12** | Captura de pantalla. |
-| Panel → **Prueba final** | «Incendio aquí», «Sismo aquí», «Obstáculo», «Mover obstáculo» y luego clic sobre el piso: emergencia en un lugar no anunciado y obstáculos modificables. Todos replanifican al instante. |
+| **F4** → **Prueba final** | «Incendio aquí», «Sismo aquí», «Obstáculo», «Mover obstáculo» y luego clic sobre el piso: emergencia en un lugar no anunciado y obstáculos modificables. Todos replanifican al instante. |
 
 Órdenes compuestas que el sistema descompone y ejecuta (sección 9.4 del enunciado y prueba final; ver
 `tests/test_compound_commands.cpp`), por ejemplo: «Simula un incendio cerca de la escalera y dime cuántos

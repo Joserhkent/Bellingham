@@ -3,9 +3,13 @@
 #include "app/CommandEval.h"
 #include "core/Platform.h"
 #include "voice/RuleInterpreter.h"
+#include "app/CommandExecutor.h"
+#include "voice/VoicePipeline.h"
 
+#include <chrono>
 #include <iostream>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace
@@ -80,6 +84,26 @@ int main()
         check(p.needsClarification, "'Pedro' no es integrante: pide aclaracion");
         const Interpretation q = rules.interpret("Apaga las luces principales, activa las de emergencia");
         check(!q.needsClarification, "'principales' no se toma como nombre");
+    }
+
+    // Cancelar (Esc) mientras se interpreta: la orden no debe ejecutarse después (9.1)
+    {
+        LightingControl lights;
+        InspectRequest inspect;
+        CommandExecutor exec(nav, sim, ctx, lights, inspect);
+        VoicePipeline voice(ctx, exec);   // sin init(): no abre micrófono, Whisper ni TTS
+        voice.settings.offline = true;
+        auto pump = [&]() {
+            for (int i = 0; i < 100; ++i) { voice.update("joserh"); std::this_thread::sleep_for(std::chrono::milliseconds(5)); }
+        };
+        voice.submitText("Apaga las luces principales");
+        voice.update("joserh");
+        voice.cancel();
+        pump();
+        check(!lights.blackout && voice.lastResponse().empty(), "orden cancelada durante la interpretacion: no se ejecuta");
+        voice.submitText("Apaga las luces principales");
+        pump();
+        check(lights.blackout, "tras cancelar, la orden siguiente si se ejecuta");
     }
 
     std::cout << (g_fail ? "\nFALLAS: " + std::to_string(g_fail) : std::string("\nTodas las ordenes compuestas pasan")) << "\n";

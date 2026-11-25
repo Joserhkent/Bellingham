@@ -73,37 +73,51 @@ void Shader::use() const
 
 void Shader::setBool(const std::string& name, bool value) const
 {
-    glUniform1i(glGetUniformLocation(ID, name.c_str()), (int)value);
+    glUniform1i(location(name), (int)value);
 }
 
 void Shader::setInt(const std::string& name, int value) const
 {
-    glUniform1i(glGetUniformLocation(ID, name.c_str()), value);
+    glUniform1i(location(name), value);
 }
 
 void Shader::setFloat(const std::string& name, float value) const
 {
-    glUniform1f(glGetUniformLocation(ID, name.c_str()), value);
+    glUniform1f(location(name), value);
 }
 
 void Shader::setVec2(const std::string& name, const glm::vec2& value) const
 {
-    glUniform2fv(glGetUniformLocation(ID, name.c_str()), 1, glm::value_ptr(value));
+    glUniform2fv(location(name), 1, glm::value_ptr(value));
 }
 
 void Shader::setVec3(const std::string& name, const glm::vec3& value) const
 {
-    glUniform3fv(glGetUniformLocation(ID, name.c_str()), 1, glm::value_ptr(value));
+    glUniform3fv(location(name), 1, glm::value_ptr(value));
 }
 
 void Shader::setVec4(const std::string& name, const glm::vec4& value) const
 {
-    glUniform4fv(glGetUniformLocation(ID, name.c_str()), 1, glm::value_ptr(value));
+    glUniform4fv(location(name), 1, glm::value_ptr(value));
 }
 
 void Shader::setMat4(const std::string& name, const glm::mat4& mat) const
 {
-    glUniformMatrix4fv(glGetUniformLocation(ID, name.c_str()), 1, GL_FALSE, glm::value_ptr(mat));
+    glUniformMatrix4fv(location(name), 1, GL_FALSE, glm::value_ptr(mat));
+}
+
+int Shader::location(const std::string& name) const
+{
+    auto it = m_locations.find(name);
+    if (it != m_locations.end()) return it->second;
+    const int loc = glGetUniformLocation(ID, name.c_str());
+    m_locations.emplace(name, loc);
+    return loc;
+}
+
+void Shader::setMat4Array(const std::string& name, const glm::mat4* mats, int count) const
+{
+    if (count > 0) glUniformMatrix4fv(location(name), count, GL_FALSE, glm::value_ptr(mats[0]));
 }
 
 void Shader::checkCompileErrors(unsigned int shader, const std::string& type)

@@ -40,6 +40,17 @@ class PlayerCollision
 public:
     std::vector<ColliderAABB> wallColliders;
     std::vector<ColliderAABB> dynamicColliders;
+
+private:
+    const glm::vec3* m_moveFrom{nullptr};   // origen del paso en curso (solo durante resolveFootMovement)
+    static float overlapXZ(const ColliderAABB& c, const glm::vec3& bMin, const glm::vec3& bMax)
+    {
+        const float ox = std::min(c.maxPoint.x, bMax.x) - std::max(c.minPoint.x, bMin.x);
+        const float oz = std::min(c.maxPoint.z, bMax.z) - std::max(c.minPoint.z, bMin.z);
+        return std::max(0.0f, ox) * std::max(0.0f, oz);
+    }
+
+public:
     bool noclip{false};
     float playerRadius{0.22f}; // Radio cilíndrico del jugador optimizado para paso libre por puertas (GTA/Source style)
     float avatarBodyRadius{0.36f}; // Integrante con cuerpo visible: cubre manos y brazos (medido en test_avatar_pose); 0.6 m < puertas de 0.9 m
@@ -119,21 +130,21 @@ public:
         // Se evalúa desde y + bottomClearance hasta la cabeza para no bloquearse con zócalos o peldaños
         glm::vec3 boxMin = footPos + glm::vec3(-playerRadius, bottomClearance, -playerRadius);
         glm::vec3 boxMax = footPos + glm::vec3(playerRadius, playerHeight - 0.08f, playerRadius);
-
+        // Si el movimiento parte de una posición que YA solapa un colisionador (p. ej. el integrante aparece pegado
+        // a un marco de puerta con su caja de 0.36 m), ese colisionador solo bloquea si el paso lo hunde más:
+        // se puede salir del solape pero no entrar más. Sin esto el integrante quedaba inmóvil con WASD.
+        auto blocks = [&](const ColliderAABB& col) {
+            if (!col.intersects(boxMin, boxMax)) return false;
+            if (!m_moveFrom) return true;
+            const glm::vec3 fMin = *m_moveFrom + glm::vec3(-playerRadius, bottomClearance, -playerRadius);
+            const glm::vec3 fMax = *m_moveFrom + glm::vec3(playerRadius, playerHeight - 0.08f, playerRadius);
+            if (!col.intersects(fMin, fMax)) return true;
+            return overlapXZ(col, boxMin, boxMax) > overlapXZ(col, fMin, fMax) + 1e-7f;
+        };
         for (const auto& col : wallColliders)
-        {
-            if (col.intersects(boxMin, boxMax))
-            {
-                return true;
-            }
-        }
+            if (blocks(col)) return true;
         for (const auto& col : dynamicColliders)
-        {
-            if (col.intersects(boxMin, boxMax))
-            {
-                return true;
-            }
-        }
+            if (blocks(col)) return true;
         return false;
     }
 
@@ -181,6 +192,10 @@ public:
 
         // Altura y AABB según estado de agachado
         playerHeight = isCrouched ? crouchingPlayerHeight : standingPlayerHeight;
+
+        // Las pruebas de colisión de este paso toleran el solape que ya existía en el punto de partida
+        struct MoveFromGuard { const glm::vec3*& r; ~MoveFromGuard() { r = nullptr; } } guard{ m_moveFrom };
+        m_moveFrom = &currentFootPos;
 
         glm::vec3 footPos = currentFootPos;
         const float stepUpHeight = 0.38f; // Capacidad de superar umbrales y peldaños sin requerir salto

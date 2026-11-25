@@ -37,6 +37,11 @@ public:
     bool hasMorphTargets{false};
     mutable bool morphDirty{false};
 
+    // Material glTF: alphaMode MASK (cejas, pestañas, cabello en tarjetas) y doubleSided
+    bool alphaMask{false};
+    float alphaCutoff{0.5f};
+    bool doubleSided{false};
+
     AABB localAABB;
     BVH bvh;
     bool useBVH{true};

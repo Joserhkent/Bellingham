@@ -81,7 +81,9 @@ public:
     bool toggleNearestPortal();
     bool togglePortal(int portalIndex);
     // Apertura automática al paso de los agentes simulados (las puertas de la malla son transitables)
-    void autoOpenForAgents(const std::vector<glm::vec3>& agentPositions, float dt, float radius = 1.4f);
+    // holdOpen: durante una emergencia las puertas que se abrieron quedan abiertas (vía de evacuación despejada);
+    // fuera de emergencia se cierran solas 3 s después del paso del último agente.
+    void autoOpenForAgents(const std::vector<glm::vec3>& agentPositions, float dt, float radius = 1.4f, bool holdOpen = false);
     bool setPortalLocked(const std::string& portalId, bool locked);
     int findPortal(const std::string& portalId) const;
 
