@@ -836,7 +836,7 @@
     "width": 1.085,
     "height": 2.55,
     "initial_yaw": 0.0,
-    "sign": -1.0,
+    "sign": 1.0,
     "open_rotation_z": -1.536
   },
   {

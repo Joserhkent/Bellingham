@@ -512,8 +512,14 @@ int main()
         // BUG 3 (DESPUÉS): Avatar sentado en carpeta/silla de aula (cadera en asiento, muslos horizontales, 90° de flexión)
         for (auto& leaf : doorSystem.leaves) leaf.currentAngle = 0.0f;
         // Anclaje real de assets/data/seats_v2.json (P3_LAB_C_CARPETA_CENTRAL): superficie a 8.47 m, tablero hacia -X
+        teamAvatars[0].transform.Position = glm::vec3(20.0f, 8.0f, -16.1f);
         teamAvatars[0].sitOnSeatSurface(glm::vec3(20.59f, 8.47f, -16.475f), Avatar::yawForDirection(glm::vec3(-1, 0, 0)), 0.47f);
-        for (int f = 0; f < 20; ++f) teamAvatars[0].getAnimator().updateAnimation(1.0f / 30.0f);
+        // Transición (raíz y pose a la vez, pies plantados): captura a mitad del gesto y al terminar
+        for (int f = 0; f < 42; ++f) teamAvatars[0].tickSit(1.0f / 60.0f);
+        cam.reset(glm::vec3(20.45f, 9.0f, -14.3f), -90.0f, -14.0f);
+        renderScene(LightingModel::BLINN_PHONG, false, -1);
+        savePNG("screenshots/bug3_avatar_sentandose_transicion.png", W, H);
+        for (int f = 0; f < 80; ++f) teamAvatars[0].tickSit(1.0f / 60.0f);
         cam.reset(glm::vec3(22.6f, 9.25f, -15.5f), -155.0f, -18.0f);
         renderScene(LightingModel::BLINN_PHONG, false, -1);
         savePNG("screenshots/bug3_after_avatar_sentado.png", W, H);
@@ -521,6 +527,20 @@ int main()
         renderScene(LightingModel::BLINN_PHONG, false, -1);
         savePNG("screenshots/bug3_after_avatar_sentado_lateral.png", W, H);
         teamAvatars[0].standUp();
+        for (int f = 0; f < 60; ++f) teamAvatars[0].tickSit(1.0f / 60.0f);
+
+        // Agachado (Ctrl): media sentadilla con IK de piernas, sin escalar el modelo
+        teamAvatars[0].transform.Position = glm::vec3(18.5f, 8.0f, -15.0f);
+        teamAvatars[0].transform.Rotation.y = 0.0f;
+        teamAvatars[0].isManualControlled = true;
+        teamAvatars[0].setCrouch(true);
+        for (int f = 0; f < 60; ++f) teamAvatars[0].applyManualLocomotion(glm::vec3(0.0f), 1.0f / 60.0f, glm::vec3(0.0f));
+        cam.reset(glm::vec3(16.6f, 9.0f, -15.0f), 0.0f, -12.0f);
+        renderScene(LightingModel::BLINN_PHONG, false, -1);
+        savePNG("screenshots/avatar_agachado_lateral.png", W, H);
+        teamAvatars[0].setCrouch(false);
+        for (int f = 0; f < 60; ++f) teamAvatars[0].applyManualLocomotion(glm::vec3(0.0f), 1.0f / 60.0f, glm::vec3(0.0f));
+        teamAvatars[0].isManualControlled = false;
 
         // BUG 4 (DESPUÉS): Tramo de pared completado en Piso 3 hacia la Escuela Profesional
         teamAvatars[0].transform.Position = glm::vec3(10.5f, 8.0f, -10.5f);

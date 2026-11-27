@@ -1,6 +1,7 @@
 // Regresión: (1) cada integrante se puede mover con WASD desde su posición inicial (aunque su caja de
 // colisión aparezca rozando un muro o una puerta) y (2) en los simulacros ningún agente se encima sobre
 // otro: holgura mínima r_i + r_j + margen (enunciado §8: colisiones y evitación de otros agentes).
+#include <map>
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
 #include <cmath>
@@ -11,6 +12,9 @@
 #include "core/PlayerCollision.h"
 #include "core/DoorSystem.h"
 #include "nav/NavMesh.h"
+#include "nav/SeatApproach.h"
+#include <nlohmann/json.hpp>
+#include <fstream>
 #include "sim/CrowdSimulator.h"
 #include "app/CommandEval.h"
 
@@ -72,21 +76,171 @@ int main()
             CHECK(q.x >= start.x - 1e-5f, "desde un solape no se puede hundir mas en el muro");
         }
 
-        std::cout << "2) Puertas: en emergencia las que se abrieron quedan abiertas\n";
+        std::cout << "2) Puertas: se abren solo para quien las cruza; en emergencia quedan abiertas\n";
         if (!ds.portals.empty())
         {
+            auto step = [&](DoorSystem& d, const std::vector<DoorTraffic>& t, bool alarma, int frames) {
+                for (int f = 0; f < frames; ++f) { d.autoOpenForAgents(t, 1.0f / 60.0f, alarma); d.update(1.0f / 60.0f, glm::vec3(0, -50, 0), glm::vec3(0, 0, -1), pc); }
+            };
+            auto isOpen = [](const DoorPortal& p) { return p.state == DoorState::OPEN || p.state == DoorState::OPENING; };
             for (bool alarma : { true, false })
             {
                 DoorSystem d2;
                 d2.init("assets/data/doors.json", "assets/data/rooms.json");
                 DoorPortal& pt = d2.portals.front();
-                const std::vector<glm::vec3> cerca{ pt.centerPos - glm::vec3(0.0f, 1.2f, 0.0f) };
-                for (int f = 0; f < 120; ++f) { d2.autoOpenForAgents(cerca, 1.0f / 60.0f, 1.4f, alarma); d2.update(1.0f / 60.0f, glm::vec3(0, -50, 0), glm::vec3(0, 0, -1), pc); }
-                for (int f = 0; f < 600; ++f) { d2.autoOpenForAgents({}, 1.0f / 60.0f, 1.4f, alarma); d2.update(1.0f / 60.0f, glm::vec3(0, -50, 0), glm::vec3(0, 0, -1), pc); }
-                const bool abierta = pt.state == DoorState::OPEN || pt.state == DoorState::OPENING;
+                const glm::vec3 c = pt.doorwayCenter;
+                const glm::vec3 n = glm::normalize(glm::cross(pt.doorwayAxis, glm::vec3(0, 1, 0)));   // eje de paso
+                // Agente a 1.5 m del vano cuya ruta lo atraviesa
+                DoorTraffic cruza{ c - n * 1.5f, { c - n * 0.3f, c + n * 1.5f } };
+                step(d2, { cruza }, alarma, 120);
+                CHECK(isOpen(pt), std::string("se abre para quien la cruza") + (alarma ? " (alarma)" : ""));
+                step(d2, {}, alarma, 600);
                 const std::string msg = alarma ? "con alarma la puerta sigue abierta 10 s despues del ultimo agente"
                                                : "sin alarma la puerta se cierra sola tras el paso";
-                CHECK(abierta == alarma, msg);
+                CHECK(isOpen(pt) == alarma, msg);
+            }
+            {
+                // Pasar al lado por el pasillo (paralelo a la pared, a 1 m del vano) no la abre
+                DoorSystem d3;
+                d3.init("assets/data/doors.json", "assets/data/rooms.json");
+                DoorPortal& pt = d3.portals.front();
+                const glm::vec3 c = pt.doorwayCenter;
+                const glm::vec3 n = glm::normalize(glm::cross(pt.doorwayAxis, glm::vec3(0, 1, 0)));
+                const glm::vec3 lane = c - n * 1.0f;
+                DoorTraffic pasa{ lane - pt.doorwayAxis * 2.0f, { lane + pt.doorwayAxis * 2.0f } };
+                bool abrio = false;
+                for (int f = 0; f < 120; ++f)
+                {
+                    const float k = static_cast<float>(f) / 120.0f;
+                    pasa.position = lane + pt.doorwayAxis * (-2.0f + 4.0f * k);
+                    step(d3, { pasa }, false, 1);
+                    abrio = abrio || isOpen(pt);
+                }
+                CHECK(!abrio, "pasar al lado por el pasillo no la abre");
+            }
+            {
+                // La hoja no atraviesa a quien está en su recorrido: se detiene al tocarlo y sigue al apartarse
+                DoorSystem d4;
+                d4.init("assets/data/doors.json", "assets/data/rooms.json");
+                PlayerCollision pc4;
+                int checked = 0;
+                for (size_t pi = 0; pi < d4.portals.size() && checked < 6; ++pi)
+                {
+                    DoorPortal& pt = d4.portals[pi];
+                    if (pt.locked) continue;
+                    ++checked;
+                    const glm::vec3 c = pt.doorwayCenter;
+                    const glm::vec3 feet(c.x, d4.leaves[pt.leafIndices[0]].hinge.y, c.z);
+                    auto minGap = [&]() { float g = 1e9f; for (size_t l : pt.leafIndices) g = std::min(g, d4.leafBodyGap(d4.leaves[l], d4.leaves[l].currentAngle)); return g; };
+                    // a) cerrar con la persona parada en el vano
+                    pt.state = DoorState::OPEN; pt.animProgress = 1.0f;
+                    for (size_t l : pt.leafIndices) d4.leaves[l].currentAngle = d4.leaves[l].targetOpenAngle;
+                    d4.setBodies({ feet });
+                    d4.togglePortal(static_cast<int>(pi));
+                    float worst = 1e9f;
+                    for (int f = 0; f < 120; ++f) { d4.update(1.0f / 60.0f, feet + glm::vec3(0, 1.4f, 0), glm::vec3(1, 0, 0), pc4); worst = std::min(worst, minGap()); }
+                    CHECK(worst > -0.01f && pt.state != DoorState::CLOSED, pt.id + ": no se cierra atravesando a quien esta en el vano (holgura " + std::to_string(worst) + " m)");
+                    d4.setBodies({});
+                    for (int f = 0; f < 120; ++f) d4.update(1.0f / 60.0f, feet + glm::vec3(0, 1.4f, 0), glm::vec3(1, 0, 0), pc4);
+                    CHECK(pt.state == DoorState::CLOSED, pt.id + ": al apartarse termina de cerrarse");
+                    // b) abrir con la persona en el arco que barre la hoja (a 45 grados, a media hoja)
+                    const DoorLeaf& l0 = d4.leaves[pt.leafIndices[0]];
+                    const float a = l0.initialYaw + l0.targetOpenAngle * 0.5f;
+                    const glm::vec2 dir = glm::vec2(std::cos(a), -std::sin(a)) * l0.sign;
+                    const glm::vec3 inArc(l0.hinge.x + dir.x * l0.width * 0.6f, l0.hinge.y, l0.hinge.z + dir.y * l0.width * 0.6f);
+                    d4.setBodies({ inArc });
+                    d4.togglePortal(static_cast<int>(pi));
+                    worst = 1e9f;
+                    for (int f = 0; f < 120; ++f) { d4.update(1.0f / 60.0f, inArc + glm::vec3(0, 1.4f, 0), glm::vec3(1, 0, 0), pc4); worst = std::min(worst, minGap()); }
+                    CHECK(worst > -0.01f, pt.id + ": al abrirse no atraviesa a quien esta detras de la hoja (holgura " + std::to_string(worst) + " m)");
+                    d4.setBodies({});
+                    pt.state = DoorState::CLOSED; pt.animProgress = 0.0f;
+                    for (size_t l : pt.leafIndices) d4.leaves[l].currentAngle = 0.0f;
+                }
+            }
+            {
+                // Ocupación: aula con alumnos -> cerrada; la misma semilla da el mismo pabellón
+                DoorSystem a, b;
+                a.init("assets/data/doors.json", "assets/data/rooms.json");
+                b.init("assets/data/doors.json", "assets/data/rooms.json");
+                std::map<std::string, int> occ;
+                for (const auto& p : a.portals) if (p.roomType == "classroom") { occ[p.roomId] = 25; break; }
+                a.applyOccupancy(occ, 7);
+                b.applyOccupancy(occ, 7);
+                bool claseCerrada = !occ.empty(), igual = true;
+                int abiertas = 0, cerradas = 0;
+                for (size_t i = 0; i < a.portals.size(); ++i)
+                {
+                    const auto& p = a.portals[i];
+                    if (occ.count(p.roomId) && isOpen(p)) claseCerrada = false;
+                    if (isOpen(p) != isOpen(b.portals[i])) igual = false;
+                    if (!p.roomId.empty() && !occ.count(p.roomId)) (isOpen(p) ? abiertas : cerradas)++;
+                }
+                CHECK(claseCerrada, "aula en clase: puerta cerrada");
+                CHECK(abiertas > 0 && cerradas > 0, "aulas libres: unas abiertas y otras cerradas (" + std::to_string(abiertas) + "/" + std::to_string(cerradas) + ")");
+                CHECK(igual, "misma semilla, mismas puertas (reproducible)");
+            }
+        }
+
+        std::cout << "2b) Sentarse sin atravesar muebles (carpeta real y escritorio docente)\n";
+        {
+            nlohmann::json seats;
+            std::ifstream("assets/data/seats_v2.json") >> seats;
+            auto seatByName = [&](const std::string& n, glm::vec3& pos, glm::vec3& facing, float& floorY) {
+                for (const auto& s : seats["seats"])
+                    if (s["name"] == n)
+                    {
+                        pos = glm::vec3(s["pos"][0].get<float>(), s["pos"][1].get<float>(), s["pos"][2].get<float>());
+                        facing = glm::vec3(s["facing"][0].get<float>(), 0.0f, s["facing"][1].get<float>());
+                        floorY = s["floor_y"].get<float>();
+                        return true;
+                    }
+                return false;
+            };
+            struct Case { std::string seat, desc; float df, dl; };
+            const Case cases[] = {
+                { "P3_LAB_C_CARPETA_CENTRAL", "carpeta: detras de la silla", -0.44f, 0.0f },
+                { "P3_LAB_C_CARPETA_CENTRAL", "carpeta: delante del escritorio", 1.06f, 0.0f },
+                { "P3_LAB_C_CARPETA_CENTRAL", "carpeta: al costado", 0.0f, 0.75f },
+                { "P1_FISICA_DER_1_DOCENTE", "escritorio docente: delante del escritorio", 1.45f, 0.0f },
+                { "P1_FISICA_DER_1_DOCENTE", "escritorio docente: detras de la silla", -0.55f, 0.0f },
+            };
+            for (const auto& c : cases)
+            {
+                glm::vec3 seat, facing; float floorY = 0.0f;
+                if (!seatByName(c.seat, seat, facing, floorY)) { CHECK(false, "asiento " + c.seat); continue; }
+                const glm::vec3 fwd = glm::normalize(facing), right(-fwd.z, 0.0f, fwd.x);
+                const glm::vec3 start = glm::vec3(seat.x, floorY, seat.z) + fwd * c.df + right * c.dl;
+                const glm::vec3 preferred = glm::vec3(seat.x, floorY, seat.z) + fwd * 0.40f;   // lo que propone el avatar
+                SeatSpace space;
+                space.pc = &pc;
+                space.building = &be;
+                space.floorY = floorY;
+                const SeatApproach plan = planSeatApproach(space, start, preferred, seat, facing);
+                // Verificación independiente del planificador: cada tramo muestreado cada 2 cm contra la malla real
+                bool clear = plan.found;
+                if (plan.found)
+                {
+                    const bool startOverlaps = !space.freeAt(start);
+                    std::vector<glm::vec3> pts{ start };
+                    for (const auto& v : plan.via) pts.push_back(v);
+                    pts.push_back(plan.stand);
+                    for (size_t k = 0; k + 1 < pts.size(); ++k)
+                    {
+                        const float L = glm::distance(glm::vec2(pts[k].x, pts[k].z), glm::vec2(pts[k + 1].x, pts[k + 1].z));
+                        for (float d = (k == 0 ? (startOverlaps ? 0.30f : 0.08f) : 0.0f); d <= L; d += 0.02f)
+                            if (!space.freeAt(glm::mix(pts[k], pts[k + 1], d / std::max(L, 1e-4f)))) clear = false;
+                    }
+                }
+                // Al sentarse se desliza del punto de pie al asiento: no por detrás del respaldo
+                if (plan.found)
+                {
+                    const glm::vec3 rel = plan.stand - glm::vec3(seat.x, floorY, seat.z);
+                    if (glm::dot(rel, fwd) < -0.10f) clear = false;
+                }
+                const float standFromSeat = plan.found ? glm::distance(glm::vec2(plan.stand.x, plan.stand.z), glm::vec2(seat.x, seat.z)) : -1.0f;
+                CHECK(clear && standFromSeat < 1.1f, c.desc + ": llega sin atravesar muebles (" + std::to_string(plan.via.size()) +
+                      " desvio, de pie a " + std::to_string(standFromSeat) + " m del asiento)");
             }
         }
 

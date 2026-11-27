@@ -78,6 +78,7 @@ add_library(grafik_core STATIC
     src/core/ParticleSystem.cpp
     src/nav/NavMesh.cpp
     src/nav/Avatar.cpp
+    src/nav/SeatApproach.cpp
     src/anim/Bone.cpp
     src/anim/Animation.cpp
     src/anim/Animator.cpp

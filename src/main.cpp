@@ -195,6 +195,13 @@ int main(int argc, char** argv)
             simUi.teamAgent = g_teamAgent;
         };
         mapTeam();
+        // Puertas según quién ocupa cada ambiente en este escenario (aula en clase cerrada, aula libre abierta o no)
+        auto applyDoorOccupancy = [&]() {
+            std::map<std::string, int> occ;
+            for (const auto& a : sim.agents()) if (!a.homeRoom.empty()) ++occ[a.homeRoom];
+            doorSystem.applyOccupancy(occ, sim.params().seed);
+        };
+        applyDoorOccupancy();
 
         VoiceContext voiceCtx;
         voiceCtx.build(nav, teamNames(team));
@@ -258,10 +265,10 @@ int main(int argc, char** argv)
                 if (g_manualControl) setManualControl(false);
                 sim.loadScenario(simUi.edit);
                 executor.onScenarioReset();
-                for (const auto& d : nav.doorIds()) doorSystem.setPortalLocked(d, false);
                 lights.blackout = false;
                 lights.emergencyLights = false;
                 mapTeam();
+                applyDoorOccupancy();   // también desbloquea las puertas
                 notify(std::string("Escenario cargado: ") + scenarioLabel(simUi.edit.type));
             }
             if (simUi.requestAlarm) { simUi.requestAlarm = false; sim.triggerAlarm(); }
@@ -285,10 +292,19 @@ int main(int argc, char** argv)
                 if (!manual) avatars[i].driveFromAgent(a.renderPosition(alpha), a.velocity, a.state == AgentState::Warn, deltaTime);
             }
             profMark("d_titeres", profT);
-            std::vector<glm::vec3> agentPos;
-            agentPos.reserve(sim.agents().size());
-            for (const auto& a : sim.agents()) if (a.isActive()) agentPos.push_back(a.position);
-            doorSystem.autoOpenForAgents(agentPos, deltaTime, 1.4f, sim.alarmActive());   // en emergencia no se cierran
+            // Puertas: solo para quien las cruza (su ruta A* pasa por el vano). El integrante en control manual
+            // no las abre por pasar cerca: usa [E], como en el edificio real.
+            std::vector<DoorTraffic> traffic;
+            traffic.reserve(sim.agents().size());
+            for (const auto& a : sim.agents())
+            {
+                if (!a.isActive() || a.isManual) continue;
+                DoorTraffic t;
+                t.position = a.position;
+                for (size_t w = a.waypoint; w < a.path.waypoints.size() && t.ahead.size() < 6; ++w) t.ahead.push_back(a.path.waypoints[w]);
+                traffic.push_back(std::move(t));
+            }
+            doorSystem.autoOpenForAgents(traffic, deltaTime, sim.alarmActive());   // en emergencia no se cierran
 
             profMark("simulacion", profT);
             // --- Voz (hilo principal: validación y ejecución contra el motor)
@@ -379,6 +395,13 @@ int main(int argc, char** argv)
                 eye = av.transform.Position + glm::vec3(0.0f, 1.4f, 0.0f);
                 const float r = glm::radians(av.transform.Rotation.y);
                 look = glm::vec3(-std::sin(r), 0.0f, -std::cos(r));
+            }
+            {
+                std::vector<glm::vec3> people, others;
+                for (const auto& av : avatars) people.push_back(av.transform.Position);
+                others.reserve(sim.agents().size());
+                for (const auto& a : sim.agents()) if (a.isActive()) others.push_back(a.position);
+                doorSystem.setBodies(std::move(people), std::move(others));
             }
             doorSystem.update(deltaTime, eye, look, g_PlayerCollision);
             const auto& hz = sim.hazards();

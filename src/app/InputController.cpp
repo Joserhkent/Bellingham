@@ -371,7 +371,7 @@ namespace app
             const int ai = activeAgentIndex();
             if (down(GLFW_KEY_SPACE)) g_PlayerCollision.jump();
             g_PlayerCollision.setCrouch(crouch);
-            av.transform.Scale.y = glm::mix(av.transform.Scale.y, crouch ? 0.65f : 1.0f, std::min(1.0f, deltaTime * 14.0f));
+            av.setCrouch(crouch);   // pose agachada con IK de piernas (antes se escalaba el modelo y se veía "encogido")
             float v = g_pSim->agents()[ai].desiredSpeed;
             if (crouch) v *= 0.5f;
             else if (shift) v *= 2.0f;   // trote ~2.8 m/s (antes ×1.6 apenas se notaba)

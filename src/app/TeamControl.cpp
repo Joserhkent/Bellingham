@@ -1,3 +1,4 @@
+#include "../nav/SeatApproach.h"
 #include "TeamControl.h"
 
 #include "InputController.h"
@@ -168,18 +169,24 @@ namespace app
     void standUpSafely(Avatar& av)
     {
         if (!av.isSitting) return;
+        // El punto donde termina de incorporarse debe ser transitable; si no, el más cercano del mismo piso
+        if (g_pNav)
+        {
+            const glm::vec3 p = av.standTarget();
+            if (!g_pNav->walkable(p, true))
+            {
+                const int n = g_pNav->nearestNode(p, 6.0f, true);
+                if (n >= 0 && NavMesh::floorFromHeight(g_pNav->nodePosition(n).y) == NavMesh::floorFromHeight(p.y + 0.3f))
+                    av.setStandTarget(g_pNav->nodePosition(n));
+            }
+        }
         av.standUp();
-        if (!g_pNav) return;
-        const glm::vec3 p = av.transform.Position;
-        if (g_pNav->walkable(p, true)) return;
-        const int n = g_pNav->nearestNode(p, 6.0f, true);
-        if (n >= 0 && NavMesh::floorFromHeight(g_pNav->nodePosition(n).y) == NavMesh::floorFromHeight(p.y + 0.3f))
-            av.transform.Position = g_pNav->nodePosition(n);
     }
 
     void trySit(Avatar& av)
     {
         if (av.isSitting) { standUpSafely(av); return; }
+        if (av.inSitTransition()) return;   // todavía se está levantando
         float best = 1.6f;
         int idx = -1;
         for (size_t s = 0; s < g_Seats.size(); ++s)
@@ -206,7 +213,19 @@ namespace app
                 if (glm::dot(n, toAvatar) < 0.0f) n = -n;
                 facing = n;
             }
-            av.sitOnSeatSurface(st.pos, Avatar::yawForDirection(facing), st.seatHeight);
+            av.sitOnSeatSurface(st.pos, Avatar::yawForDirection(facing), st.seatHeight, st.type == "bench" ? 0.20f : 0.0f);
+            SeatSpace space;
+            space.pc = &g_PlayerCollision;
+            space.building = g_pBuildingEntity;
+            space.floorY = st.pos.y - st.seatHeight;
+            const SeatApproach plan = planSeatApproach(space, av.transform.Position, av.standTarget(), st.pos, facing);
+            if (plan.found) av.setSitApproach(plan.stand, plan.via);
+            else
+            {
+                av.standUp();   // aún en el acercamiento: queda de pie donde está
+                notify("No hay espacio para llegar a ese asiento sin atravesar muebles: acercate por otro lado", 2.5f);
+                return;
+            }
             const char* what = st.type == "teacher" ? "escritorio docente" : (st.type == "bench" ? "banca" : "carpeta");
             notify(std::string("Sentado en ") + what + " (" + st.name + ")", 2.5f);
         }

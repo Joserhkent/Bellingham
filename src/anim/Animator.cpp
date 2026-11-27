@@ -96,6 +96,11 @@ void Animator::updateAnimation(float dt)
     calculateBoneTransform(&m_CurrentAnimation->getRootNode(), glm::mat4(1.0f));
 }
 
+void Animator::reevaluate()
+{
+    if (m_CurrentAnimation) calculateBoneTransform(&m_CurrentAnimation->getRootNode(), glm::mat4(1.0f));
+}
+
 void Animator::calculateBoneTransform(const AssimpNodeData* node, const glm::mat4& parentTransform)
 {
     if (!node || !m_CurrentAnimation) return;
@@ -144,7 +149,18 @@ void Animator::calculateBoneTransform(const AssimpNodeData* node, const glm::mat
         }
     }
 
+    if (!extraRotation.empty())
+    {
+        const auto e = extraRotation.find(nodeName);
+        if (e != extraRotation.end())
+        {
+            const glm::vec3 pivot(nodeTransform[3]);
+            nodeTransform = glm::translate(glm::mat4(1.0f), pivot) * glm::toMat4(e->second) *
+                            glm::translate(glm::mat4(1.0f), -pivot) * nodeTransform;
+        }
+    }
     glm::mat4 globalTransformation = parentTransform * nodeTransform;
+    if (!offsetBone.empty() && nodeName == offsetBone) globalTransformation = glm::translate(glm::mat4(1.0f), offset) * globalTransformation;
 
     const auto& boneInfoMap = m_CurrentAnimation->getBoneIDMap();
     auto it = boneInfoMap.find(nodeName);

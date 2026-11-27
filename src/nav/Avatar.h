@@ -71,7 +71,8 @@ public:
     void toggleSit();
     void sitOnSeat(const glm::vec3& seatPos, float seatYaw);
     // seatSurface: centro de la superficie del asiento (mundo); facingYaw: grados (convención yawForDirection)
-    void sitOnSeatSurface(const glm::vec3& seatSurface, float facingYawDeg, float seatHeight);
+    // lateralFreedom: cuánto puede correrse a lo largo del asiento (banca: se sienta donde está; carpeta: 0, centrado)
+    void sitOnSeatSurface(const glm::vec3& seatSurface, float facingYawDeg, float seatHeight, float lateralFreedom = 0.0f);
     void standUp();
     glm::vec3 preSitPosition{0.0f};
     float preSitYaw{0.0f};
@@ -92,9 +93,25 @@ public:
     static float yawForDirection(const glm::vec3& dir);
     // Altura de la articulación de la cadera en la pose de enlace (del propio GLB)
     float pelvisRestHeight() const;
-    struct SitMetrics { float pelvisY{0.92f}; float soleY{0.42f}; };   // pose 'sit' en espacio de modelo
+    // Pose 'sit' en espacio de modelo: cadera, suela y punto más bajo de glúteos/muslos (lo que apoya en el asiento)
+    struct SitMetrics { float pelvisY{0.92f}; float soleY{0.42f}; float contactY{0.83f}; bool hasContact{false}; };
     SitMetrics sitMetrics() const;
+    // Agachado (Ctrl): la pelvis baja y las piernas se doblan con IK de dos huesos manteniendo los pies en el piso;
+    // el torso se inclina para equilibrar. No se escala el modelo (antes se "encogía").
+    void setCrouch(bool on) { crouchTarget = on ? 1.0f : 0.0f; }
+    float crouchAmount() const { return crouchWeight; }
+    void applyCrouchPose(float dt);
+    // Transición de sentarse/levantarse (como Motion Warping / MatchTarget): la raíz se desplaza junto con la pose
+    // y la IK de piernas mantiene los pies en el piso; nunca se teletransporta la cadera al asiento.
+    void tickSit(float dt);
+    bool inSitTransition() const { return sitPhase != SitPhase::None; }
+    glm::vec3 standTarget() const { return sitStand; }
+    void setStandTarget(const glm::vec3& p) { sitStand = p; }
+    // Acercamiento planificado por la app con los colisionadores (muebles): punto de pie libre y desvíos para
+    // rodear sillas y escritorios en lugar de atravesarlos
+    void setSitApproach(const glm::vec3& stand, const std::vector<glm::vec3>& via);
     static void fixSitClip(Model& model);
+    static void fixSitArms(Model& model);
     static void relaxArms(Model& model);
 
     static void initAnimations();
@@ -112,6 +129,35 @@ private:
     static std::shared_ptr<Model> getModelForAvatar(const std::string& name);
 
     Animator animator;
+    enum class SitPhase { None, Approach, Down, Up };
+    SitPhase sitPhase{SitPhase::None};
+    float sitTimer{0.0f};
+    float sitApproachDur{0.3f};
+    glm::vec3 sitFrom{0.0f}, sitStand{0.0f}, sitSeated{0.0f};
+    std::vector<glm::vec3> sitVia;   // puntos intermedios del acercamiento (vacío = recto)
+    float sitPathLength() const;
+    glm::vec3 sitPathPoint(float s, glm::vec3* dir) const;   // s en metros recorridos
+    float sitYawFrom{0.0f}, sitYawTo{0.0f};
+    // Pasos procedurales al girar/acomodarse: cada pie queda plantado y da un pasito en arco cuando se aleja de
+    // donde debería estar (uno a la vez); sin el clip 'turn', que solo ladea cabeza y torso
+    glm::vec3 stepPlant[2]{}, stepFrom[2]{};
+    float stepT[2]{-1.0f, -1.0f};
+    void updateProceduralSteps(float dt);
+    glm::vec3 sitDownFrom{0.0f};   // dónde estaba al empezar a bajar (el giro y el acercamiento se solapan con la bajada)
+    float sitYawDown{0.0f};
+    glm::vec3 sitFeetStand[2]{}, sitFeetSeated[2]{}, sitFeetClean[2]{};   // pies: al empezar, postura limpia de pie, sentado
+    glm::vec3 clipFeetWorld(const char* clip, const glm::vec3& rootPos, float yawDeg, glm::vec3 out[2]) const;
+    // IK de piernas común (agachado y transición de sentarse): pelvis desplazada, torso inclinado y pies a 'footTargets'
+    // (espacio de modelo; nullptr = donde los deja el clip)
+    void solveLegs(const glm::vec3& pelvisOffset, float leanRad, const glm::vec3* footTargets);
+    // IK de brazos (hombro-codo-muñeca) hacia 'handTargets' en espacio de modelo; se aplica después de solveLegs
+    void solveArms(const glm::vec3* handTargets);
+    // Muñecas de pie (idle) y sentado (sit) en espacio de modelo, para el recorrido de las manos en la transición
+    void clipHands(const char* clip, glm::vec3 out[2]) const;
+    glm::vec3 handsStand[2]{}, handsSeated[2]{};
+    glm::vec3 handPath(int side, float s, bool sittingDown) const;
+    float crouchTarget{0.0f};
+    float crouchWeight{0.0f};
     AvatarAnimState animState{ AvatarAnimState::Idle };
 
     static std::shared_ptr<Animation> s_idleAnim;

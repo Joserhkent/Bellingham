@@ -3,6 +3,7 @@
 #include <vector>
 #include <string>
 #include <memory>
+#include <map>
 #include <glm/glm.hpp>
 #include "Animation.h"
 #include "AnimData.h"
@@ -24,6 +25,15 @@ public:
     void setPlaybackSpeed(float speed) { m_PlaybackSpeed = speed; }
     void setLooping(bool loop) { m_IsLooping = loop; }
     bool isLooping() const { return m_IsLooping; }
+
+    // Capa de ajuste sobre el clip (IK procedural, como un "additive layer"): rotación extra de un hueso en el
+    // espacio de su padre, aplicada en su pivote, y desplazamiento en espacio de modelo de un hueso (la pelvis).
+    std::map<std::string, glm::quat> extraRotation;
+    std::string offsetBone;
+    glm::vec3 offset{0.0f};
+    void clearPoseAdjustments() { extraRotation.clear(); offsetBone.clear(); offset = glm::vec3(0.0f); }
+    // Recalcula la pose en el instante actual sin avanzar el tiempo (tras cambiar los ajustes)
+    void reevaluate();
 
 private:
     void calculateBoneTransform(const AssimpNodeData* node, const glm::mat4& parentTransform);

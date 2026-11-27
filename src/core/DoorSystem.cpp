@@ -40,6 +40,7 @@ bool DoorSystem::init(const std::string& doorsJsonPath, const std::string& rooms
 
     // 2. Cargar nombres descriptivos de aulas desde rooms.json
     std::map<std::string, std::string> roomNames;
+    std::map<std::string, std::string> roomTypes;
     std::ifstream roomsFile(roomsJsonPath);
     if (!roomsFile.is_open())
     {
@@ -48,14 +49,20 @@ bool DoorSystem::init(const std::string& doorsJsonPath, const std::string& rooms
     if (roomsFile.is_open())
     {
         std::string line;
-        std::string curId = "", curName = "";
+        std::string curId = "", curName = "", lastId = "";
         while (std::getline(roomsFile, line))
         {
+            size_t typePos = line.find("\"type\": \"");
+            if (typePos != std::string::npos && !lastId.empty())
+            {
+                size_t endPos = line.find("\"", typePos + 9);
+                if (endPos != std::string::npos) roomTypes[lastId] = line.substr(typePos + 9, endPos - (typePos + 9));
+            }
             size_t idPos = line.find("\"id\": \"");
             if (idPos != std::string::npos)
             {
                 size_t endPos = line.find("\"", idPos + 7);
-                if (endPos != std::string::npos) curId = line.substr(idPos + 7, endPos - (idPos + 7));
+                if (endPos != std::string::npos) lastId = curId = line.substr(idPos + 7, endPos - (idPos + 7));
             }
             size_t namePos = line.find("\"name\": \"");
             if (namePos != std::string::npos)
@@ -322,6 +329,27 @@ bool DoorSystem::init(const std::string& doorsJsonPath, const std::string& rooms
         p.closedMax = glm::vec3(maxX, maxY, maxZ);
     }
 
+    // 6. Vano real de cada portal: la bisagra está en un costado, el centro del paso está a medio ancho de la hoja
+    for (auto& p : portals)
+    {
+        glm::vec3 c(0.0f), axis(0.0f);
+        float span = 0.0f;
+        for (size_t lIdx : p.leafIndices)
+        {
+            const auto& l = leaves[lIdx];
+            const glm::vec3 dir(std::cos(l.initialYaw) * l.sign, 0.0f, -std::sin(l.initialYaw) * l.sign);
+            c += l.hinge + dir * (l.width * 0.5f);
+            axis = glm::vec3(std::abs(dir.x), 0.0f, std::abs(dir.z));
+            span += l.width;
+        }
+        if (!p.leafIndices.empty()) c /= static_cast<float>(p.leafIndices.size());
+        p.doorwayCenter = c;
+        p.doorwayAxis = glm::length(axis) > 0.5f ? glm::normalize(axis) : glm::vec3(1, 0, 0);
+        p.halfWidth = std::max(0.35f, span * 0.5f);
+        const std::string rid = p.id.rfind("DOOR_", 0) == 0 ? p.id.substr(5) : p.id;
+        if (roomNames.count(rid)) { p.roomId = rid; p.roomType = roomTypes.count(rid) ? roomTypes[rid] : ""; }
+    }
+
     std::cout << "[DoorSystem] Inicializadas " << leaves.size() << " hojas de puertas en "
               << portals.size() << " portales interactivos (TODAS CERRADAS POR DEFECTO).\n";
 
@@ -336,6 +364,22 @@ void DoorSystem::update(float dt, const glm::vec3& playerEyePos, const glm::vec3
 
     for (auto& p : portals)
     {
+        // Si en el siguiente paso alguna hoja tocaría a una persona, la puerta se queda donde está
+        if (p.state == DoorState::OPENING || p.state == DoorState::CLOSING)
+        {
+            const float next = glm::clamp(p.animProgress + (p.state == DoorState::OPENING ? 1.0f : -1.0f) * dt * animSpeed, 0.0f, 1.0f);
+            const float sn = next * next * (3.0f - 2.0f * next);
+            bool blocked = false;
+            for (size_t lIdx : p.leafIndices)
+            {
+                const DoorLeaf& l = leaves[lIdx];
+                // Frena si el paso la deja tocando a alguien y más cerca que antes (si ya lo rozaba, puede alejarse)
+                const bool closing = p.state == DoorState::CLOSING;
+                const float gNext = leafBodyGap(l, l.targetOpenAngle * sn, closing), gNow = leafBodyGap(l, l.currentAngle, closing);
+                if (gNext < 0.03f && gNext < gNow) blocked = true;
+            }
+            if (blocked) continue;
+        }
         if (p.state == DoorState::OPENING)
         {
             p.animProgress += dt * animSpeed;
@@ -389,10 +433,31 @@ void DoorSystem::update(float dt, const glm::vec3& playerEyePos, const glm::vec3
     }
 
     // 3. Sincronizar colisionadores dinámicos con el controlador físico del jugador
-    if (collisionNeedsUpdate || playerCollision.dynamicColliders.empty())
+    if (collisionNeedsUpdate || collidersDirty || playerCollision.dynamicColliders.empty())
     {
         updateDynamicColliders(playerCollision);
+        collidersDirty = false;
     }
+}
+
+float DoorSystem::leafBodyGap(const DoorLeaf& l, float angle, bool includeCloseOnly) const
+{
+    float gap = 1e9f;
+    const float a = l.initialYaw + angle;
+    const glm::vec2 h(l.hinge.x, l.hinge.z);
+    const glm::vec2 dir = glm::vec2(std::cos(a), -std::sin(a)) * l.sign;
+    auto scan = [&](const std::vector<glm::vec3>& list) {
+    for (const auto& b : list)
+    {
+        if (b.y < l.hinge.y - 0.6f || b.y > l.hinge.y + l.height) continue;   // otro piso
+        const glm::vec2 q(b.x, b.z);
+        const float u = glm::clamp(glm::dot(q - h, dir), 0.0f, l.width);
+        gap = std::min(gap, glm::distance(q, h + dir * u) - bodyRadius);   // hoja de ~4 cm: tope a 3 cm
+    }
+    };
+    scan(bodies);
+    if (includeCloseOnly) scan(bodiesCloseOnly);
+    return gap;
 }
 
 void DoorSystem::updateDynamicColliders(PlayerCollision& playerCollision) const
@@ -450,12 +515,14 @@ bool DoorSystem::togglePortal(int portalIndex)
     p.autoOpened = false;
     if (p.state == DoorState::CLOSED || p.state == DoorState::CLOSING)
     {
+        p.policy = DoorPolicy::KeepOpen;      // la dejó abierta alguien: queda abierta
         p.state = DoorState::OPENING;
         std::cout << "[Puerta] ABRIENDO: " << p.displayName << " (" << p.id << ")\n";
         return true;
     }
     else if (p.state == DoorState::OPEN || p.state == DoorState::OPENING)
     {
+        p.policy = DoorPolicy::KeepClosed;    // la cerró: se abrirá solo para quien la cruce
         p.state = DoorState::CLOSING;
         std::cout << "[Puerta] CERRANDO: " << p.displayName << " (" << p.id << ")\n";
         return true;
@@ -472,7 +539,7 @@ std::string DoorSystem::getHoveredPortalPrompt() const
     bool isOpen = (p.state == DoorState::OPEN || p.state == DoorState::OPENING);
     if (p.locked) return "Bloqueada  -  " + p.displayName;
     std::string action = isOpen ? "Cerrar puerta" : "Abrir puerta";
-    return action + "  -  " + p.displayName;
+    return action + "  -  " + p.displayName + (p.usage.empty() ? "" : "  (" + p.usage + ")");
 }
 
 void DoorSystem::draw(const Shader& shader) const
@@ -557,30 +624,117 @@ bool DoorSystem::setPortalLocked(const std::string& portalId, bool locked)
     return true;
 }
 
-void DoorSystem::autoOpenForAgents(const std::vector<glm::vec3>& agentPositions, float dt, float radius, bool holdOpen)
+namespace
 {
+    // ¿El tramo ab atraviesa el vano? En el marco de la puerta (u a lo ancho, v a través del muro), el tramo
+    // debe cambiar de lado del muro (o terminar en el umbral) y hacerlo dentro del ancho del vano.
+    bool segmentCrossesDoorway(const glm::vec3& a, const glm::vec3& b, const DoorPortal& p)
+    {
+        const glm::vec3 n = glm::normalize(glm::cross(p.doorwayAxis, glm::vec3(0, 1, 0)));
+        auto uv = [&](const glm::vec3& q) {
+            const glm::vec3 d(q.x - p.doorwayCenter.x, 0.0f, q.z - p.doorwayCenter.z);
+            return glm::vec2(glm::dot(d, p.doorwayAxis), glm::dot(d, n));
+        };
+        const glm::vec2 A = uv(a), B = uv(b);
+        constexpr float kThreshold = 0.3f;   // espesor del umbral (muro + holgura)
+        float u;
+        if ((A.y > kThreshold && B.y < -kThreshold) || (A.y < -kThreshold && B.y > kThreshold) || (A.y * B.y < 0.0f))
+            u = A.x + (B.x - A.x) * (A.y / (A.y - B.y));          // punto donde cruza el plano del muro
+        else if (std::abs(B.y) < kThreshold) u = B.x;             // la ruta termina en el umbral
+        else if (std::abs(A.y) < kThreshold) u = A.x;
+        else return false;
+        return std::abs(u) < p.halfWidth + 0.1f;
+    }
+    bool sameLevel(const glm::vec3& agent, const DoorPortal& p) { return std::abs(agent.y - p.doorwayCenter.y) < 1.3f; }
+}
+
+void DoorSystem::autoOpenForAgents(const std::vector<DoorTraffic>& traffic, float dt, bool holdOpen)
+{
+    constexpr float kLookAhead = 3.0f;   // metros de ruta por delante: a 1.34 m/s, ~2 s para que termine de abrir
+    constexpr float kCloseDelay = 2.0f;  // se cierra 2 s después de que pasó el último
     for (auto& p : portals)
     {
         if (p.locked) continue;
-        bool near = false;
-        for (const auto& a : agentPositions)
+        bool crossing = false;
+        for (const auto& t : traffic)
         {
-            const glm::vec3 d = a - p.centerPos;
-            if (std::abs(a.y - (p.centerPos.y - 1.2f)) < 1.6f && d.x * d.x + d.z * d.z < radius * radius) { near = true; break; }
+            if (!sameLevel(t.position, p)) continue;
+            // a) parado en el umbral: nunca se le cierra encima
+            const glm::vec3 d = t.position - p.doorwayCenter;
+            const float along = std::abs(glm::dot(d, p.doorwayAxis));
+            const float across = std::abs(glm::dot(d, glm::normalize(glm::cross(p.doorwayAxis, glm::vec3(0, 1, 0)))));
+            if (along < p.halfWidth + 0.1f && across < 0.6f) { crossing = true; break; }
+            // b) su ruta pasa por el vano en los próximos metros
+            glm::vec3 prev = t.position;
+            float travelled = 0.0f;
+            for (const auto& w : t.ahead)
+            {
+                if (sameLevel(w, p) && segmentCrossesDoorway(prev, w, p)) { crossing = true; break; }
+                travelled += glm::distance(glm::vec2(prev.x, prev.z), glm::vec2(w.x, w.z));
+                if (travelled > kLookAhead) break;
+                prev = w;
+            }
+            if (crossing) break;
         }
-        if (near)
+        if (crossing)
         {
-            p.autoCloseTimer = 3.0f;
+            p.autoCloseTimer = kCloseDelay;
             if (p.state == DoorState::CLOSED || p.state == DoorState::CLOSING)
             {
                 p.state = DoorState::OPENING;
                 p.autoOpened = true;
             }
         }
-        else if (p.autoOpened && !holdOpen && (p.state == DoorState::OPEN || p.state == DoorState::OPENING))
+        else if (p.autoOpened && !holdOpen && p.policy == DoorPolicy::KeepClosed &&
+                 (p.state == DoorState::OPEN || p.state == DoorState::OPENING))
         {
             p.autoCloseTimer -= dt;
             if (p.autoCloseTimer <= 0.0f) { p.state = DoorState::CLOSING; p.autoOpened = false; }
         }
     }
+}
+
+void DoorSystem::applyOccupancy(const std::map<std::string, int>& occupantsByRoom, unsigned seed)
+{
+    for (auto& p : portals)
+    {
+        p.locked = false;
+        p.autoOpened = false;
+        p.autoCloseTimer = 0.0f;
+        // Sorteo reproducible por puerta: misma semilla, mismo pabellón
+        unsigned h = seed * 2654435761u;
+        for (char ch : p.id) h = (h ^ static_cast<unsigned char>(ch)) * 16777619u;
+        const float roll = static_cast<float>(h % 1000u) / 1000.0f;
+        if (p.roomId.empty())
+        {
+            const bool main = p.id.find("PRINCIPAL") != std::string::npos || p.id.find("INGRESO") != std::string::npos ||
+                              p.id.find("HALL") != std::string::npos;
+            p.policy = main ? DoorPolicy::KeepOpen : DoorPolicy::KeepClosed;
+            p.usage = main ? "acceso, abierto en horario" : "acceso secundario";
+        }
+        else
+        {
+            const auto it = occupantsByRoom.find(p.roomId);
+            const int n = it == occupantsByRoom.end() ? 0 : it->second;
+            const bool teaching = p.roomType == "classroom" || p.roomType == "lab" || p.roomType == "physics_lab";
+            if (n > 0)
+            {
+                // Con gente: aula/laboratorio en clase, cerrada; oficina ocupada, a veces entreabierta
+                const bool open = !teaching && roll < 0.35f;
+                p.policy = open ? DoorPolicy::KeepOpen : DoorPolicy::KeepClosed;
+                p.usage = (teaching ? "en clase, " : "ocupada, ") + std::to_string(n) + (n == 1 ? " persona" : " personas");
+            }
+            else
+            {
+                const bool open = roll < 0.45f;   // aula libre: unas abiertas, otras cerradas
+                p.policy = open ? DoorPolicy::KeepOpen : DoorPolicy::KeepClosed;
+                p.usage = "libre";
+            }
+        }
+        const bool wantOpen = p.policy == DoorPolicy::KeepOpen;
+        p.state = wantOpen ? DoorState::OPEN : DoorState::CLOSED;
+        p.animProgress = wantOpen ? 1.0f : 0.0f;
+        for (size_t lIdx : p.leafIndices) leaves[lIdx].currentAngle = wantOpen ? leaves[lIdx].targetOpenAngle : 0.0f;
+    }
+    collidersDirty = true;
 }
