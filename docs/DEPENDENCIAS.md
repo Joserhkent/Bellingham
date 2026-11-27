@@ -1,6 +1,6 @@
 # CONTROL Y JUSTIFICACIÓN DE DEPENDENCIAS EXTERNAS
 
-Este documento registra todas las bibliotecas y dependencias externas utilizadas en el motor gráfico propio, junto con su versión, licencia y justificación técnica en estricto cumplimiento con los requisitos académicos del docente [Pendiente de confirmación] (no motores prehechos como Unity, Unreal o Godot).
+Este documento registra todas las bibliotecas y dependencias externas utilizadas en el motor gráfico propio, junto con su versión, licencia y justificación técnica en estricto cumplimiento con los requisitos académicos del docente (no motores prehechos como Unity, Unreal o Godot).
 
 ---
 

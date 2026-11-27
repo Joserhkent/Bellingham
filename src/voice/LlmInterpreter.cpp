@@ -1,5 +1,9 @@
 #include "LlmInterpreter.h"
 
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+
 #include <curl/curl.h>
 #include <nlohmann/json.hpp>
 
@@ -31,6 +35,20 @@ LlmInterpreter::LlmInterpreter(const VoiceContext& ctx) : m_ctx(ctx)
     if (const char* k = std::getenv("ANTHROPIC_API_KEY")) m_apiKey = k;
     if (const char* m = std::getenv("GRAFIK_CLAUDE_MODEL")) config.model = m;
     if (const char* e = std::getenv("GRAFIK_CLAUDE_EFFORT")) config.effort = e;
+    if (const char* n = std::getenv("GRAFIK_CLAUDE_MAX_LLAMADAS")) config.maxCallsPerSession = std::max(0, std::atoi(n));
+    if (const char* u = std::getenv("GRAFIK_CLAUDE_MAX_USD")) config.maxUsdPerSession = std::max(0.0, std::atof(u));
+}
+
+double LlmInterpreter::costUsd() const
+{
+    return (static_cast<double>(m_inTok) * config.usdPerMInput + static_cast<double>(m_outTok) * config.usdPerMOutput +
+            static_cast<double>(m_cacheReadTok) * config.usdPerMCacheRead +
+            static_cast<double>(m_cacheWriteTok) * config.usdPerMCacheWrite) / 1.0e6;
+}
+
+bool LlmInterpreter::budgetExhausted() const
+{
+    return m_calls >= config.maxCallsPerSession || costUsd() >= config.maxUsdPerSession;
 }
 
 std::string LlmInterpreter::systemPrompt() const
@@ -99,6 +117,12 @@ Interpretation LlmInterpreter::interpret(const std::string& transcript, const st
     };
 
     if (m_apiKey.empty()) return finish("sin ANTHROPIC_API_KEY");
+    if (budgetExhausted())
+    {
+        char msg[160];
+        std::snprintf(msg, sizeof msg, "tope de costo de la sesion alcanzado (%d llamadas, %.2f USD)", m_calls.load(), costUsd());
+        return finish(msg);
+    }
     m_calls++;
     m_cancel = false;
 
@@ -154,6 +178,15 @@ Interpretation LlmInterpreter::interpret(const std::string& transcript, const st
     {
         std::string msg = j.contains("error") ? j["error"].value("message", "") : "";
         return finish("HTTP " + std::to_string(status) + (msg.empty() ? "" : ": " + msg));
+    }
+    if (j.contains("usage"))
+    {
+        const json& u = j["usage"];
+        auto tok = [&](const char* k) -> long long { return u.contains(k) && u[k].is_number() ? u[k].get<long long>() : 0; };
+        m_inTok += tok("input_tokens");
+        m_outTok += tok("output_tokens");
+        m_cacheReadTok += tok("cache_read_input_tokens");
+        m_cacheWriteTok += tok("cache_creation_input_tokens");
     }
     if (j.contains("model")) out.model = j["model"].get<std::string>();
     const std::string stop = j.value("stop_reason", "");

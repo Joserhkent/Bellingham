@@ -21,7 +21,7 @@ El módulo de animación esquelética implementa la técnica estándar de la ind
 
 ### Referencia Oficial del Curso: LearnOpenGL
 - **Artículo Base:** *Skeletal Animation* (Guest Article 2020, Joey de Vries / Sascha Willems / Joey de Vries refactor).  
-- **Licencia:** CC BY-NC 4.0 con atribución explícita en encabezados de código y en [docs/REFERENCIAS_LEARNOPENGL.md](file:///home/joserh-kent/Escritorio/proyectos/grafiK/docs/REFERENCIAS_LEARNOPENGL.md).
+- **Licencia:** CC BY-NC 4.0 con atribución explícita en encabezados de código y en [docs/REFERENCIAS_LEARNOPENGL.md](../../docs/REFERENCIAS_LEARNOPENGL.md).
 - **Correcciones y Mejoras Técnicas Propias Implementadas:**
   1. *Versión de GLSL:* El artículo original usa `#version 430 core`. Se adaptó rigurosamente a `#version 330 core` cumpliendo la restricción obligatoria del silabo.
   2. *Corrección de Ubicaciones de Atributos de Vértice:* En el código original de LearnOpenGL existe un desfase entre C++ (ubicaciones 3 y 4) y el shader (ubicaciones 5 y 6). En nuestro motor, las ubicaciones están estrictamente alineadas:

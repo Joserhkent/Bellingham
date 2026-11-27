@@ -106,8 +106,8 @@ avatares y los JSON de datos (`navigation_graph.json`, `rooms.json`, `doors.json
   En el panel, «Prueba final» → «Incendio aquí», «Sismo aquí», «Obstáculo», «Mover obstáculo» y «Quitar
   obstáculos»; se hace clic sobre el piso. La malla se bloquea al instante y todos replanifican. Lo mismo se
   puede pedir por voz: «Simula un incendio en el laboratorio A».
-- Guiones de grabación por integrante (`docs/GUIONES_VOZ.md`, `docs/guiones/<nombre>.md`): cada frase la graban
-  3 personas distintas, 33 frases por persona.
+- Guiones de grabación por integrante (`docs/GUIONES_VOZ.md`, `docs/guiones/<nombre>.md`). *Rediseñados el 27/11:*
+  todos graban 30 frases (diseño cruzado), más 6 consignas libres, 5 frases con ruido real y 5 órdenes en vivo.
 
 ### Aplicación
 - Al pulsar R se salía del manejador de teclado antes de tiempo; teletransportar a un piso llevaba a
@@ -148,8 +148,8 @@ avatares y los JSON de datos (`navigation_graph.json`, `rooms.json`, `doors.json
 
 ## 3. Lo que falta y depende del equipo
 
-1. **Grabar las voces reales.** Cada integrante lee su guion de `docs/guiones/<nombre>.md` (33 frases; cada frase
-   la graban 3 personas). El formato es WAV 16 kHz mono 16 bits en `data/voz/<nombre>/<n>.wav`
+1. **Grabar las voces reales.** Cada integrante sigue su guion de `docs/guiones/<nombre>.md` (bloques A–D, unos
+   15 minutos). El formato es WAV 16 kHz mono 16 bits en `data/voz/<nombre>/`
    (`tools/voz/convertir.sh` convierte desde el celular). Luego se ejecuta `voice_eval`. Sin eso, la métrica del requisito 9.5 solo está cubierta con voces sintéticas.
 2. Probar la consola en vivo con micrófono y medir la latencia fin-de-habla→acción en el registro CSV.
 3. Exportar `ANTHROPIC_API_KEY` para evaluar el intérprete con IA; sin clave se usa el intérprete local.

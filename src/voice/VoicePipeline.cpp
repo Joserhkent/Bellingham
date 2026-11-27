@@ -1,4 +1,6 @@
 #include "VoicePipeline.h"
+
+#include <cstdio>
 #include "AudioUtil.h"
 #include "CommandTarget.h"
 
@@ -191,7 +193,8 @@ void VoicePipeline::startInterpretation(Turn turn, const std::string& activeAgen
     const std::string transcript = m_turn.transcript;
     const std::string state = m_exec.stateSummary(activeAgent);   // instantánea tomada en el hilo principal
     const bool useLlm = !settings.offline && m_llm.available();
-    m_pending = std::async(std::launch::async, [this, transcript, state, useLlm]() {
+    const bool budgetHit = !settings.offline && m_llm.hasKey() && m_llm.enabled() && m_llm.budgetExhausted();
+    m_pending = std::async(std::launch::async, [this, transcript, state, useLlm, budgetHit]() {
         if (useLlm)
         {
             Interpretation in = m_llm.interpret(transcript, state);
@@ -202,7 +205,9 @@ void VoicePipeline::startInterpretation(Turn turn, const std::string& activeAgen
             local.latencyMs += in.latencyMs;
             return local;
         }
-        return m_rules.interpret(transcript);
+        Interpretation local = m_rules.interpret(transcript);
+        if (budgetHit) local.error = "tope de costo de la IA alcanzado, se uso el interprete local";
+        return local;
     });
 }
 
@@ -459,8 +464,12 @@ std::string VoicePipeline::llmStatus() const
 {
     if (settings.offline) return "sin conexion: interprete local";
     if (!m_llm.hasKey()) return "sin ANTHROPIC_API_KEY: interprete local";
-    std::string s = "Claude " + m_llm.config.model + " (" + std::to_string(m_llm.calls()) + " llamadas, " +
-                    std::to_string(m_llm.failures()) + " fallos)";
+    char cost[96];
+    std::snprintf(cost, sizeof cost, ", %.3f de %.2f USD", m_llm.costUsd(), m_llm.config.maxUsdPerSession);
+    std::string s = "Claude " + m_llm.config.model + " (" + std::to_string(m_llm.calls()) + "/" +
+                    std::to_string(m_llm.config.maxCallsPerSession) + " llamadas, " + std::to_string(m_llm.failures()) +
+                    " fallos" + cost + ")";
+    if (m_llm.budgetExhausted()) s += " TOPE ALCANZADO: interprete local";
     if (!m_llm.lastError().empty()) s += ", ultimo error: " + m_llm.lastError();
     return s;
 }

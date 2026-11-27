@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # Convierte las grabaciones de un integrante (cualquier formato: m4a, ogg, mp3, wav...) al formato que usa
-# voice_eval: WAV PCM 16 kHz mono 16 bits en data/voz/<integrante>/<n>.wav.
-# Los archivos de origen deben llamarse con el número de la frase (p. ej. 5.m4a); ver docs/GUIONES_VOZ.md.
+# voice_eval: WAV PCM 16 kHz mono 16 bits en data/voz/<hablante>/.
+# Los archivos de origen se llaman con el número de la frase: 5.m4a (bloque A o C) o L5.m4a (bloque B, formulación
+# libre). Un info.txt en la carpeta de origen se copia tal cual. Ver docs/GUIONES_VOZ.md.
 #
-# Uso: tools/voz/convertir.sh <carpeta_origen> <integrante>
-#      tools/voz/convertir.sh ~/Descargas/audios_jean jean
+# Uso: tools/voz/convertir.sh <carpeta_origen> <hablante>
+#      tools/voz/convertir.sh ~/Descargas/audios_jean jean            # bloques A y B
+#      tools/voz/convertir.sh ~/Descargas/jean_cafeteria jean_ruido   # bloque C (ruido real)
 set -euo pipefail
 src="${1:?carpeta de origen}"
-who="${2:?integrante: joserh|jean|joaquin|alex|arnold}"
-case "$who" in joserh|jean|joaquin|alex|arnold) ;; *) echo "Integrante desconocido: $who" >&2; exit 1 ;; esac
+who="${2:?hablante: joserh|jean|joaquin|alex|arnold, con _ruido para el bloque C}"
+if ! [[ "$who" =~ ^[a-z][a-z0-9_]*$ ]]; then echo "Nombre de hablante no válido (minúsculas, sin tildes ni espacios): $who" >&2; exit 1; fi
 # ffmpeg o, si no está, GStreamer (viene con GNOME)
 if command -v ffmpeg >/dev/null; then
   conv() { ffmpeg -nostdin -loglevel error -y -i "$1" -ar 16000 -ac 1 -sample_fmt s16 "$2"; }
@@ -24,8 +26,11 @@ n=0
 for f in "$src"/*; do
   [ -f "$f" ] || continue
   base="$(basename "$f")"; num="${base%.*}"
-  if ! [[ "$num" =~ ^[0-9]+$ ]]; then echo "Omitido (el nombre no es un número): $base"; continue; fi
-  if ! conv "$f" "$dst/$((10#$num)).wav"; then echo "No se pudo convertir: $base" >&2; rm -f "$dst/$((10#$num)).wav"; continue; fi
+  if [ "$base" = "info.txt" ]; then cp "$f" "$dst/info.txt"; echo "Ficha del hablante copiada"; continue; fi
+  if ! [[ "$num" =~ ^[Ll]?[0-9]+$ ]]; then echo "Omitido (el nombre no es N ni LN): $base"; continue; fi
+  pre=""; if [[ "$num" =~ ^[Ll] ]]; then pre="L"; num="${num:1}"; fi
+  out="$dst/$pre$((10#$num)).wav"
+  if ! conv "$f" "$out"; then echo "No se pudo convertir: $base" >&2; rm -f "$out"; continue; fi
   n=$((n + 1))
 done
 echo "$n archivos convertidos en $dst"

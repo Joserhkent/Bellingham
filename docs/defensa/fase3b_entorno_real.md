@@ -3,7 +3,7 @@
 **Módulo:** Geometría Real del Pabellón de Informática UNT (Piso 3 + Escaleras a Planta Baja), Grafo de Escena, Frustum Culling y Evacuación 3D  
 **Fecha:** 19 de Noviembre de 2026  
 **Autores:** Joserh Kent (Líder), Jean Pierre, Joaquin Charcape, Alex Velasquez, Arnold Vasquez  
-**Docente Evaluador:** [Pendiente de confirmación]  
+**Docente Evaluador:** Ing. José Luis Peralta Luján  
 **Referencia Oficial del Curso:** [LearnOpenGL](https://learnopengl.com) (Joey de Vries y Six Jonathan)
 
 ---

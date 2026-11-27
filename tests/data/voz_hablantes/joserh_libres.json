@@ -1,0 +1,81 @@
+{
+ "descripcion": "Generado por tools/voz/generar_guiones.py: frases tal como las graba joserh (sin auto-referencias).",
+ "frases": [
+  {
+   "consigna": "Pide que Alex vaya a la sala de profesores.",
+   "texto": "",
+   "intencion": "moverse",
+   "destino": "P3_SALA_PROFESORES",
+   "aceptar": true
+  },
+  {
+   "consigna": "Pide que Arnold se quede quieto donde está.",
+   "texto": "",
+   "intencion": "detenerse",
+   "aceptar": true
+  },
+  {
+   "consigna": "Pide que Joaquin acompañe a Jean.",
+   "texto": "",
+   "intencion": "seguir",
+   "destino": "jean",
+   "aceptar": true
+  },
+  {
+   "consigna": "Pide que alguien revise el laboratorio C.",
+   "texto": "",
+   "intencion": "inspeccionar",
+   "destino": "P3_LAB_C",
+   "aceptar": true
+  },
+  {
+   "consigna": "Pregunta en qué lugar se encuentra Arnold.",
+   "texto": "",
+   "intencion": "localizar",
+   "aceptar": true
+  },
+  {
+   "consigna": "Ordena que todas las personas salgan del edificio.",
+   "texto": "",
+   "intencion": "evacuar",
+   "aceptar": true
+  },
+  {
+   "consigna": "Pide que se cierre el paso por la escalera posterior.",
+   "texto": "",
+   "intencion": "bloquear_ruta",
+   "destino": "ESCALERA_POSTERIOR",
+   "aceptar": true
+  },
+  {
+   "consigna": "Pide que se enciendan las luces de emergencia.",
+   "texto": "",
+   "intencion": "activar_luces",
+   "aceptar": true
+  },
+  {
+   "consigna": "Pregunta cuánta gente sigue dentro del pabellón.",
+   "texto": "",
+   "intencion": "consultar_estado",
+   "aceptar": true
+  },
+  {
+   "consigna": "Pregunta qué salida conviene más: la principal o la posterior.",
+   "texto": "",
+   "intencion": "comparar_rutas",
+   "aceptar": true
+  },
+  {
+   "consigna": "Pide que Jean suba al quinto piso (el pabellón solo tiene tres: debe rechazarse).",
+   "texto": "",
+   "intencion": "moverse",
+   "aceptar": false
+  },
+  {
+   "consigna": "Pide algo que no tenga nada que ver con el simulador, por ejemplo que ponga música (debe rechazarse).",
+   "texto": "",
+   "intencion": "desconocido",
+   "aceptar": false
+  }
+ ]
+}

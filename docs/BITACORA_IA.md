@@ -1,7 +1,9 @@
 # BITÁCORA DE DESARROLLO E ITERACIONES DE IA
 
 **Proyecto:** Gemelo Digital Inteligente para Simulación y Evacuación de Emergencia  
-**Repositorio:** `/home/joserh-kent/Escritorio/proyectos/grafiK`  
+**Repositorio:** `grafiK` (rama de trabajo `auditoria-nov2026`)  
+
+> Registro histórico: las entradas anteriores al 22/11/2026 mencionan `NavGraph`, que la auditoría reemplazó por `NavMesh` (ver `docs/AUDITORIA.md`).  
 **Usuario / Líder de Proyecto:** Joserh Kent  
 **Equipo:** Joserh Kent, Jean Pierre, Joaquin Charcape, Alex Velasquez, Arnold Vasquez
 

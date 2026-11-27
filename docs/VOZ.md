@@ -58,8 +58,21 @@ Archivos: `src/voice/` (captura, STT, TTS, visemas, intérpretes, validador, reg
 
 ### Cómo grabar a los hablantes reales
 
-1. Cada integrante lee **su** guion: `docs/guiones/<nombre>.md`. Son 33 frases, y cada frase la graban 3
-   personas distintas. El índice general está en `docs/GUIONES_VOZ.md`.
-2. Formato: WAV PCM, 16 kHz, mono, 16 bits; un archivo por frase llamado con su número (`5.wav`).
-3. Ruta: `data/voz/<nombre>/<n>.wav`. Desde el celular, `tools/voz/convertir.sh <carpeta> <nombre>`.
-4. `./build/voice_eval` → `results/voice_eval_audio.json` y `results/voice_eval_confusion.txt`.
+Todo está en `docs/GUIONES_VOZ.md` y en el guion de cada uno (`docs/guiones/<nombre>.md`, unos 15 minutos):
+
+| Bloque | Qué se graba | Archivos | Qué mide |
+|---|---|---|---|
+| A | 30 frases del corpus (2 por intención, 5 rechazos y las 5 órdenes de 9.4), **todos los hablantes** (diseño cruzado) | `data/voz/<n>/N.wav` | Intención, éxito y rechazo por hablante en 4 condiciones de ruido sintético |
+| B | 6 consignas dichas con sus propias palabras | `data/voz/<n>/LN.wav` | Generalización a frases que el intérprete nunca vio (no ajustar el intérprete con ellas) |
+| C | 5 frases del bloque A en un lugar con ruido real | `data/voz/<n>_ruido/N.wav` | Robustez con ruido no sintético |
+| D | 5 órdenes de la sección 9.4 por micrófono en el simulador | registro CSV automático | Latencia de fin de habla a acción y comparación de la sincronía labial |
+
+Desde el celular: `tools/voz/convertir.sh <carpeta> <nombre>` (y `<nombre>_ruido` para el bloque C); necesita
+`ffmpeg` o GStreamer. Luego `./build/voice_eval` → `results/voice_eval_audio.json` (secciones `condiciones`,
+`libres` y `hablantes_info`) y `results/voice_eval_confusion.txt` (una matriz para el guion fijo y otra para las libres).
+
+## Costo de la IA
+
+Ver `docs/SERVICIOS.md`. Por sesión hay un tope de 150 llamadas y 2 USD (`GRAFIK_CLAUDE_MAX_LLAMADAS`,
+`GRAFIK_CLAUDE_MAX_USD`); el costo se calcula con el campo `usage` de cada respuesta y se muestra en la consola.
+Al llegar al tope se usa el intérprete local y se registra el motivo.

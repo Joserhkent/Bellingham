@@ -1,0 +1,305 @@
+{
+ "descripcion": "Generado por tools/voz/generar_guiones.py: frases tal como las graba jean (sin auto-referencias).",
+ "frases": [
+  {
+   "texto": "Joserh ve al laboratorio C",
+   "intencion": "moverse",
+   "destino": "P3_LAB_C",
+   "aceptar": true
+  },
+  {
+   "texto": "Joaquin, dirigete a la sala de profesores",
+   "intencion": "moverse",
+   "destino": "P3_SALA_PROFESORES",
+   "aceptar": true
+  },
+  {
+   "texto": "Alex camina hasta la direccion de escuela",
+   "intencion": "moverse",
+   "destino": "P3_DIRECCION_ESCUELA",
+   "aceptar": true
+  },
+  {
+   "texto": "Arnold anda al laboratorio D de electronica",
+   "intencion": "moverse",
+   "destino": "P1_LAB_D_ELECTRONICA",
+   "aceptar": true
+  },
+  {
+   "texto": "Joaquin baja al primer piso",
+   "intencion": "moverse",
+   "destino": "1",
+   "aceptar": true
+  },
+  {
+   "texto": "Kent muevete al aula info 6",
+   "intencion": "moverse",
+   "destino": "P3_AULA_INFO_6",
+   "aceptar": true
+  },
+  {
+   "texto": "Joserh detente",
+   "intencion": "detenerse",
+   "aceptar": true
+  },
+  {
+   "texto": "Joaquin para ahi",
+   "intencion": "detenerse",
+   "aceptar": true
+  },
+  {
+   "texto": "todos quietos",
+   "intencion": "detenerse",
+   "aceptar": true
+  },
+  {
+   "texto": "Alex no te muevas",
+   "intencion": "detenerse",
+   "aceptar": true
+  },
+  {
+   "texto": "Joaquin sigue a Joserh",
+   "intencion": "seguir",
+   "destino": "joserh",
+   "aceptar": true
+  },
+  {
+   "texto": "Arnold acompana a Alex",
+   "intencion": "seguir",
+   "destino": "alex",
+   "aceptar": true
+  },
+  {
+   "texto": "Joaquin ve detras de Alex",
+   "intencion": "seguir",
+   "destino": "alex",
+   "aceptar": true
+  },
+  {
+   "texto": "Joserh siguete a ti mismo",
+   "intencion": "seguir",
+   "aceptar": false
+  },
+  {
+   "texto": "inspecciona el laboratorio A",
+   "intencion": "inspeccionar",
+   "destino": "P3_LAB_A",
+   "aceptar": true
+  },
+  {
+   "texto": "revisa la sala de profesores",
+   "intencion": "inspeccionar",
+   "destino": "P3_SALA_PROFESORES",
+   "aceptar": true
+  },
+  {
+   "texto": "muestrame la salida principal",
+   "intencion": "inspeccionar",
+   "destino": "EXIT_P1_PRINCIPAL",
+   "aceptar": true
+  },
+  {
+   "texto": "examina a Arnold",
+   "intencion": "inspeccionar",
+   "aceptar": true
+  },
+  {
+   "texto": "donde esta Joaquin",
+   "intencion": "localizar",
+   "aceptar": true
+  },
+  {
+   "texto": "localiza a Joaquin",
+   "intencion": "localizar",
+   "aceptar": true
+  },
+  {
+   "texto": "ubica el departamento academico",
+   "intencion": "localizar",
+   "destino": "P3_DEP_ACADEMICO",
+   "aceptar": true
+  },
+  {
+   "texto": "encuentra a Alex y a Arnold",
+   "intencion": "localizar",
+   "aceptar": true
+  },
+  {
+   "texto": "evacuen todos",
+   "intencion": "evacuar",
+   "aceptar": true
+  },
+  {
+   "texto": "inicia la evacuacion del edificio",
+   "intencion": "evacuar",
+   "aceptar": true
+  },
+  {
+   "texto": "Joserh evacua por la salida posterior",
+   "intencion": "evacuar",
+   "destino": "EXIT_P1_POSTERIOR",
+   "aceptar": true
+  },
+  {
+   "texto": "Joaquin sal por el puente del segundo piso",
+   "intencion": "evacuar",
+   "aceptar": false
+  },
+  {
+   "texto": "bloquea la escalera posterior",
+   "intencion": "bloquear_ruta",
+   "destino": "ESCALERA_POSTERIOR",
+   "aceptar": true
+  },
+  {
+   "texto": "cierra la salida del hall derecho",
+   "intencion": "bloquear_ruta",
+   "destino": "EXIT_P1_HALL_DERECHO",
+   "aceptar": true
+  },
+  {
+   "texto": "desbloquea la escalera posterior",
+   "intencion": "bloquear_ruta",
+   "destino": "ESCALERA_POSTERIOR",
+   "aceptar": true
+  },
+  {
+   "texto": "bloquea la escalera principal y la escalera posterior",
+   "intencion": "bloquear_ruta",
+   "aceptar": false
+  },
+  {
+   "texto": "bloquea el laboratorio C",
+   "intencion": "bloquear_ruta",
+   "destino": "P3_LAB_C",
+   "aceptar": false
+  },
+  {
+   "texto": "enciende las luces de emergencia",
+   "intencion": "activar_luces",
+   "aceptar": true
+  },
+  {
+   "texto": "apaga las luces",
+   "intencion": "activar_luces",
+   "aceptar": true
+  },
+  {
+   "texto": "prende la linterna",
+   "intencion": "activar_luces",
+   "aceptar": true
+  },
+  {
+   "texto": "activa la iluminacion normal",
+   "intencion": "activar_luces",
+   "aceptar": true
+  },
+  {
+   "texto": "cual es el estado de la evacuacion",
+   "intencion": "consultar_estado",
+   "aceptar": true
+  },
+  {
+   "texto": "cuantas personas faltan evacuar",
+   "intencion": "consultar_estado",
+   "aceptar": true
+  },
+  {
+   "texto": "dame un reporte de la situacion",
+   "intencion": "consultar_estado",
+   "aceptar": true
+  },
+  {
+   "texto": "como va todo",
+   "intencion": "consultar_estado",
+   "aceptar": true
+  },
+  {
+   "texto": "compara las rutas a la salida principal y a la salida posterior",
+   "intencion": "comparar_rutas",
+   "aceptar": true
+  },
+  {
+   "texto": "que ruta es mejor para Joaquin",
+   "intencion": "comparar_rutas",
+   "aceptar": true
+  },
+  {
+   "texto": "cual salida esta mas cerca",
+   "intencion": "comparar_rutas",
+   "aceptar": true
+  },
+  {
+   "texto": "compara la escalera principal con la posterior",
+   "intencion": "comparar_rutas",
+   "aceptar": true
+  },
+  {
+   "texto": "Joserh ve al incendio",
+   "intencion": "moverse",
+   "aceptar": false
+  },
+  {
+   "texto": "manda a todos al aula de fisica",
+   "intencion": "moverse",
+   "aceptar": false
+  },
+  {
+   "texto": "Pedro ve al laboratorio C",
+   "intencion": "moverse",
+   "aceptar": false
+  },
+  {
+   "texto": "ve al cuarto piso",
+   "intencion": "moverse",
+   "aceptar": false
+  },
+  {
+   "texto": "hazme un sandwich",
+   "intencion": "desconocido",
+   "aceptar": false
+  },
+  {
+   "texto": "apaga las luces de emergencia",
+   "intencion": "activar_luces",
+   "aceptar": false,
+   "requiere_alarma": true
+  },
+  {
+   "texto": "Dirigete al laboratorio, verifica si la salida esta bloqueada y busca una ruta alternativa",
+   "intencion": "moverse",
+   "aceptar": true,
+   "compuesta": true
+  },
+  {
+   "texto": "Simula un incendio cerca de la escalera y dime cuantos agentes no pueden evacuar",
+   "intencion": "simular_emergencia",
+   "aceptar": true,
+   "compuesta": true
+  },
+  {
+   "texto": "Acompana al avatar mas alejado de la salida y explica por que elegiste esa ruta",
+   "intencion": "seguir",
+   "aceptar": true,
+   "compuesta": true
+  },
+  {
+   "texto": "Apaga las luces principales, activa las de emergencia y compara la visibilidad",
+   "intencion": "activar_luces",
+   "aceptar": true,
+   "compuesta": true
+  },
+  {
+   "texto": "Detente, cancela la orden anterior y dime tu posicion actual",
+   "intencion": "detenerse",
+   "aceptar": true,
+   "compuesta": true
+  },
+  {
+   "texto": "Se ha producido un incendio en el acceso principal. Identifica a las personas en mayor riesgo, calcula rutas alternativas y explicame tu decision",
+   "intencion": "simular_emergencia",
+   "aceptar": true,
+   "compuesta": true
+  }
+ ]
+}

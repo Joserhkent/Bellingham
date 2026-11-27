@@ -1,83 +1,104 @@
-# Guiones de voz por integrante
+# Guiones de voz
 
-Archivo generado por `tools/voz/generar_guiones.py` a partir de `tests/data/voice_corpus.json`.
+Archivo generado por `tools/voz/generar_guiones.py` a partir de `tests/data/voice_corpus.json` y `tests/data/voice_libres.json`. No lo edites a mano: cambia el corpus y vuelve a generarlo.
 
-## Quién graba qué
+**Versión para imprimir o enviar:** `docs/guiones/Guiones_de_voz.pdf`, un solo PDF con una sección por persona, generado con `tools/voz/guiones_pdf.py` (requiere `reportlab`).
 
-Cada frase la graban **3 integrantes distintos** (el enunciado pide al menos tres hablantes). Cada integrante tiene su guion, con solo sus frases:
+**Nadie se nombra a sí mismo.** Si una frase menciona a quien la graba, su guion la trae con el nombre de otro integrante (y la etiqueta esperada cambia igual, en `tests/data/voz_hablantes/`). Por eso las tablas de abajo son las frases base y cada guion personal puede variar en el nombre.
 
-- [Joserh Kent](guiones/joserh.md): 33 frases → carpeta `data/voz/joserh/`
-- [Jean Pierre](guiones/jean.md): 33 frases → carpeta `data/voz/jean/`
-- [Joaquin Charcape](guiones/joaquin.md): 33 frases → carpeta `data/voz/joaquin/`
-- [Alex Velasquez](guiones/alex.md): 33 frases → carpeta `data/voz/alex/`
-- [Arnold Vasquez](guiones/arnold.md): 33 frases → carpeta `data/voz/arnold/`
+## Qué pide el enunciado y cómo se cubre
 
-| N.º | Frase | La graban |
-|---|---|---|
-| 0 | Joserh ve al laboratorio C | Joserh, Jean, Joaquin |
-| 1 | Jean, dirígete a la sala de profesores | Jean, Joaquin, Alex |
-| 2 | Alex camina hasta la dirección de escuela | Joaquin, Alex, Arnold |
-| 3 | Arnold anda al laboratorio D de electrónica | Joserh, Alex, Arnold |
-| 4 | Joaquin baja al primer piso | Joserh, Jean, Arnold |
-| 5 | Kent muévete al aula info 6 | Joserh, Jean, Joaquin |
-| 6 | Joserh detente | Jean, Joaquin, Alex |
-| 7 | Jean para ahí | Joaquin, Alex, Arnold |
-| 8 | Todos quietos | Joserh, Alex, Arnold |
-| 9 | Alex no te muevas | Joserh, Jean, Arnold |
-| 10 | Jean sigue a Joserh | Joserh, Jean, Joaquin |
-| 11 | Arnold acompaña a Alex | Jean, Joaquin, Alex |
-| 12 | Joaquin ve detrás de Jean | Joaquin, Alex, Arnold |
-| 13 | Joserh síguete a ti mismo | Joserh, Alex, Arnold |
-| 14 | Inspecciona el laboratorio A | Joserh, Jean, Arnold |
-| 15 | Revisa la sala de profesores | Joserh, Jean, Joaquin |
-| 16 | Muéstrame la salida principal | Jean, Joaquin, Alex |
-| 17 | Examina a Arnold | Joaquin, Alex, Arnold |
-| 18 | ¿Dónde está Jean? | Joserh, Alex, Arnold |
-| 19 | Localiza a Joaquin | Joserh, Jean, Arnold |
-| 20 | Ubica el departamento académico | Joserh, Jean, Joaquin |
-| 21 | Encuentra a Alex y a Arnold | Jean, Joaquin, Alex |
-| 22 | Evacúen todos | Joaquin, Alex, Arnold |
-| 23 | Inicia la evacuación del edificio | Joserh, Alex, Arnold |
-| 24 | Joserh evacúa por la salida posterior | Joserh, Jean, Arnold |
-| 25 | Jean sal por el puente del segundo piso | Joserh, Jean, Joaquin |
-| 26 | Bloquea la escalera posterior | Jean, Joaquin, Alex |
-| 27 | Cierra la salida del hall derecho | Joaquin, Alex, Arnold |
-| 28 | Desbloquea la escalera posterior | Joserh, Alex, Arnold |
-| 29 | Bloquea la escalera principal y la escalera posterior | Joserh, Jean, Arnold |
-| 30 | Bloquea el laboratorio C | Joserh, Jean, Joaquin |
-| 31 | Enciende las luces de emergencia | Jean, Joaquin, Alex |
-| 32 | Apaga las luces | Joaquin, Alex, Arnold |
-| 33 | Prende la linterna | Joserh, Alex, Arnold |
-| 34 | Activa la iluminación normal | Joserh, Jean, Arnold |
-| 35 | ¿Cuál es el estado de la evacuación? | Joserh, Jean, Joaquin |
-| 36 | ¿Cuántas personas faltan evacuar? | Jean, Joaquin, Alex |
-| 37 | Dame un reporte de la situación | Joaquin, Alex, Arnold |
-| 38 | ¿Cómo va todo? | Joserh, Alex, Arnold |
-| 39 | Compara las rutas a la salida principal y a la salida posterior | Joserh, Jean, Arnold |
-| 40 | ¿Qué ruta es mejor para Jean? | Joserh, Jean, Joaquin |
-| 41 | ¿Cuál salida está más cerca? | Jean, Joaquin, Alex |
-| 42 | Compara la escalera principal con la posterior | Joaquin, Alex, Arnold |
-| 43 | Joserh ve al incendio | Joserh, Alex, Arnold |
-| 44 | Manda a todos al aula de física | Joserh, Jean, Arnold |
-| 45 | Pedro ve al laboratorio C | Joserh, Jean, Joaquin |
-| 46 | Ve al cuarto piso | Jean, Joaquin, Alex |
-| 47 | Hazme un sándwich | Joaquin, Alex, Arnold |
-| 48 | Apaga las luces de emergencia | Joserh, Alex, Arnold |
-| 49 | Dirígete al laboratorio, verifica si la salida está bloqueada y busca una ruta alternativa | Joserh, Jean, Arnold |
-| 50 | Simula un incendio cerca de la escalera y dime cuántos agentes no pueden evacuar | Joserh, Jean, Joaquin |
-| 51 | Acompaña al avatar más alejado de la salida y explica por qué elegiste esa ruta | Jean, Joaquin, Alex |
-| 52 | Apaga las luces principales, activa las de emergencia y compara la visibilidad | Joaquin, Alex, Arnold |
-| 53 | Detente, cancela la orden anterior y dime tu posición actual | Joserh, Alex, Arnold |
-| 54 | Se ha producido un incendio en el acceso principal. Identifica a las personas en mayor riesgo, calcula rutas alternativas y explícame tu decisión | Joserh, Jean, Arnold |
+| Requisito (9.2 / 9.3) | Cómo se cubre |
+|---|---|
+| Al menos tres hablantes voluntarios | Graban los 5 integrantes (con 3 completos ya se cumple). |
+| Diez intenciones con formulaciones alternativas | Bloque A: de 4 a 6 formulaciones por intención. Bloque B: formulaciones de cada hablante, que el sistema nunca vio. |
+| Condiciones de ruido diferenciadas | Bloque A con ruido sintético controlado (limpio, blanco 20 dB, murmullo 10 y 5 dB) y bloque C con ruido real. |
+| Matriz de confusión / tabla de errores | `results/voice_eval_confusion.txt`, una para el guion fijo y otra para la formulación libre. |
+| Tasa de éxito, rechazo correcto | `results/voice_eval_audio.json`, por hablante y condición. |
+| Latencia de fin de habla a acción | Bloque D, registrada en `logs/voz/interacciones_<fecha>.csv`. |
+| Comparar con y sin sincronía labial | Bloque D, los tres modos de la consola. |
+
+## Diseño
+
+- **Bloque A, guion fijo (30 frases):** todos graban todas (cambiando el nombre propio por el de un compañero). Al ser un diseño cruzado (cada hablante dice las mismas frases), la diferencia entre hablantes no se confunde con la dificultad de las frases.
+- **Bloque B, con sus propias palabras (6 consignas):** mide la generalización. El bloque A se escribió mientras se ajustaba el intérprete local, así que su 100 % en texto está sobreajustado. **No se debe ajustar el intérprete mirando estas grabaciones.**
+- **Bloque C, ruido real (5 frases):** una por intención y un rechazo, en un lugar ruidoso.
+- **Bloque D, en vivo (5 órdenes de la sección 9.4):** con el micrófono en el simulador.
+- El orden de lectura está barajado por hablante para que el cansancio no caiga siempre en las mismas frases.
+
+## Guiones
+
+- [Joserh Kent](guiones/joserh.md) → `data/voz/joserh/` y `data/voz/joserh_ruido/`
+- [Jean Pierre](guiones/jean.md) → `data/voz/jean/` y `data/voz/jean_ruido/`
+- [Joaquin Charcape](guiones/joaquin.md) → `data/voz/joaquin/` y `data/voz/joaquin_ruido/`
+- [Alex Velasquez](guiones/alex.md) → `data/voz/alex/` y `data/voz/alex_ruido/`
+- [Arnold Vasquez](guiones/arnold.md) → `data/voz/arnold/` y `data/voz/arnold_ruido/`
+
+## Consentimiento (9.5)
+
+Antes de grabar, cada hablante firma una línea como esta (papel o mensaje escrito, que guarda el líder):
+
+> Autorizo que mi voz se grabe para evaluar el reconocimiento de voz del proyecto de Computación Gráfica 2026. Las grabaciones se guardan solo en la computadora del equipo, no se suben al repositorio (`data/voz/` y `*.wav` están en `.gitignore`) y se borran al terminar el curso o cuando lo pida.
+
+Para borrar las grabaciones de alguien: `rm -r data/voz/<hablante> data/voz/<hablante>_ruido`. Los registros de la consola se borran con «Borrar todo» en la pestaña de privacidad.
 
 ## Formato de los archivos
 
-- **WAV PCM, 16 000 Hz, mono, 16 bits.** Es lo que usa Whisper; otro formato se convierte.
-- **Nombre = número de la frase**, sin ceros a la izquierda: `0.wav`, `5.wav`, `54.wav`.
-- **Ruta:** `data/voz/<integrante>/<n>.wav`, con la carpeta en minúsculas y sin tildes: `joserh`, `jean`, `joaquin`, `alex`, `arnold`.
-- **Un archivo por frase**, con medio segundo de silencio antes y después.
-- Graba en un lugar **silencioso**, a 30–50 cm del micrófono y con voz normal. El ruido (blanco a 20 dB y murmullo a 10 y 5 dB) lo añade `voice_eval`, así que no hay que grabar con ruido.
-- Sirve el celular: graba en cualquier formato, nombra cada archivo con su número y convierte toda la carpeta con `tools/voz/convertir.sh <carpeta_origen> <integrante>`, que usa `ffmpeg -i N.m4a -ar 16000 -ac 1 -sample_fmt s16 N.wav`.
-- Otra opción: en la consola de voz del simulador, marca «Autorizo usar el micrófono» y «Guardar grabaciones», y luego renombra los archivos `turno_k.wav` según la tabla.
+- **WAV PCM, 16 000 Hz, mono, 16 bits.** `tools/voz/convertir.sh` convierte cualquier formato del celular (necesita `ffmpeg` o GStreamer: `sudo apt install ffmpeg`).
+- **Nombres:** `N.wav` para los bloques A y C, `LN.wav` para el bloque B; sin ceros a la izquierda.
+- **Carpetas:** en minúsculas y sin tildes: `data/voz/jean/`, `data/voz/jean_ruido/`.
 
-Luego ejecuta `./build/voice_eval`. Detecta las carpetas, evalúa a cada hablante en las 4 condiciones de ruido y escribe `results/voice_eval_audio.json`.
+## Evaluar
+
+```bash
+./build/voice_eval          # results/voice_eval_audio.json y results/voice_eval_confusion.txt
+GRAFIK_EVAL_FALLOS=1 ./build/voice_eval   # además lista cada fallo con lo que oyó Whisper
+```
+
+`voice_eval` detecta las carpetas solo: las normales se evalúan en las 4 condiciones de ruido sintético, las `_ruido` tal como se grabaron, y los archivos `L*.wav` aparte, como «libres». Si falta una frase, se omite.
+
+## Frases del bloque A
+
+| N.º | Frase | Intención esperada | ¿Se ejecuta? |
+|---|---|---|---|
+| 0 | Joserh ve al laboratorio C | moverse | sí |
+| 2 | Alex camina hasta la dirección de escuela | moverse | sí |
+| 6 | Joserh detente | detenerse | sí |
+| 8 | Todos quietos | detenerse | sí |
+| 10 | Jean sigue a Joserh | seguir | sí |
+| 11 | Arnold acompaña a Alex | seguir | sí |
+| 14 | Inspecciona el laboratorio A | inspeccionar | sí |
+| 15 | Revisa la sala de profesores | inspeccionar | sí |
+| 18 | ¿Dónde está Jean? | localizar | sí |
+| 19 | Localiza a Joaquin | localizar | sí |
+| 22 | Evacúen todos | evacuar | sí |
+| 24 | Joserh evacúa por la salida posterior | evacuar | sí |
+| 26 | Bloquea la escalera posterior | bloquear_ruta | sí |
+| 27 | Cierra la salida del hall derecho | bloquear_ruta | sí |
+| 31 | Enciende las luces de emergencia | activar_luces | sí |
+| 32 | Apaga las luces | activar_luces | sí |
+| 35 | ¿Cuál es el estado de la evacuación? | consultar_estado | sí |
+| 36 | ¿Cuántas personas faltan evacuar? | consultar_estado | sí |
+| 39 | Compara las rutas a la salida principal y a la salida posterior | comparar_rutas | sí |
+| 41 | ¿Cuál salida está más cerca? | comparar_rutas | sí |
+| 30 | Bloquea el laboratorio C | bloquear_ruta | no (rechazo correcto) |
+| 43 | Joserh ve al incendio | moverse | no (rechazo correcto) |
+| 44 | Manda a todos al aula de física | moverse | no (rechazo correcto) |
+| 45 | Pedro ve al laboratorio C | moverse | no (rechazo correcto) |
+| 47 | Hazme un sándwich | desconocido | no (rechazo correcto) |
+| 49 | Dirígete al laboratorio, verifica si la salida está bloqueada y busca una ruta alternativa | moverse | sí |
+| 50 | Simula un incendio cerca de la escalera y dime cuántos agentes no pueden evacuar | simular_emergencia | sí |
+| 51 | Acompaña al avatar más alejado de la salida y explica por qué elegiste esa ruta | seguir | sí |
+| 52 | Apaga las luces principales, activa las de emergencia y compara la visibilidad | activar_luces | sí |
+| 53 | Detente, cancela la orden anterior y dime tu posición actual | detenerse | sí |
+
+## Consignas del bloque B
+
+| Archivo | Consigna | Intención esperada | ¿Se ejecuta? |
+|---|---|---|---|
+| L0 | Pide que Alex vaya a la sala de profesores. | moverse | sí |
+| L3 | Pide que alguien revise el laboratorio C. | inspeccionar | sí |
+| L5 | Ordena que todas las personas salgan del edificio. | evacuar | sí |
+| L7 | Pide que se enciendan las luces de emergencia. | activar_luces | sí |
+| L9 | Pregunta qué salida conviene más: la principal o la posterior. | comparar_rutas | sí |
+| L11 | Pide algo que no tenga nada que ver con el simulador, por ejemplo que ponga música (debe rechazarse). | desconocido | no |

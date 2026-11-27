@@ -2,7 +2,7 @@
 
 **Proyecto:** Gemelo Digital Inteligente para Simulación y Evacuación de Emergencia  
 **Curso:** Computación Gráfica (UNT 2026)  
-**Profesor:** [Pendiente de confirmación]  
+**Profesor:** Ing. José Luis Peralta Luján  
 **Equipo de Desarrollo:**  
 - Joserh Kent (Líder / Coordinador)  
 - Jean Pierre  
@@ -18,15 +18,15 @@
 La **Fase 3** traslada el gemelo digital desde una maqueta esquemática provisional hacia el **entorno real arquitectónico del Pabellón de la Escuela Profesional de Informática de la Universidad Nacional de Trujillo (UNT)**, específicamente su **Tercer Piso (Piso 3)**:
 
 1. **Protocolo y Kit de Campo:**  
-   Se diseñó una metodología rigurosa de levantamiento de datos físicos en campo, materializada en [`docs/campo/guia_medicion.md`](file:///home/joserh-kent/Escritorio/proyectos/grafiK/docs/campo/guia_medicion.md) y [`docs/campo/guia_medicion.pdf`](file:///home/joserh-kent/Escritorio/proyectos/grafiK/docs/campo/guia_medicion.pdf) (documento formal de 26 cotas con croquis y tolerancias de $\pm 1\text{ cm}$ para vanos, $\pm 2\text{ cm}$ para ambientes y $\pm 10\text{ cm}$ para dimensiones exteriores).
+   Se diseñó una metodología rigurosa de levantamiento de datos físicos en campo, materializada en [`docs/campo/guia_medicion.md`](../../docs/campo/guia_medicion.md) y [`docs/campo/guia_medicion.pdf`](../../docs/campo/guia_medicion.pdf) (documento formal de 26 cotas con croquis y tolerancias de $\pm 1\text{ cm}$ para vanos, $\pm 2\text{ cm}$ para ambientes y $\pm 10\text{ cm}$ para dimensiones exteriores).
 2. **Trazabilidad Absoluta y Regla Anti-Invención:**  
-   Cumpliendo estrictamente la regla *"NO inventar datos físicos"*, ninguna cota se marca falsamente como medida. Las 23 cotas actuales están registradas en [`assets/data/pabellon_piso3.json`](file:///home/joserh-kent/Escritorio/proyectos/grafiK/assets/data/pabellon_piso3.json) con metadatos auditables (`id`, `valor`, `fuente`, `fecha`, `responsable`) y exportadas en [`assets/data/resumen_fuentes_piso3.json`](file:///home/joserh-kent/Escritorio/proyectos/grafiK/assets/data/resumen_fuentes_piso3.json), reportando con total transparencia: **0 medidas físicas (0.0%) y 23 estimadas (100.0%)** sujetas a calibración de campo.
+   Cumpliendo estrictamente la regla *"NO inventar datos físicos"*, ninguna cota se marca falsamente como medida. Las 23 cotas actuales están registradas en [`assets/data/pabellon_piso3.json`](../../assets/data/pabellon_piso3.json) con metadatos auditables (`id`, `valor`, `fuente`, `fecha`, `responsable`) y exportadas en [`assets/data/resumen_fuentes_piso3.json`](../../assets/data/resumen_fuentes_piso3.json), reportando con total transparencia: **0 medidas físicas (0.0%) y 23 estimadas (100.0%)** sujetas a calibración de campo.
 3. **Generador Procedural en Blender / Standalone (`build_environment.py`):**  
-   Herramienta dual ejecutable en Blender (`blender --background --python`) o en Python puro, que audita fuentes, emite advertencias para cotas provisionales y sintetiza el archivo Wavefront OBJ [`assets/models/pabellon_informatica_p3.obj`](file:///home/joserh-kent/Escritorio/proyectos/grafiK/assets/models/pabellon_informatica_p3.obj) ($69.28\text{ m} \times 22.90\text{ m} \times 2.80\text{ m}$) con vanos de puertas recortados exactamente (con dintel superior y espacio abierto de piso a $2.10\text{ m}$) y pasillo central despejado de $63\text{ m} \times 2.40\text{ m}$.
+   Herramienta dual ejecutable en Blender (`blender --background --python`) o en Python puro, que audita fuentes, emite advertencias para cotas provisionales y sintetiza el archivo Wavefront OBJ [`assets/models/pabellon_informatica_p3.obj`](../../assets/models/pabellon_informatica_p3.obj) ($69.28\text{ m} \times 22.90\text{ m} \times 2.80\text{ m}$) con vanos de puertas recortados exactamente (con dintel superior y espacio abierto de piso a $2.10\text{ m}$) y pasillo central despejado de $63\text{ m} \times 2.40\text{ m}$.
 4. **Grafo de Navegación Definitivo (25/25 Aristas Despejadas):**  
    A diferencia de la maqueta provisional (donde 4 aristas atravesaban paredes por carecer de vanos), en el modelo real del pabellón las **25 aristas evaluadas resultaron 100% despejadas** ante la prueba de Möller-Trumbore a $y = 1.0\text{ m}$ (0 colisiones con muros).
 5. **Aceleración Espacial BVH (Bounding Volume Hierarchy):**  
-   Implementación completa en C++ ([`src/core/BVH.h`](file:///home/joserh-kent/Escritorio/proyectos/grafiK/src/core/BVH.h) y [`src/core/BVH.cpp`](file:///home/joserh-kent/Escritorio/proyectos/grafiK/src/core/BVH.cpp)) con partición espacial basada en el eje mayor, travesía no recursiva con pila estática de 64 niveles en $O(\log N)$, y conmutación en vivo en el Inspector. Reduce en un **$93.5\%$** las pruebas de triángulos de Möller-Trumbore y ofrece un speedup observado de **$5.59\times$**.
+   Implementación completa en C++ ([`src/core/BVH.h`](../../src/core/BVH.h) y [`src/core/BVH.cpp`](../../src/core/BVH.cpp)) con partición espacial basada en el eje mayor, travesía no recursiva con pila estática de 64 niveles en $O(\log N)$, y conmutación en vivo en el Inspector. Reduce en un **$93.5\%$** las pruebas de triángulos de Möller-Trumbore y ofrece un speedup observado de **$5.59\times$**.
 
 ---
 

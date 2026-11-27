@@ -19,11 +19,21 @@ public:
         std::string effort{"low"};        // baja latencia: la tarea es extracción, no razonamiento largo
         long timeoutMs{8000};             // al vencer se usa el intérprete de reglas
         int maxTokens{4096};
+        // Límites de costo por sesión (sección 3 y 9.5). Al alcanzarlos se usa el intérprete local de reglas.
+        // Variables de entorno: GRAFIK_CLAUDE_MAX_LLAMADAS y GRAFIK_CLAUDE_MAX_USD.
+        int maxCallsPerSession{150};
+        double maxUsdPerSession{2.0};
+        // Precios de lista de claude-opus-5-5 en USD por millón de tokens (noviembre de 2026; ver docs/SERVICIOS.md)
+        double usdPerMInput{4.0};
+        double usdPerMOutput{20.0};
+        double usdPerMCacheRead{0.20};
+        double usdPerMCacheWrite{5.0};    // escritura de caché de 5 min = 1.25 x entrada
     };
 
     explicit LlmInterpreter(const VoiceContext& ctx);
 
-    bool available() const { return !m_apiKey.empty() && m_enabled; }
+    bool available() const { return !m_apiKey.empty() && m_enabled && !budgetExhausted(); }
+    bool budgetExhausted() const;
     void setEnabled(bool e) { m_enabled = e; }
     bool enabled() const { return m_enabled; }
     bool hasKey() const { return !m_apiKey.empty(); }
@@ -37,6 +47,10 @@ public:
     int calls() const { return m_calls; }
     int failures() const { return m_failures; }
     std::string lastError() const { return m_lastError; }
+    // Tokens facturados en la sesión (campo usage de cada respuesta) y costo estimado con los precios de config
+    long long inputTokens() const { return m_inTok; }
+    long long outputTokens() const { return m_outTok; }
+    double costUsd() const;
 
 private:
     std::string systemPrompt() const;
@@ -45,7 +59,8 @@ private:
     std::string m_apiKey;
     std::atomic<bool> m_enabled{true};
     std::atomic<bool> m_cancel{false};
-    int m_calls{0};
-    int m_failures{0};
+    std::atomic<int> m_calls{0};
+    std::atomic<int> m_failures{0};
+    std::atomic<long long> m_inTok{0}, m_outTok{0}, m_cacheReadTok{0}, m_cacheWriteTok{0};
     std::string m_lastError;
 };

@@ -21,6 +21,15 @@
 > - Los datos biométricos crudos y fotografías de alta resolución están estrictamente protegidos y excluidos del repositorio público mediante `.gitignore`.
 > - Se permite el uso de mallas estilizadas de baja/media carga poligonal con vestimenta institucional y texturizado fotográfico proyectado.
 
+### Texto de consentimiento (firma cada integrante antes de entregar fotos)
+
+> Autorizo que mis fotografías se usen para crear mi avatar 3D en el proyecto de Computación Gráfica 2026. Las
+> fotos originales se guardan solo en la computadora del equipo (`data/avatares/`, excluido del repositorio), no se
+> publican y se borran al terminar el curso o cuando lo pida. El avatar resultante puede mostrarse en la
+> sustentación y en el video del proyecto.
+>
+> Nombre, fecha y firma.
+
 ### Rutas Protegidas en `.gitignore`
 Se confirmó y verificó que las siguientes rutas están excluidas del control de versiones:
 ```gitignore
@@ -61,7 +70,7 @@ flowchart LR
     A["1. Captura Fotográfica (4 vistas)"] --> B["2. Malla Base y Retopología"]
     B --> C["3. Despliegue UV en Plano"]
     C --> D["4. Proyección Tri-Planar de Textura"]
-    D --> E["5. Rigging (22 Huesos)"]
+    D --> E["5. Rigging (22-23 Huesos)"]
     E --> F["6. Integración en Motor OpenGL"]
 ```
 
@@ -84,7 +93,7 @@ El mapeo de la cabeza combina las 3 fotografías mediante pesos de mezcla basado
 
 ## 4. Vinculación al Esqueleto (Rigging) y Asignación de Pesos
 
-La malla reconstruida de cada integrante se vincula al esqueleto jerárquico estándar de 22 huesos definido en [AnimData.h](file:///home/joserh-kent/Escritorio/proyectos/grafiK/src/anim/AnimData.h):
+La malla reconstruida de cada integrante se vincula al esqueleto jerárquico estándar (22 huesos en los avatares provisionales y 23 en los GLB actuales del equipo, siempre con `Jaw`) definido en [AnimData.h](../../src/anim/AnimData.h):
 
 1. **Articulación de Cabeza (`Head`, ID 4):** Controla el cráneo, ojos, orejas y cabello.
 2. **Articulación de Mandíbula (`Jaw`, ID 21):** Controla el labio inferior, barbilla y apertura bucal para sincronización de visemas.

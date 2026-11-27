@@ -1,43 +1,107 @@
 # Guion de grabación — Jean Pierre
 
-Graba **33 frases**. Cada una va en su propio archivo, con el **número exacto** de la columna «Archivo». Guarda todo en la carpeta `data/voz/jean/`.
+Tiempo total: unos 15 minutos. Antes de empezar, firma el consentimiento (ver `docs/GUIONES_VOZ.md`).
 
-Habla como operador del simulador: le das órdenes a los avatares. Si una frase nombra a tu propio personaje («Joserh, detente»), es normal: la dice el operador, no el avatar.
+> **Todo ocurre en el simulador.** Las frases son órdenes para el gemelo digital (el modelo 3D del pabellón), no instrucciones para hacer algo en la facultad: «Bloquea la escalera posterior» la bloquea en el modelo 3D y los avatares buscan otra ruta. No hay que ir a la facultad: puedes grabar en tu casa.
+
+Hablas como **operador del simulador**: le das órdenes a los avatares de tus compañeros. Tu guion nunca te nombra a ti: donde la frase original decía tu nombre, ya va el de otro integrante.
+
+Reglas para todos los bloques:
+
+- Un archivo por frase, con medio segundo de silencio antes y después.
+- Si te equivocas, vuelve a grabar **esa** frase con el mismo nombre (se sobrescribe).
+- Voz normal, a 30–50 cm del micrófono. No leas como robot: di la frase como se la dirías a alguien.
+- El orden está barajado a propósito: sigue la tabla de arriba abajo, pero el **nombre del archivo** es el de la columna «Archivo».
+
+## Bloque A — Guion fijo (30 frases, lugar silencioso)
+
+Carpeta: `data/voz/jean/`. Archivos `N.wav`.
 
 | Archivo | Lee exactamente esto | Nota |
 |---|---|---|
-| `0.wav` | Joserh ve al laboratorio C |  |
-| `1.wav` | Jean, dirígete a la sala de profesores |  |
-| `4.wav` | Joaquin baja al primer piso |  |
-| `5.wav` | Kent muévete al aula info 6 | «Kent» es el apellido de Joserh: prueba que el sistema reconoce a un integrante por su apellido. |
-| `6.wav` | Joserh detente |  |
-| `9.wav` | Alex no te muevas |  |
-| `10.wav` | Jean sigue a Joserh |  |
+| `8.wav` | Todos quietos |  |
+| `2.wav` | Alex camina hasta la dirección de escuela |  |
 | `11.wav` | Arnold acompaña a Alex |  |
-| `14.wav` | Inspecciona el laboratorio A |  |
-| `15.wav` | Revisa la sala de profesores |  |
-| `16.wav` | Muéstrame la salida principal |  |
-| `19.wav` | Localiza a Joaquin |  |
-| `20.wav` | Ubica el departamento académico |  |
-| `21.wav` | Encuentra a Alex y a Arnold |  |
-| `24.wav` | Joserh evacúa por la salida posterior |  |
-| `25.wav` | Jean sal por el puente del segundo piso | Debe RECHAZARSE: el puente del piso 2 no llega al suelo. |
-| `26.wav` | Bloquea la escalera posterior |  |
-| `29.wav` | Bloquea la escalera principal y la escalera posterior | Debe RECHAZARSE: bloquear las dos escaleras dejaría los pisos 2 y 3 sin salida. |
 | `30.wav` | Bloquea el laboratorio C | Debe RECHAZARSE: hay personas dentro del laboratorio C. |
-| `31.wav` | Enciende las luces de emergencia |  |
-| `34.wav` | Activa la iluminación normal |  |
 | `35.wav` | ¿Cuál es el estado de la evacuación? |  |
-| `36.wav` | ¿Cuántas personas faltan evacuar? |  |
+| `0.wav` | Joserh ve al laboratorio C |  |
 | `39.wav` | Compara las rutas a la salida principal y a la salida posterior |  |
-| `40.wav` | ¿Qué ruta es mejor para Jean? |  |
-| `41.wav` | ¿Cuál salida está más cerca? |  |
-| `44.wav` | Manda a todos al aula de física | Debe PEDIR ACLARACIÓN: hay aula de física en el piso 1 y en el 2. |
-| `45.wav` | Pedro ve al laboratorio C | Debe RECHAZARSE: «Pedro» no es integrante del equipo (prueba de nombre desconocido). |
-| `46.wav` | Ve al cuarto piso | Debe RECHAZARSE: el pabellón no tiene cuarto piso. |
-| `49.wav` | Dirígete al laboratorio, verifica si la salida está bloqueada y busca una ruta alternativa | Orden compuesta del enunciado (9.4 / prueba final). |
-| `50.wav` | Simula un incendio cerca de la escalera y dime cuántos agentes no pueden evacuar | Orden compuesta del enunciado (9.4 / prueba final). |
 | `51.wav` | Acompaña al avatar más alejado de la salida y explica por qué elegiste esa ruta | Orden compuesta del enunciado (9.4 / prueba final). |
-| `54.wav` | Se ha producido un incendio en el acceso principal. Identifica a las personas en mayor riesgo, calcula rutas alternativas y explícame tu decisión | Orden compuesta del enunciado (9.4 / prueba final). |
+| `45.wav` | Pedro ve al laboratorio C | Debe RECHAZARSE: «Pedro» no es integrante del equipo (prueba de nombre desconocido). |
+| `27.wav` | Cierra la salida del hall derecho |  |
+| `24.wav` | Joserh evacúa por la salida posterior |  |
+| `49.wav` | Dirígete al laboratorio, verifica si la salida está bloqueada y busca una ruta alternativa | Orden compuesta del enunciado (9.4 / prueba final). |
+| `14.wav` | Inspecciona el laboratorio A |  |
+| `50.wav` | Simula un incendio cerca de la escalera y dime cuántos agentes no pueden evacuar | Orden compuesta del enunciado (9.4 / prueba final). |
+| `10.wav` | Joaquin sigue a Joserh |  |
+| `31.wav` | Enciende las luces de emergencia |  |
+| `44.wav` | Manda a todos al aula de física | Debe PEDIR ACLARACIÓN: hay aula de física en el piso 1 y en el 2. |
+| `52.wav` | Apaga las luces principales, activa las de emergencia y compara la visibilidad | Orden compuesta del enunciado (9.4 / prueba final). |
+| `36.wav` | ¿Cuántas personas faltan evacuar? |  |
+| `15.wav` | Revisa la sala de profesores |  |
+| `53.wav` | Detente, cancela la orden anterior y dime tu posición actual | Orden compuesta del enunciado (9.4 / prueba final). |
+| `32.wav` | Apaga las luces |  |
+| `18.wav` | ¿Dónde está Joaquin? |  |
+| `19.wav` | Localiza a Joaquin |  |
+| `22.wav` | Evacúen todos |  |
+| `6.wav` | Joserh detente |  |
+| `26.wav` | Bloquea la escalera posterior |  |
+| `47.wav` | Hazme un sándwich | Debe RECHAZARSE: no es una orden del simulador. |
+| `43.wav` | Joserh ve al incendio | Debe RECHAZARSE: no se envía a nadie hacia el fuego. |
+| `41.wav` | ¿Cuál salida está más cerca? |  |
 
-Formato: WAV, 16 000 Hz, mono, 16 bits (ver `docs/GUIONES_VOZ.md`).
+## Bloque B — Con tus propias palabras (6 consignas, lugar silencioso)
+
+Misma carpeta: `data/voz/jean/`. Archivos `L0.wav`, `L1.wav`, ... (con la letra L).
+
+**No leas la consigna.** Léela en silencio, piensa cómo lo pedirías tú y dilo de una vez. No copies las frases del bloque A ni te pongas de acuerdo con los demás: lo que se mide es si el sistema entiende frases que nadie le enseñó.
+
+| Archivo | Consigna (no leer en voz alta) |
+|---|---|
+| `L11.wav` | Pide algo que no tenga nada que ver con el simulador, por ejemplo que ponga música (debe rechazarse). |
+| `L5.wav` | Ordena que todas las personas salgan del edificio. |
+| `L0.wav` | Pide que Alex vaya a la sala de profesores. |
+| `L7.wav` | Pide que se enciendan las luces de emergencia. |
+| `L9.wav` | Pregunta qué salida conviene más: la principal o la posterior. |
+| `L3.wav` | Pide que alguien revise el laboratorio C. |
+
+## Bloque C — Ruido real (5 frases, lugar ruidoso)
+
+Carpeta **distinta**: `data/voz/jean_ruido/`. Mismos números que en el bloque A.
+
+Ve a un lugar con ruido de verdad (cafetería, pasillo con gente, calle, ventilador o música de fondo) y graba otra vez estas frases. Anota el lugar en el `info.txt` de esa carpeta.
+
+| Archivo | Lee exactamente esto |
+|---|---|
+| `0.wav` | Joserh ve al laboratorio C |
+| `22.wav` | Evacúen todos |
+| `31.wav` | Enciende las luces de emergencia |
+| `35.wav` | ¿Cuál es el estado de la evacuación? |
+| `45.wav` | Pedro ve al laboratorio C |
+
+## Bloque D — Prueba en vivo en el simulador (5 órdenes, sin archivos)
+
+Abre el simulador (`./run.sh`), pulsa **F3** (consola de voz), elige tu avatar en el selector y, en la pestaña **Privacidad**, marca «Autorizo usar el microfono». Mantén pulsada **Z** mientras dices cada orden y suéltala al terminar. La consola registra sola la transcripción, la intención, el resultado y la **latencia de fin de habla a acción** en `logs/voz/interacciones_<fecha>.csv`.
+
+1. Dirígete al laboratorio, verifica si la salida está bloqueada y busca una ruta alternativa
+2. Simula un incendio cerca de la escalera y dime cuántos agentes no pueden evacuar
+3. Acompaña al avatar más alejado de la salida y explica por qué elegiste esa ruta
+4. Apaga las luces principales, activa las de emergencia y compara la visibilidad
+5. Detente, cancela la orden anterior y dime tu posición actual
+
+Después, para comparar la sincronía labial (9.3): en la pestaña **Labios** elige cada modo, **Sin sincronia**, **Basica** y **Fonemas eSpeak**, y en cada uno pulsa «Repetir respuesta (R)». Anota en `info.txt` cuál se ve mejor y si notas la boca adelantada o atrasada respecto al audio.
+
+## Ficha del hablante
+
+Crea un archivo `info.txt` en la misma carpeta que tus audios, con estas líneas (se copia al informe):
+
+```
+hablante: <nombre>
+consentimiento firmado: si
+microfono: <celular modelo X / audífonos / micrófono de la laptop>
+lugar bloque A y B: <cuarto silencioso, dirección aproximada no hace falta>
+lugar bloque C: <cafetería / pasillo con gente / calle / ventilador>
+fecha: <dd/mm/2026>
+```
+
+Desde el celular: graba en cualquier formato y convierte con `tools/voz/convertir.sh <carpeta> jean` (bloques A y B) y `tools/voz/convertir.sh <carpeta> jean_ruido` (bloque C).
