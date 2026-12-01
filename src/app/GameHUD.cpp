@@ -182,7 +182,7 @@ namespace app
         if (!g_pVoice) return;
         const auto stage = g_pVoice->stage();
         const double now = glfwGetTime();
-        if (stage != VoicePipeline::Stage::Idle) g_subtitlesUntil = now + std::max(4.0, g_pVoice->lastResponse().size() / 15.0);   // legible aunque no haya TTS
+        if (stage != VoicePipeline::Stage::Idle) g_subtitlesUntil = now + std::max(10.0, g_pVoice->lastResponse().size() / 15.0);   // legible aunque no haya TTS
         if (now > g_subtitlesUntil) return;
         // Se usa el lado libre más ancho que dejen los paneles abiertos (el usuario puede moverlos)
         float x0 = 0.0f, x1 = static_cast<float>(winW);
@@ -211,11 +211,11 @@ namespace app
                 if (!g_pVoice->lastTranscript().empty())
                 {
                     ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.62f, 0.66f, 0.72f, 1.0f));
-                    ImGui::TextWrapped("\"%s\"", g_pVoice->lastTranscript().c_str());
+                    ImGui::TextWrapped("Transcripcion: %s", g_pVoice->lastTranscript().c_str());
                     ImGui::PopStyleColor();
                 }
                 if (stage == VoicePipeline::Stage::Interpreting) ImGui::TextColored(ImVec4(1, 0.7f, 0.3f, 1), "Interpretando...");
-                else if (!g_pVoice->lastResponse().empty()) ImGui::TextWrapped("%s", g_pVoice->lastResponse().c_str());
+                else if (!g_pVoice->lastResponse().empty()) ImGui::TextWrapped("Respuesta: %s", g_pVoice->lastResponse().c_str());
             }
             ImGui::TextDisabled("Esc cancela   R repite   F3 consola completa");
             // Respuesta más alta que el cuadro: avanza sola al ritmo de lectura (la ventana no recibe el ratón)
@@ -235,6 +235,7 @@ namespace app
             { "F3", "Consola de voz" }, { "F4", "Panel del docente: escenarios, incendio u obstaculo con un clic" },
             { "", "Moverse" }, { "1 2 3 / 4", "Pisos / vista exterior" }, { "5-9 / X", "Seguir a un integrante / siguiente" },
             { "C", "Control manual o automatico" }, { "W A S D", "Mover (Shift corre, Ctrl agacha, Espacio salta)" },
+            { "Flechas", "Girar la camara en control manual" },
             { "Q / E", "Sentarse / abrir o cerrar puerta" }, { "TAB / Esc", "Capturar / soltar el raton" }, { "V", "Colisiones si/no" },
             { "", "Voz" }, { "Z (mantener)", "Hablar" }, { "R", "Repetir la respuesta" }, { "Esc", "Cancelar la orden o la respuesta" },
             { "", "Emergencia y vista" }, { "F", "Activar la alarma" }, { "Ctrl+Espacio", "Pausar la simulacion" },

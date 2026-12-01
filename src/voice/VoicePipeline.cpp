@@ -48,12 +48,12 @@ void VoicePipeline::init()
     if (!m_tts.init()) std::cerr << "[Voz] TTS no disponible (" << m_tts.lastError() << "): respuestas solo en texto\n";
 
     // Perfiles de voz por integrante (tono y velocidad distintos para distinguir quién responde)
-    m_tts.setProfile("joserh", { "es-419", 165, 42, 55 });
-    m_tts.setProfile("jean", { "es-419", 170, 50, 60 });
-    m_tts.setProfile("joaquin", { "es-419", 158, 36, 50 });
-    m_tts.setProfile("alex", { "es-419", 172, 55, 60 });
-    m_tts.setProfile("arnold", { "es-419", 160, 40, 45 });
-    m_tts.setProfile("sistema", { "es-419", 168, 50, 40 });
+    m_tts.setProfile("joserh", { "es-419", 139, 42, 55 });
+    m_tts.setProfile("jean", { "es-419", 145, 50, 60 });
+    m_tts.setProfile("joaquin", { "es-419", 136, 36, 50 });
+    m_tts.setProfile("alex", { "es-419", 147, 55, 60 });
+    m_tts.setProfile("arnold", { "es-419", 140, 40, 45 });
+    m_tts.setProfile("sistema", { "es-419", 143, 50, 40 });
 
     m_capture.setEnabled(false);   // hasta que el usuario dé su consentimiento
     m_status = "listo";
@@ -477,6 +477,6 @@ std::string VoicePipeline::llmStatus() const
 std::string VoicePipeline::ttsStatus() const
 {
     if (!m_tts.isReady()) return "TTS no disponible: respuestas solo en texto";
-    return std::string("espeak-ng") + (m_tts.audioOutputAvailable() ? "" : " (sin salida de audio)") + ", latencia de salida " +
+    return std::string("Voz local") + (m_tts.audioOutputAvailable() ? "" : " (sin salida de audio)") + ", latencia de salida " +
            std::to_string(static_cast<int>(m_tts.outputLatencyMs())) + " ms";
 }

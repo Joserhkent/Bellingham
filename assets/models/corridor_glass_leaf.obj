@@ -1,0 +1,8 @@
+# Moving glass pane in standard door coordinates
+o HOJA_VIDRIO
+v 0.038000 0.060000 0.000000
+v 0.900000 0.060000 0.000000
+v 0.900000 2.510000 0.000000
+v 0.038000 2.510000 0.000000
+f 1 2 3
+f 1 3 4

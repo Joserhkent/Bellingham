@@ -1,19 +1,30 @@
 {
   "avatar_name": "Arnold Vasquez",
   "key": "arnold",
-  "bones_count": 23,
-  "has_jaw_bone": true,
+  "bones_count": 53,
+  "has_jaw_bone": false,
   "clips_count": 5,
   "clips": [
     "idle",
-    "walk",
-    "turn",
     "react",
-    "sit"
+    "sit",
+    "turn",
+    "walk"
   ],
   "shape_keys_count": 8,
+  "visemes": [
+    "viseme_A",
+    "viseme_E",
+    "viseme_FV",
+    "viseme_I",
+    "viseme_MBP",
+    "viseme_O",
+    "viseme_U",
+    "viseme_rest"
+  ],
   "geometry": {
     "has_uvs": true,
     "height_m": 1.69
-  }
+  },
+  "notes": "Rig de 53 huesos con nombres del motor; clip sit precompensado para Avatar::fixSitClip"
 }

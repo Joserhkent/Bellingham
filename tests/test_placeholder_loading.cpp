@@ -183,7 +183,23 @@ int main()
         Model model("assets/avatars/" + name + "_real.glb");
         if (!model.isLoaded()) continue;
         const bool rebuilt = FaceVisemes::rebuild(model);
-        assert(rebuilt);
+        if (!rebuilt)
+        {
+            for (const char* viseme : { "viseme_rest", "viseme_A", "viseme_E", "viseme_I",
+                                        "viseme_O", "viseme_U", "viseme_MBP", "viseme_FV" })
+            {
+                const bool active = std::any_of(model.meshes.begin(), model.meshes.end(), [viseme](const auto& mesh) {
+                    return std::any_of(mesh.morphTargets.begin(), mesh.morphTargets.end(), [viseme](const auto& target) {
+                        return target.name == viseme && (std::string(viseme) == "viseme_rest" ||
+                            std::any_of(target.positionDeltas.begin(), target.positionDeltas.end(),
+                                        [](const auto& delta) { return glm::length(delta) > 1e-6f; }));
+                    });
+                });
+                assert(active);
+            }
+            std::cout << "  -> " << name << ": ocho visemas nativos disponibles.\n";
+            continue;
+        }
         glm::vec3 lo(1e9f), hi(-1e9f);
         for (const auto& mesh : model.meshes)
             if (mesh.hasMorphTargets && mesh.materialName.find("LABIO") != std::string::npos)

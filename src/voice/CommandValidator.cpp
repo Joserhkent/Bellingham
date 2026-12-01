@@ -79,8 +79,6 @@ ValidationResult CommandValidator::validate(Command& c, const std::string& activ
     {
     case Intent::Moverse:
         if (c.target.empty()) return fail("incompleta", "¿A donde debe ir?");
-        if (c.targetKind == TargetKind::Stair)
-            return fail("incompleta", "Una escalera no es un destino; indique un ambiente, una salida o un piso.");
         break;
     case Intent::Seguir:
         if (c.targetKind != TargetKind::Agent || c.target.empty() || c.target == "todos")

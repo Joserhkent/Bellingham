@@ -72,14 +72,14 @@ GRAFIK_EVAL_FALLOS=1 ./build/voice_eval   # además lista cada fallo con lo que 
 | 18 | ¿Dónde está Jean? | localizar | sí |
 | 19 | Localiza a Joaquin | localizar | sí |
 | 22 | Evacúen todos | evacuar | sí |
-| 24 | Joserh evacúa por la salida posterior | evacuar | sí |
+| 24 | Joserh evacúa por la salida del hall izquierdo | evacuar | sí |
 | 26 | Bloquea la escalera posterior | bloquear_ruta | sí |
-| 27 | Cierra la salida del hall derecho | bloquear_ruta | sí |
+| 27 | Cierra la salida del hall izquierdo | bloquear_ruta | sí |
 | 31 | Enciende las luces de emergencia | activar_luces | sí |
 | 32 | Apaga las luces | activar_luces | sí |
 | 35 | ¿Cuál es el estado de la evacuación? | consultar_estado | sí |
 | 36 | ¿Cuántas personas faltan evacuar? | consultar_estado | sí |
-| 39 | Compara las rutas a la salida principal y a la salida posterior | comparar_rutas | sí |
+| 39 | Compara las rutas a la salida principal y a la salida del hall izquierdo | comparar_rutas | sí |
 | 41 | ¿Cuál salida está más cerca? | comparar_rutas | sí |
 | 30 | Bloquea el laboratorio C | bloquear_ruta | no (rechazo correcto) |
 | 43 | Joserh ve al incendio | moverse | no (rechazo correcto) |
@@ -91,6 +91,20 @@ GRAFIK_EVAL_FALLOS=1 ./build/voice_eval   # además lista cada fallo con lo que 
 | 51 | Acompaña al avatar más alejado de la salida y explica por qué elegiste esa ruta | seguir | sí |
 | 52 | Apaga las luces principales, activa las de emergencia y compara la visibilidad | activar_luces | sí |
 | 53 | Detente, cancela la orden anterior y dime tu posición actual | detenerse | sí |
+
+## Órdenes adicionales para las instalaciones actuales
+
+| N.º | Frase | Destino esperado |
+|---|---|---|
+| 55 | Joserh, ve al laboratorio B | P3_LAB_A_REPLICA |
+| 56 | Jean, camina hasta Info 2 | P3_INFO_2 |
+| 57 | Joaquin, dirígete al aula Info 3 | P3_INFO_3 |
+| 58 | Alex, ve al aula Info 5 | P3_AULA_INFO_5 |
+| 59 | Arnold, ve a Dirección de Escuela | P3_DIRECCION_ESCUELA |
+| 60 | Joserh, ve a la escalera principal | ESCALERA_PRINCIPAL |
+| 61 | Alex, ve a las escaleras | @generica |
+| 62 | Jean, sube al tercer piso | 3 |
+| 63 | Arnold, baja al segundo piso | 2 |
 
 ## Consignas del bloque B
 

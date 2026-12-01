@@ -286,7 +286,7 @@ int VoicePanel::render(VoicePipeline& voice, const std::vector<Member>& members,
             ImGui::RadioButton("Basica", &ls, 1);
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("Un visema cada 70 ms por letra: referencia para comparar");
             ImGui::SameLine();
-            ImGui::RadioButton("Fonemas eSpeak", &ls, 2);
+            ImGui::RadioButton("Visemas del sintetizador", &ls, 2);
             s.lipSync = static_cast<LipSyncMode>(ls);
             float off = static_cast<float>(s.lipSyncOffsetMs);
             ImGui::SetNextItemWidth(-110);

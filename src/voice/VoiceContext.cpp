@@ -119,6 +119,7 @@ void VoiceContext::build(const NavMesh& nav, const std::vector<std::pair<std::st
         {
             addUnique(e.aliases, replaceAll(a, "lab ", "laboratorio "));
             addUnique(e.aliases, replaceAll(a, "info ", "informatica "));
+            if (a.rfind("info ", 0) == 0) addUnique(e.aliases, "aula de informatica " + a.substr(5));
             addUnique(e.aliases, replaceAll(a, "aula info ", "info "));
             addUnique(e.aliases, replaceAll(replaceAll(a, "aula info ", "aula de informatica "), "info ", "informatica "));
             if (a.rfind("aula ", 0) == 0 && name.find("fisica") != std::string::npos)
@@ -127,11 +128,11 @@ void VoiceContext::build(const NavMesh& nav, const std::vector<std::pair<std::st
                 addUnique(e.aliases, replaceAll(a, "aula ", "aula de fisica "));
             }
         }
-        if (r.id == "P3_SALA_PROFESORES") { addUnique(e.aliases, "sala de docentes"); addUnique(e.aliases, "profesores"); }
-        if (r.id == "P3_DEP_ACADEMICO") addUnique(e.aliases, "departamento");
+        if (r.id == "P3_SALA_REUNIONES_PROFESORES") { addUnique(e.aliases, "sala de docentes"); addUnique(e.aliases, "profesores"); }
+        if (r.id == "P3_SECRETARIA") { addUnique(e.aliases, "departamento"); addUnique(e.aliases, "departamento academico"); }
         if (r.id == "P3_DIRECCION_ESCUELA") addUnique(e.aliases, "direccion");
         if (r.id == "P1_LAB_D_ELECTRONICA") { addUnique(e.aliases, "electronica"); addUnique(e.aliases, "laboratorio de electronica"); }
-        if (r.id == "P3_AULA_INFO_6") addUnique(e.aliases, "aula modular");
+        if (r.id == "P3_SALA_REUNIONES_PROFESORES") addUnique(e.aliases, "sala de profesores");
         rooms.push_back(e);
     }
 

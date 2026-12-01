@@ -10,7 +10,7 @@
   {
    "texto": "Jean, dirigete a la sala de profesores",
    "intencion": "moverse",
-   "destino": "P3_SALA_PROFESORES",
+   "destino": "P3_SALA_REUNIONES_PROFESORES",
    "aceptar": true
   },
   {
@@ -23,7 +23,7 @@
    "texto": "Arnold anda al laboratorio D de electronica",
    "intencion": "moverse",
    "destino": "P1_LAB_D_ELECTRONICA",
-   "aceptar": true
+   "aceptar": false
   },
   {
    "texto": "Alex baja al primer piso",
@@ -32,9 +32,9 @@
    "aceptar": true
   },
   {
-   "texto": "Kent muevete al aula info 6",
+   "texto": "Kent muevete al aula info 5",
    "intencion": "moverse",
-   "destino": "P3_AULA_INFO_6",
+   "destino": "P3_AULA_INFO_5",
    "aceptar": true
   },
   {
@@ -89,7 +89,7 @@
   {
    "texto": "revisa la sala de profesores",
    "intencion": "inspeccionar",
-   "destino": "P3_SALA_PROFESORES",
+   "destino": "P3_SALA_REUNIONES_PROFESORES",
    "aceptar": true
   },
   {
@@ -116,7 +116,7 @@
   {
    "texto": "ubica el departamento academico",
    "intencion": "localizar",
-   "destino": "P3_DEP_ACADEMICO",
+   "destino": "P3_SECRETARIA",
    "aceptar": true
   },
   {
@@ -135,9 +135,9 @@
    "aceptar": true
   },
   {
-   "texto": "Joserh evacua por la salida posterior",
+   "texto": "Joserh evacua por la salida del hall izquierdo",
    "intencion": "evacuar",
-   "destino": "EXIT_P1_POSTERIOR",
+   "destino": "EXIT_P1_HALL_IZQUIERDO",
    "aceptar": true
   },
   {
@@ -152,9 +152,9 @@
    "aceptar": true
   },
   {
-   "texto": "cierra la salida del hall derecho",
+   "texto": "cierra la salida del hall izquierdo",
    "intencion": "bloquear_ruta",
-   "destino": "EXIT_P1_HALL_DERECHO",
+   "destino": "EXIT_P1_HALL_IZQUIERDO",
    "aceptar": true
   },
   {
@@ -215,7 +215,7 @@
    "aceptar": true
   },
   {
-   "texto": "compara las rutas a la salida principal y a la salida posterior",
+   "texto": "compara las rutas a la salida principal y a la salida del hall izquierdo",
    "intencion": "comparar_rutas",
    "aceptar": true
   },
@@ -300,6 +300,60 @@
    "intencion": "simular_emergencia",
    "aceptar": true,
    "compuesta": true
+  },
+  {
+   "texto": "Joserh, ve al laboratorio B",
+   "intencion": "moverse",
+   "destino": "P3_LAB_A_REPLICA",
+   "aceptar": true
+  },
+  {
+   "texto": "Jean, camina hasta Info 2",
+   "intencion": "moverse",
+   "destino": "P3_INFO_2",
+   "aceptar": true
+  },
+  {
+   "texto": "Alex, dirígete al aula Info 3",
+   "intencion": "moverse",
+   "destino": "P3_INFO_3",
+   "aceptar": true
+  },
+  {
+   "texto": "Alex, ve al aula Info 5",
+   "intencion": "moverse",
+   "destino": "P3_AULA_INFO_5",
+   "aceptar": true
+  },
+  {
+   "texto": "Arnold, ve a Dirección de Escuela",
+   "intencion": "moverse",
+   "destino": "P3_DIRECCION_ESCUELA",
+   "aceptar": true
+  },
+  {
+   "texto": "Joserh, ve a la escalera principal",
+   "intencion": "moverse",
+   "destino": "ESCALERA_PRINCIPAL",
+   "aceptar": true
+  },
+  {
+   "texto": "Alex, ve a las escaleras",
+   "intencion": "moverse",
+   "destino": "@generica",
+   "aceptar": true
+  },
+  {
+   "texto": "Jean, sube al tercer piso",
+   "intencion": "moverse",
+   "destino": "3",
+   "aceptar": true
+  },
+  {
+   "texto": "Arnold, baja al segundo piso",
+   "intencion": "moverse",
+   "destino": "2",
+   "aceptar": true
   }
  ]
 }

@@ -7,6 +7,11 @@
 #include <cstring>
 #include <fstream>
 #include <iostream>
+#ifdef _WIN32
+#include <limits>
+#include <sapi.h>
+#include <wrl/client.h>
+#endif
 
 struct TextToSpeech::Impl
 {
@@ -17,6 +22,79 @@ struct TextToSpeech::Impl
 
 namespace
 {
+#ifdef _WIN32
+    bool synthesizeWindows(const std::string& text, int sampleRate, TextToSpeech::Utterance& out)
+    {
+        using Microsoft::WRL::ComPtr;
+        ComPtr<ISpVoice> voice;
+        ComPtr<ISpObjectToken> token;
+        ComPtr<ISpObjectTokenCategory> category;
+        ComPtr<IEnumSpObjectTokens> tokens;
+        ComPtr<IStream> memory;
+        ComPtr<ISpStream> stream;
+        ULONG fetched = 0;
+        if (FAILED(CoCreateInstance(CLSID_SpObjectTokenCategory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(category.GetAddressOf()))) ||
+            FAILED(category->SetId(SPCAT_VOICES, FALSE)) ||
+            FAILED(category->EnumTokens(L"Language=C0A", nullptr, tokens.GetAddressOf())) ||
+            tokens->Next(1, token.GetAddressOf(), &fetched) != S_OK)
+        {
+            token.Reset();
+            if (FAILED(CoCreateInstance(CLSID_SpObjectToken, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(token.GetAddressOf()))) ||
+                FAILED(token->SetId(nullptr, SPCAT_VOICES L"\\Tokens\\TTS_MS_ES-ES_HELENA_11.0", FALSE))) return false;
+        }
+        if (FAILED(CoCreateInstance(CLSID_SpVoice, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(voice.GetAddressOf()))) ||
+            FAILED(voice->SetVoice(token.Get())) ||
+            FAILED(CreateStreamOnHGlobal(nullptr, TRUE, memory.GetAddressOf())) ||
+            FAILED(CoCreateInstance(CLSID_SpStream, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(stream.GetAddressOf())))) return false;
+
+        WAVEFORMATEX format{};
+        format.wFormatTag = WAVE_FORMAT_PCM;
+        format.nChannels = 1;
+        format.wBitsPerSample = 16;
+        format.nBlockAlign = 2;
+        format.nSamplesPerSec = sampleRate;
+        format.nAvgBytesPerSec = sampleRate * format.nBlockAlign;
+        if (FAILED(stream->SetBaseStream(memory.Get(), SPDFID_WaveFormatEx, &format)) ||
+            FAILED(voice->SetOutput(stream.Get(), FALSE)) ||
+            FAILED(voice->SetInterest(SPFEI(SPEI_VISEME), SPFEI(SPEI_VISEME)))) return false;
+
+        const int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.c_str(), -1, nullptr, 0);
+        if (!length) return false;
+        std::wstring spoken(length, L'\0');
+        if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.c_str(), -1, spoken.data(), length)) return false;
+        voice->SetRate(-1);
+        if (FAILED(voice->Speak(spoken.c_str(), SPF_IS_NOT_XML, nullptr))) return false;
+
+        STATSTG status{};
+        if (FAILED(memory->Stat(&status, STATFLAG_NONAME)) || !status.cbSize.QuadPart ||
+            status.cbSize.QuadPart > (std::numeric_limits<ULONG>::max)() || status.cbSize.QuadPart % sizeof(int16_t) ||
+            FAILED(memory->Seek(LARGE_INTEGER{}, STREAM_SEEK_SET, nullptr))) return false;
+        const auto bytes = static_cast<ULONG>(status.cbSize.QuadPart);
+        std::vector<int16_t> pcm(bytes / sizeof(int16_t));
+        ULONG read = 0;
+        if (FAILED(memory->Read(pcm.data(), bytes, &read)) || read != bytes) return false;
+
+        // Representative phonemes for the SAPI viseme IDs, timestamped in the PCM stream.
+        static constexpr const char* phonemes[] = {
+            "_", "a", "a", "o", "e", "r", "i", "u", "o", "au", "oi", "ai",
+            "h", "r", "l", "s", "sh", "th", "f", "t", "k", "m"
+        };
+        SPEVENT event{};
+        while (voice->GetEvents(1, &event, nullptr) == S_OK)
+        {
+            const unsigned id = LOWORD(event.lParam);
+            if (event.eEventId == SPEI_VISEME && id < std::size(phonemes))
+                out.phonemes.push_back({1000.0 * event.ullAudioStreamOffset / format.nAvgBytesPerSec,
+                                        phonemes[id], Viseme::Rest});
+        }
+        if (out.phonemes.empty()) return false;
+        out.text = text;
+        out.pcm = std::move(pcm);
+        out.durationMs = 1000.0 * out.pcm.size() / sampleRate;
+        return true;
+    }
+#endif
+
     int synthCallback(short* wav, int numSamples, espeak_EVENT* events)
     {
         if (!events) return 0;
@@ -210,6 +288,13 @@ bool TextToSpeech::synthesize(const std::string& text, const VoiceProfile& p, Ut
 
 void TextToSpeech::workerLoop()
 {
+#ifdef _WIN32
+    struct ComApartment
+    {
+        HRESULT status = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        ~ComApartment() { if (SUCCEEDED(status)) CoUninitialize(); }
+    } com;
+#endif
     while (true)
     {
         std::pair<std::string, std::string> job;
@@ -228,7 +313,12 @@ void TextToSpeech::workerLoop()
         }
         auto u = std::make_shared<Utterance>();
         u->speaker = job.second;
-        if (!synthesize(job.first, prof, *u))
+        bool synthesized = false;
+#ifdef _WIN32
+        if (SUCCEEDED(com.status))
+            synthesized = synthesizeWindows(job.first, m_sampleRate, *u);
+#endif
+        if (!synthesized && !synthesize(job.first, prof, *u))
         {
             std::cerr << "[TTS] Fallo la sintesis de: " << job.first << "\n";
             continue;

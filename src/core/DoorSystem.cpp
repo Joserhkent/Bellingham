@@ -7,6 +7,35 @@
 #include <algorithm>
 #include <map>
 
+namespace
+{
+    bool isGlassEntrance(const DoorLeaf& leaf)
+    {
+        return leaf.portalId == "DOOR_P3_INGRESO";
+    }
+
+    struct LeafPose
+    {
+        glm::vec3 direction;
+        float yaw;
+    };
+
+    LeafPose leafPose(const DoorLeaf& leaf, float angle)
+    {
+        const float yaw = leaf.initialYaw + angle;
+        const glm::vec3 direction = glm::vec3(std::cos(yaw), 0.0f, -std::sin(yaw)) * leaf.sign;
+        return { direction, yaw };
+    }
+
+    glm::mat4 doorMatrix(const DoorLeaf& leaf)
+    {
+        const auto pose = leafPose(leaf, leaf.currentAngle);
+        glm::mat4 model = glm::translate(glm::mat4(1.0f), leaf.hinge);
+        model = glm::rotate(model, pose.yaw, glm::vec3(0.0f, 1.0f, 0.0f));
+        return glm::scale(model, glm::vec3(leaf.sign * leaf.width / 0.938f, leaf.height / 2.55f, 1.0f));
+    }
+}
+
 DoorSystem::DoorSystem()
 {
 }
@@ -29,6 +58,17 @@ bool DoorSystem::init(const std::string& doorsJsonPath, const std::string& rooms
     try
     {
         doorModel = std::make_unique<Model>(modelPath);
+        const auto modelDirectory = modelPath.substr(0, modelPath.find_last_of('/') + 1);
+        terraceGateModel = std::make_unique<Model>(modelDirectory + "terrace_gate_leaf.obj");
+        secretariaDoorModel = std::make_unique<Model>(modelDirectory + "secretaria_leaf.obj");
+        postLabADoorModel = std::make_unique<Model>(modelDirectory + "post_lab_a_segunda_leaf.obj");
+        techniciansDoorModel = std::make_unique<Model>(modelDirectory + "tecnicos_leaf.obj");
+        mainEntranceModel = std::make_unique<Model>(modelDirectory + "main_entrance_leaf.obj");
+        labDoorModel = std::make_unique<Model>(modelDirectory + "lab_c_leaf.obj");
+        corridorFrameModel = std::make_unique<Model>(modelDirectory + "corridor_aluminum_leaf.obj");
+        labDoorGlassModel = std::make_unique<Model>(modelDirectory + "lab_c_leaf_glass.obj");
+        corridorGlassModel = std::make_unique<Model>(modelDirectory + "corridor_glass_leaf.obj");
+        corridorFixedGlass = std::make_unique<Model>(modelDirectory + "corridor_fixed_glass.obj");
         std::cout << "[DoorSystem] Modelo de puerta cargado exitosamente: " << modelPath
                   << " (" << doorModel->getMeshCount() << " submallas, "
                   << doorModel->getTotalVertices() << " vertices)\n";
@@ -306,24 +346,17 @@ bool DoorSystem::init(const std::string& doorsJsonPath, const std::string& rooms
         for (size_t lIdx : p.leafIndices)
         {
             const auto& l = leaves[lIdx];
-            if (l.initialYaw > 1.0f) // Puerta orientada en eje Z
-            {
-                minX = std::min(minX, l.hinge.x - 0.25f);
-                maxX = std::max(maxX, l.hinge.x + 0.25f);
-                minY = std::min(minY, l.hinge.y);
-                maxY = std::max(maxY, l.hinge.y + l.height);
-                minZ = std::min(minZ, l.hinge.z - l.width);
-                maxZ = std::max(maxZ, l.hinge.z + l.width);
-            }
-            else // Puerta orientada en eje X
-            {
-                minX = std::min(minX, l.hinge.x - l.width);
-                maxX = std::max(maxX, l.hinge.x + l.width);
-                minY = std::min(minY, l.hinge.y);
-                maxY = std::max(maxY, l.hinge.y + l.height);
-                minZ = std::min(minZ, l.hinge.z - 0.25f);
-                maxZ = std::max(maxZ, l.hinge.z + 0.25f);
-            }
+            const glm::vec3 direction = leafPose(l, 0.0f).direction;
+            const glm::vec3 tip = l.hinge + direction * l.width;
+            const glm::vec3 margin(0.04f, 0.0f, 0.04f);
+            const glm::vec3 low = glm::min(l.hinge, tip) - margin;
+            const glm::vec3 high = glm::max(l.hinge, tip) + margin + glm::vec3(0.0f, l.height, 0.0f);
+            minX = std::min(minX, low.x);
+            maxX = std::max(maxX, high.x);
+            minY = std::min(minY, low.y);
+            maxY = std::max(maxY, high.y);
+            minZ = std::min(minZ, low.z);
+            maxZ = std::max(maxZ, high.z);
         }
         p.closedMin = glm::vec3(minX, minY, minZ);
         p.closedMax = glm::vec3(maxX, maxY, maxZ);
@@ -443,9 +476,9 @@ void DoorSystem::update(float dt, const glm::vec3& playerEyePos, const glm::vec3
 float DoorSystem::leafBodyGap(const DoorLeaf& l, float angle, bool includeCloseOnly) const
 {
     float gap = 1e9f;
-    const float a = l.initialYaw + angle;
+    const auto pose = leafPose(l, angle);
     const glm::vec2 h(l.hinge.x, l.hinge.z);
-    const glm::vec2 dir = glm::vec2(std::cos(a), -std::sin(a)) * l.sign;
+    const glm::vec2 dir(pose.direction.x, pose.direction.z);
     auto scan = [&](const std::vector<glm::vec3>& list) {
     for (const auto& b : list)
     {
@@ -472,18 +505,14 @@ void DoorSystem::updateDynamicColliders(PlayerCollision& playerCollision) const
         }
         else if (p.state == DoorState::OPEN)
         {
-            // Puerta ABIERTA: El vano central queda COMPLETAMENTE DESPEJADO para permitir
-            // el paso fluido del jugador y los 40 agentes sin quedar atrapados.
-            // Se coloca un colisionador fino (0.05m) plegado contra la pared para la hoja abatida.
+            // Las hojas abiertas se colocan junto a los laterales del vano.
             for (size_t lIdx : p.leafIndices)
             {
                 const auto& l = leaves[lIdx];
-                float totalAngle = l.initialYaw + l.currentAngle;
-                glm::vec3 dir = glm::vec3(std::cos(totalAngle) * l.sign, 0.0f, -std::sin(totalAngle) * l.sign);
-                glm::vec3 tip = l.hinge + dir * l.width;
-
-                glm::vec3 cMin = glm::min(l.hinge, tip) - glm::vec3(0.04f, 0.0f, 0.04f);
-                glm::vec3 cMax = glm::max(l.hinge, tip) + glm::vec3(0.04f, l.height, 0.04f);
+                const auto pose = leafPose(l, l.currentAngle);
+                const glm::vec3 tip = l.hinge + pose.direction * l.width;
+                const glm::vec3 cMin = glm::min(l.hinge, tip) - glm::vec3(0.04f, 0.0f, 0.04f);
+                const glm::vec3 cMax = glm::max(l.hinge, tip) + glm::vec3(0.04f, l.height, 0.04f);
                 playerCollision.addDynamicCollider(cMin, cMax);
             }
         }
@@ -542,14 +571,43 @@ std::string DoorSystem::getHoveredPortalPrompt() const
     return action + "  -  " + p.displayName + (p.usage.empty() ? "" : "  (" + p.usage + ")");
 }
 
+const Model& DoorSystem::modelForLeaf(const DoorLeaf& leaf) const
+{
+    if (corridorFrameModel && isGlassEntrance(leaf))
+        return *corridorFrameModel;
+    if (labDoorModel && (leaf.portalId == "DOOR_P3_LAB_C" || leaf.portalId == "DOOR_P3_INFO_2" || leaf.portalId == "DOOR_P3_INFO_3" || leaf.portalId == "DOOR_P3_AULA_INFO_5" || leaf.portalId == "DOOR_P3_LAB_A" || leaf.portalId == "DOOR_P3_LAB_A_REPLICA"))
+        return *labDoorModel;
+    if (secretariaDoorModel && (leaf.portalId == "DOOR_P3_SECRETARIA" || leaf.portalId == "DOOR_P3_POST_LAB_A"))
+        return *secretariaDoorModel;
+    if (postLabADoorModel && (leaf.portalId == "DOOR_P3_POST_LAB_A_SEGUNDA_1" ||
+                              leaf.portalId == "DOOR_P3_POST_LAB_A_SEGUNDA_2" ||
+                              leaf.portalId == "DOOR_P3_POST_LAB_A_TERCERA" ||
+                              leaf.portalId == "DOOR_P3_POST_LAB_A_CUARTA" ||
+                              leaf.portalId == "DOOR_P3_POST_LAB_A_QUINTA"))
+        return *postLabADoorModel;
+    if (techniciansDoorModel && (leaf.portalId == "DOOR_P3_TECNICOS_1" || leaf.portalId == "DOOR_P3_TECNICOS_2"))
+        return *techniciansDoorModel;
+    if (mainEntranceModel && (leaf.portalId == "DOOR_P1_PRINCIPAL" ||
+                              leaf.portalId == "DOOR_P3_SECRETARIA_SALA_PROFESORES" ||
+                              leaf.portalId == "DOOR_P3_SALA_REUNIONES_PROFESORES" ||
+                              leaf.portalId == "DOOR_P3_SEGUNDO_AMBIENTE" ||
+                              leaf.portalId == "DOOR_P3_OFICINA_DER_1" ||
+                              leaf.portalId == "DOOR_P3_OFICINA_DER_2" ||
+                              leaf.portalId == "DOOR_P3_DIRECCION_FACHADA" ||
+                              leaf.portalId == "DOOR_P3_DIRECCION_BANO" ||
+                              leaf.portalId == "DOOR_P3_DIRECCION_OFICINA"))
+        return *mainEntranceModel;
+    if (terraceGateModel && leaf.portalId == "DOOR_P3_REJA_TERRAZA")
+        return *terraceGateModel;
+    return *doorModel;
+}
+
 void DoorSystem::draw(const Shader& shader) const
 {
     if (!doorModel || leaves.empty())
         return;
 
     // Configurar material arquitectónico de madera noble (cedro / caoba) con reflejo especular
-    shader.setVec3("material.ambient", glm::vec3(0.35f, 0.22f, 0.12f));
-    shader.setVec3("material.diffuse", glm::vec3(0.65f, 0.36f, 0.18f));
     shader.setVec3("material.specular", glm::vec3(0.40f, 0.38f, 0.35f));
     shader.setFloat("material.shininess", 32.0f);
     shader.setVec3("tintColor", glm::vec3(1.0f));
@@ -562,22 +620,11 @@ void DoorSystem::draw(const Shader& shader) const
     glDisable(GL_CULL_FACE);
     for (const auto& leaf : leaves)
     {
-        // 1. Matriz de modelo con pivote exacto en la bisagra y orientación inicial (eje X o eje Z)
-        glm::mat4 m(1.0f);
-        m = glm::translate(m, leaf.hinge);
-        m = glm::rotate(m, leaf.initialYaw + leaf.currentAngle, glm::vec3(0.0f, 1.0f, 0.0f));
-
-        // Reflejo en X para la segunda hoja de puertas dobles
-        if (leaf.sign < 0.0f)
-        {
-            m = glm::scale(m, glm::vec3(-1.0f, 1.0f, 1.0f));
-        }
-
-        // Escalar la malla paramétricamente al ancho y alto exacto del marco
-        m = glm::scale(m, glm::vec3(leaf.width / 0.938f, leaf.height / 2.55f, 1.0f));
-
-        shader.setMat4("model", m);
-        doorModel->draw(shader);
+        const bool aluminum = corridorFrameModel && isGlassEntrance(leaf);
+        shader.setVec3("material.ambient", aluminum ? glm::vec3(0.62f) : glm::vec3(0.35f, 0.22f, 0.12f));
+        shader.setVec3("material.diffuse", aluminum ? glm::vec3(0.82f) : glm::vec3(0.65f, 0.36f, 0.18f));
+        shader.setMat4("model", doorMatrix(leaf));
+        modelForLeaf(leaf).draw(shader);
     }
     glEnable(GL_CULL_FACE);
 }
@@ -590,21 +637,56 @@ void DoorSystem::drawShadow(const Shader& shadowShader) const
     glDisable(GL_CULL_FACE);
     for (const auto& leaf : leaves)
     {
-        glm::mat4 m(1.0f);
-        m = glm::translate(m, leaf.hinge);
-        m = glm::rotate(m, leaf.initialYaw + leaf.currentAngle, glm::vec3(0.0f, 1.0f, 0.0f));
-
-        if (leaf.sign < 0.0f)
-        {
-            m = glm::scale(m, glm::vec3(-1.0f, 1.0f, 1.0f));
-        }
-
-        m = glm::scale(m, glm::vec3(leaf.width / 0.938f, leaf.height / 2.55f, 1.0f));
-
-        shadowShader.setMat4("model", m);
-        doorModel->draw(shadowShader);
+        shadowShader.setMat4("model", doorMatrix(leaf));
+        modelForLeaf(leaf).draw(shadowShader);
     }
     glEnable(GL_CULL_FACE);
+}
+
+void DoorSystem::drawGlass(const Shader& shader, const glm::vec3& eye) const
+{
+    if (!corridorFixedGlass || !corridorGlassModel)
+        return;
+
+    const GLboolean blend = glIsEnabled(GL_BLEND);
+    const GLboolean cull = glIsEnabled(GL_CULL_FACE);
+    GLboolean depthWrite;
+    GLint srcRgb, dstRgb, srcAlpha, dstAlpha;
+    glGetBooleanv(GL_DEPTH_WRITEMASK, &depthWrite);
+    glGetIntegerv(GL_BLEND_SRC_RGB, &srcRgb);
+    glGetIntegerv(GL_BLEND_DST_RGB, &dstRgb);
+    glGetIntegerv(GL_BLEND_SRC_ALPHA, &srcAlpha);
+    glGetIntegerv(GL_BLEND_DST_ALPHA, &dstAlpha);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDepthMask(GL_FALSE);
+    glDisable(GL_CULL_FACE);
+
+    const auto drawFixed = [&] {
+        shader.setMat4("model", glm::mat4(1.0f));
+        corridorFixedGlass->draw(shader);
+    };
+    const auto& bounds = corridorFixedGlass->getAABB();
+    const bool fixedBehindLeaves = eye.x > bounds.min.x;
+    if (fixedBehindLeaves)
+        drawFixed();
+    for (const auto& leaf : leaves)
+    {
+        const Model* glass = isGlassEntrance(leaf) ? corridorGlassModel.get() : nullptr;
+        if ((leaf.portalId == "DOOR_P3_LAB_C" || leaf.portalId == "DOOR_P3_INFO_2" || leaf.portalId == "DOOR_P3_INFO_3" || leaf.portalId == "DOOR_P3_AULA_INFO_5" || leaf.portalId == "DOOR_P3_LAB_A" || leaf.portalId == "DOOR_P3_LAB_A_REPLICA"))
+            glass = labDoorGlassModel.get();
+        if (!glass)
+            continue;
+        shader.setMat4("model", doorMatrix(leaf));
+        glass->draw(shader);
+    }
+    if (!fixedBehindLeaves)
+        drawFixed();
+
+    glDepthMask(depthWrite);
+    glBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
+    if (!blend) glDisable(GL_BLEND);
+    if (cull) glEnable(GL_CULL_FACE);
 }
 
 int DoorSystem::findPortal(const std::string& portalId) const
@@ -646,6 +728,40 @@ namespace
         return std::abs(u) < p.halfWidth + 0.1f;
     }
     bool sameLevel(const glm::vec3& agent, const DoorPortal& p) { return std::abs(agent.y - p.doorwayCenter.y) < 1.3f; }
+}
+
+bool DoorSystem::blocksAgentStep(const glm::vec3& from, const glm::vec3& to, float radius) const
+{
+    for (const auto& portal : portals)
+    {
+        if (!sameLevel(to, portal) && !sameLevel(from, portal)) continue;
+        if (portal.state != DoorState::OPEN)
+        {
+            // Preserve a clear threshold until both leaves finish opening.
+            const auto penetration = [&](const glm::vec3& p) {
+                return std::min({ p.x - portal.closedMin.x + radius, portal.closedMax.x - p.x + radius,
+                                  p.z - portal.closedMin.z + radius, portal.closedMax.z - p.z + radius });
+            };
+            const float next = penetration(to);
+            if (next > 0.0f && next > penetration(from) + 1e-5f) return true;
+            continue;
+        }
+
+        for (size_t index : portal.leafIndices)
+        {
+            const auto& leaf = leaves[index];
+            const auto direction = leafPose(leaf, leaf.currentAngle).direction;
+            const auto distance = [&](const glm::vec3& p) {
+                auto delta = p - leaf.hinge;
+                delta.y = 0.0f;
+                const float along = std::clamp(glm::dot(delta, direction), 0.0f, leaf.width);
+                return glm::length(delta - direction * along);
+            };
+            const float next = distance(to);
+            if (next < radius + 0.04f && next < distance(from) - 1e-5f) return true;
+        }
+    }
+    return false;
 }
 
 void DoorSystem::autoOpenForAgents(const std::vector<DoorTraffic>& traffic, float dt, bool holdOpen)
@@ -731,6 +847,9 @@ void DoorSystem::applyOccupancy(const std::map<std::string, int>& occupantsByRoo
                 p.usage = "libre";
             }
         }
+        if (p.id == "DOOR_P3_SALA_REUNIONES_PROFESORES")
+            p.policy = DoorPolicy::KeepClosed;
+
         const bool wantOpen = p.policy == DoorPolicy::KeepOpen;
         p.state = wantOpen ? DoorState::OPEN : DoorState::CLOSED;
         p.animProgress = wantOpen ? 1.0f : 0.0f;

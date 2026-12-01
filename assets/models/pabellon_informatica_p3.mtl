@@ -200,3 +200,437 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
+
+newmtl MAT_LAB_C_ZOCALO
+Ka 0.48 0.48 0.42
+Kd 0.52 0.52 0.43
+Ks 0.12 0.12 0.10
+Ns 18
+illum 2
+map_Kd lab_c_pintura_oliva.png
+
+newmtl MAT_LAB_C_CREMA
+Ka 0.70 0.67 0.61
+Kd 0.84 0.81 0.75
+Ks 0.12 0.12 0.11
+Ns 18
+illum 2
+map_Kd lab_c_pintura_crema.png
+
+newmtl LAB_C_PLACA_1
+Ka 0.38 0.38 0.38
+Kd 1 1 1
+Ks 0.04 0.04 0.04
+map_Kd lab_c_placa_1.png
+
+newmtl LAB_C_PLACA_2
+Ka 0.38 0.38 0.38
+Kd 1 1 1
+Ks 0.04 0.04 0.04
+map_Kd lab_c_placa_2.png
+
+newmtl LAB_C_PLACA_3
+Ka 0.38 0.38 0.38
+Kd 1 1 1
+Ks 0.04 0.04 0.04
+map_Kd lab_c_placa_3.png
+
+newmtl LAB_C_PLACA_4
+Ka 0.38 0.38 0.38
+Kd 1 1 1
+Ks 0.04 0.04 0.04
+map_Kd lab_c_placa_4.png
+
+newmtl LAB_C_PLACA_5
+Ka 0.38 0.38 0.38
+Kd 1 1 1
+Ks 0.04 0.04 0.04
+map_Kd lab_c_placa_5.png
+
+newmtl MAT_LAB_C_ROTULO_PUERTA
+Ka 0.3 0.3 0.3
+Kd 1 1 1
+Ks 0.05 0.05 0.05
+map_Kd lab_c_rotulo_puerta.png
+
+newmtl MAT_TECHO_BLANCO
+Ka 0.93 0.93 0.93
+Kd 0.94 0.94 0.94
+Ks 0.04 0.04 0.04
+Ns 12
+illum 2
+
+newmtl MAT_ESTRUCTURA_GRIS
+Ka 0.48 0.48 0.48
+Kd 0.50 0.50 0.50
+Ks 0.05 0.05 0.05
+Ns 12
+illum 2
+
+newmtl MAT_LAB_C_SALIDA_INTERIOR
+Kd 1 1 1
+Ka 0.6 0.6 0.6
+Ks 0 0 0
+map_Kd lab_c_salida_interior.png
+
+newmtl MAT_LAB_C_ZONA_SEGURA
+Kd 1 1 1
+Ka 0.6 0.6 0.6
+Ks 0 0 0
+map_Kd lab_c_zona_segura.png
+
+newmtl MAT_LAB_C_NO_COMER
+Kd 1 1 1
+Ka 0.6 0.6 0.6
+Ks 0 0 0
+map_Kd lab_c_no_comer.png
+
+newmtl MAT_LAB_C_NO_FUMAR
+Kd 1 1 1
+Ka 0.6 0.6 0.6
+Ks 0 0 0
+map_Kd lab_c_no_fumar.png
+
+newmtl MAT_LAB_C_CARTEL_EXTINTOR
+Kd 1 1 1
+Ka .65 .65 .65
+map_Kd lab_c_cartel_extintor.png
+
+newmtl MAT_LAB_C_CONTROL_ETIQUETA
+Kd 1 1 1
+Ka .65 .65 .65
+map_Kd lab_c_control_etiqueta.png
+
+newmtl MAT_SECRETARIA_PLACA_1
+Kd 1 1 1
+Ka .55 .55 .55
+map_Kd secretaria_placa_1.png
+
+newmtl MAT_SECRETARIA_PLACA_2
+Kd 1 1 1
+Ka .55 .55 .55
+map_Kd secretaria_placa_2.png
+
+newmtl MAT_SECRETARIA_PLACA_3
+Kd 1 1 1
+Ka .55 .55 .55
+map_Kd secretaria_placa_3.png
+
+newmtl MAT_SECRETARIA_ROTULO
+Kd 1 1 1
+Ka .55 .55 .55
+map_Kd secretaria_rotulo.png
+
+newmtl MAT_SECRETARIA_EXTINTOR
+Kd 1 1 1
+Ka .55 .55 .55
+map_Kd secretaria_extintor.png
+
+newmtl MAT_SECRETARIA_MACETA
+Kd 0.51 0.32 0.11
+Ka .4 .4 .4
+Ks .05 .05 .05
+
+newmtl MAT_SECRETARIA_HOJA_CLARA
+Kd 0.22 0.37 0.15
+Ka .4 .4 .4
+Ks .05 .05 .05
+
+newmtl MAT_SECRETARIA_HOJA_OSCURA
+Kd 0.11 0.25 0.09
+Ka .4 .4 .4
+Ks .05 .05 .05
+
+newmtl MAT_SECRETARIA_INTERIOR_MADERA
+Ka .55 .40 .29
+Kd .68 .48 .35
+Ks .08 .08 .08
+Ns 24
+map_Kd main_entrance_wood.png
+
+newmtl MAT_SECRETARIA_TELA
+Ka .6 .6 .6
+Kd 1 1 1
+Ks .02 .02 .02
+Ns 8
+map_Kd secretaria_tela.png
+
+newmtl MAT_SECRETARIA_TELA_SOMBRA
+Ka .6 .6 .6
+Kd 1 1 1
+Ks .02 .02 .02
+Ns 8
+map_Kd secretaria_tela_sombra.png
+
+newmtl MAT_PROFESORES_ROTULO
+Kd 1 1 1
+Ka .55 .55 .55
+map_Kd profesores_rotulo.png
+
+newmtl MAT_PROFESORES_MURAL
+Kd 1 1 1
+Ka .55 .55 .55
+map_Kd profesores_mural.png
+
+newmtl MAT_PRIMER_AMBIENTE_PLACA_1
+Kd 1 1 1
+Ka .55 .55 .55
+map_Kd primer_ambiente_placa_1.png
+
+newmtl MAT_PRIMER_AMBIENTE_PLACA_2
+Kd 1 1 1
+Ka .55 .55 .55
+map_Kd primer_ambiente_placa_2.png
+
+newmtl P3_DIRECCION_FACHADA_ROTULO
+Ka .65 .65 .65
+Kd .95 .95 .95
+Ks .03 .03 .03
+Ns 8
+map_Kd direccion_fachada_rotulo.png
+newmtl P3_DIRECCION_FACHADA_PLANO
+Ka .65 .65 .65
+Kd .95 .95 .95
+Ks .03 .03 .03
+Ns 8
+map_Kd direccion_fachada_referencia.png
+newmtl P3_DIRECCION_FACHADA_MURAL
+Ka .65 .65 .65
+Kd .95 .95 .95
+Ks .03 .03 .03
+Ns 8
+map_Kd direccion_fachada_referencia.png
+
+
+newmtl P3_TERCER_AMBIENTE_AZUL
+Ka .65 .65 .65
+Kd .075 .33 .63
+Ks .08 .08 .08
+Ns 20
+
+newmtl P3_TERCER_AMBIENTE_BLANCO
+Ka .65 .65 .65
+Kd .86 .85 .79
+Ks .08 .08 .08
+Ns 20
+
+newmtl P3_TERCER_AMBIENTE_ROJO
+Ka .65 .65 .65
+Kd .69 .19 .09
+Ks .08 .08 .08
+Ns 20
+
+newmtl P3_TERCER_AMBIENTE_HORARIO
+Ka .65 .65 .65
+Kd .95 .95 .95
+Ks .08 .08 .08
+Ns 20
+map_Kd tercer_ambiente_malla_curricular_foto.png
+
+newmtl P3_TERCER_AMBIENTE_SALIDA
+Ka .65 .65 .65
+Kd .95 .95 .95
+Ks .08 .08 .08
+Ns 20
+map_Kd tercer_ambiente_salida.png
+
+newmtl P3_TERCER_AMBIENTE_RIESGO
+Ka .65 .65 .65
+Kd .95 .95 .95
+Ks .08 .08 .08
+Ns 20
+map_Kd tercer_ambiente_riesgo.png
+
+newmtl P3_TERCER_AMBIENTE_ZONA_SEGURA
+Ka .65 .65 .65
+Kd .95 .95 .95
+Ks .08 .08 .08
+Ns 20
+map_Kd direccion_fachada_referencia.png
+
+newmtl P3_TERCER_AMBIENTE_AVISO
+Ka .65 .65 .65
+Kd .95 .95 .95
+Ks .08 .08 .08
+Ns 20
+map_Kd tercer_ambiente_aviso.png
+
+
+n
+e
+w
+m
+t
+l
+ 
+P
+3
+_
+I
+N
+F
+O
+_
+2
+_
+F
+A
+C
+H
+A
+D
+A
+_
+R
+O
+T
+U
+L
+O
+
+
+K
+a
+ 
+.
+6
+ 
+.
+6
+ 
+.
+6
+
+
+K
+d
+ 
+.
+9
+5
+ 
+.
+9
+5
+ 
+.
+9
+5
+
+
+m
+a
+p
+_
+K
+d
+ 
+i
+n
+f
+o
+_
+2
+_
+r
+o
+t
+u
+l
+o
+.
+p
+n
+g
+
+
+
+newmtl MAT_SECRETARIA_AFORO
+Kd 1 1 1
+Ka .55 .55 .55
+map_Kd secretaria_aforo.png
+
+newmtl P3_INFO_2_FACHADA_ROTULO
+Ka .6 .6 .6
+Kd .95 .95 .95
+map_Kd info_2_rotulo.png
+
+newmtl P3_INFO_3_FACHADA_ROTULO
+Ka .6 .6 .6
+Kd .95 .95 .95
+map_Kd info_3_rotulo.png
+
+newmtl P3_AULA_INFO_5_FACHADA_ROTULO
+Ka .6 .6 .6
+Kd .95 .95 .95
+map_Kd info_5_rotulo.png
+
+newmtl MAT_LAB_A_VITRINA_AZUL
+Kd 1 1 1
+Ka .55 .55 .55
+map_Kd lab_a_vitrina_azul.png
+
+newmtl MAT_LAB_A_FACHADA_ROTULO
+Kd 1 1 1
+Ka .60 .60 .60
+map_Kd lab_a_rotulo.png
+
+newmtl MAT_LAB_B_FACHADA_ROTULO
+Kd 1 1 1
+Ka .60 .60 .60
+map_Kd lab_b_rotulo.png
+
+newmtl MAT_LAB_C_PROMOCIONES_FOTO_1
+Ka 0.38 0.38 0.38
+Kd 1 1 1
+Ks 0.04 0.04 0.04
+map_Kd lab_c_placas_promociones_1.png
+
+newmtl MAT_LAB_C_PROMOCIONES_FOTO_2
+Ka 0.38 0.38 0.38
+Kd 1 1 1
+Ks 0.04 0.04 0.04
+map_Kd lab_c_placas_promociones_2.png
+
+newmtl MAT_LAB_A_FACHADA_FOTO
+Ka 0.38 0.38 0.38
+Kd 1 1 1
+Ks 0.04 0.04 0.04
+map_Kd lab_a_fachada_foto.png
+
+newmtl MAT_POST_LAB_A_TERCERA_CARTEL
+Ka 0.38 0.38 0.38
+Kd 1 1 1
+map_Kd post_lab_a_tercera_foto.png
+
+newmtl MAT_P3_TECNICOS_FOTO
+Ka 0.38 0.38 0.38
+Kd 1 1 1
+Ks 0.12 0.12 0.12
+map_Kd tecnicos_fachada_foto.png
+
+newmtl MAT_P1_P2_BALDOSA_GRIS
+Ka 0.3 0.3 0.3
+Kd 1 1 1
+Ks 0.17 0.17 0.17
+Ns 48
+map_Kd piso_escalera_baldosa_gris.png
+
+newmtl MAT_ESC_PELDANO_TERRAZO
+Ka 0.3 0.3 0.3
+Kd 1 1 1
+Ks 0.1 0.1 0.1
+Ns 25
+map_Kd escalera_peldano_terrazo.png
+
+newmtl MAT_ESC_CONTRAPASO_CLARO
+Ka 0.3 0.3 0.3
+Kd 1 1 1
+Ks 0.07 0.07 0.07
+Ns 18
+map_Kd escalera_contrapaso_claro.png
+
+newmtl MAT_P2_DESCANSO_AVISO
+Ka 0.3 0.3 0.3
+Kd 1 1 1
+map_Kd p2_descanso_aviso_foto.png

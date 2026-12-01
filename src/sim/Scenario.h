@@ -32,7 +32,7 @@ struct ScenarioParams
     bool startAlarmImmediately{true};
 
     // Incendio
-    std::string fireRoom{"P3_LAB_B_MODULAR"};   // laboratorio sin integrantes asignados
+    std::string fireRoom{"P3_LAB_A_REPLICA"};   // laboratorio sin integrantes asignados
     float fireInitialRadius{1.0f};          // m
     float fireSpreadRate{0.04f};            // m/s del núcleo no transitable
     float fireMaxRadius{5.0f};

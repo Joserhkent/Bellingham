@@ -89,6 +89,8 @@ public:
     std::vector<DoorLeaf> leaves;
     std::vector<DoorPortal> portals;
     std::unique_ptr<Model> doorModel;
+    std::unique_ptr<Model> terraceGateModel;
+    std::unique_ptr<Model> mainEntranceModel;
 
     int hoveredPortalIndex{-1};
     float hoveredDistance{999.0f};
@@ -100,6 +102,7 @@ public:
     void update(float dt, const glm::vec3& playerEyePos, const glm::vec3& playerFront, PlayerCollision& playerCollision);
     void draw(const Shader& shader) const;
     void drawShadow(const Shader& shadowShader) const;
+    void drawGlass(const Shader& shader, const glm::vec3& eye) const;
 
     bool toggleNearestPortal();
     bool togglePortal(int portalIndex);
@@ -108,6 +111,7 @@ public:
     // fuera de emergencia se cierran solas 3 s después del paso del último agente.
     // Solo se abre para quien la CRUZA: su ruta pasa por el vano en los próximos ~3 m, o está parado en el umbral.
     // Pasar al lado por el pasillo no la abre. El integrante en control manual no entra aquí: abre con [E].
+    bool blocksAgentStep(const glm::vec3& from, const glm::vec3& to, float radius) const;
     void autoOpenForAgents(const std::vector<DoorTraffic>& traffic, float dt, bool holdOpen = false);
     // Estado inicial según la ocupación del escenario: aula con gente en clase -> cerrada; aula libre ->
     // abierta o cerrada (sorteo reproducible con la semilla); acceso principal abierto, secundarios cerrados.
@@ -131,6 +135,15 @@ public:
     int getHoveredPortalIndex() const { return hoveredPortalIndex; }
 
 private:
+    const Model& modelForLeaf(const DoorLeaf& leaf) const;
+    std::unique_ptr<Model> labDoorModel;
+    std::unique_ptr<Model> secretariaDoorModel;
+    std::unique_ptr<Model> postLabADoorModel;
+    std::unique_ptr<Model> techniciansDoorModel;
+    std::unique_ptr<Model> corridorFrameModel;
+    std::unique_ptr<Model> labDoorGlassModel;
+    std::unique_ptr<Model> corridorGlassModel;
+    std::unique_ptr<Model> corridorFixedGlass;
     bool collidersDirty{false};   // el estado cambió sin animación (applyOccupancy)
     std::vector<glm::vec3> bodies, bodiesCloseOnly;
     float bodyRadius{0.22f};

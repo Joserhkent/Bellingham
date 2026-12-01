@@ -1,3 +1,4 @@
+#include <imgui.h>
 // Gemelo digital del pabellón de Informática (Facultad UNT): render OpenGL 3.3, simulación de evacuación
 // con paso fijo, y consola multimodal de voz (Whisper + Claude/reglas + espeak-ng + visemas).
 // Aquí solo quedan el arranque y el bucle; entrada, HUD y pases de dibujo están en src/app.
@@ -82,6 +83,7 @@ int main(int argc, char** argv)
         inspector.init(window);
 
         Shader modelShader("shaders/model.vert", "shaders/model.frag");
+        Shader glassShader("shaders/glass.vert", "shaders/glass.frag");
         Shader lineShader("shaders/line.vert", "shaders/line.frag");
         Shader shadowDepthShader("shaders/shadow_depth.vert", "shaders/shadow_depth.frag");
         ShadowMap shadowMap(2048, 2048);
@@ -105,6 +107,14 @@ int main(int argc, char** argv)
         buildingEntity.material.specular = glm::vec3(0.35f);
         buildingEntity.material.shininess = 32.0f;
         entities.push_back(&buildingEntity);
+
+        const glm::vec3 labFanPivot(7.22f, 11.4045f, -17.95f);
+        Model labFanRotorModel("assets/models/lab_c_rotor.obj");
+        Entity labFanRotor(2, "Aspas del ventilador del Lab C", &labFanRotorModel);
+        labFanRotor.setInitialTransform(Transform(labFanPivot));
+        labFanRotor.material = buildingEntity.material;
+        int labFanSpeed = 0;
+        bool labFanKeyWasDown = false;
 
         // Cubo de calibración (normal map + rugosidad + especular) en la explanada; hijo del edificio en el grafo de escena
         Entity calibrationCube(1, "Cubo de calibracion", &cubeMesh, AABB(glm::vec3(-0.5f), glm::vec3(0.5f)));
@@ -169,6 +179,7 @@ int main(int argc, char** argv)
 
         const auto team = defaultTeam();
         CrowdSimulator sim;
+        sim.setDoorSystem(&doorSystem);
         sim.init(&nav, team);
         g_pSim = &sim;
         InspectorSim simUi;
@@ -195,6 +206,15 @@ int main(int argc, char** argv)
             simUi.teamAgent = g_teamAgent;
         };
         mapTeam();
+        // Punto de partida para revisar el pasadizo del segundo piso.
+        const glm::vec3 corridorStart(16.2f, 4.0f, -10.8f);
+        const int corridorAgent = sim.findAgentByKey("joserh");
+        if (corridorAgent >= 0)
+        {
+            sim.setManualPosition(corridorAgent, corridorStart, 0.0f);
+            sim.agents()[corridorAgent].distanceTravelled = 0.0f;
+            avatars.front().transform.Position = corridorStart;
+        }
         // Puertas según quién ocupa cada ambiente en este escenario (aula en clase cerrada, aula libre abierta o no)
         auto applyDoorOccupancy = [&]() {
             std::map<std::string, int> occ;
@@ -216,6 +236,7 @@ int main(int argc, char** argv)
 
         // Arranque: seguimiento en tercera persona del líder
         switchActiveAvatar(0);
+        setManualControl(true);
         cursorCaptured = false;
         setCursorMode(window, false);
 
@@ -404,6 +425,24 @@ int main(int argc, char** argv)
                 doorSystem.setBodies(std::move(people), std::move(others));
             }
             doorSystem.update(deltaTime, eye, look, g_PlayerCollision);
+
+            const bool labFanKeyDown = glfwGetKey(window, GLFW_KEY_F5) == GLFW_PRESS;
+            const int labUser = activeAvatar();
+            if (labFanKeyDown && !labFanKeyWasDown && g_manualControl && labUser >= 0 &&
+                !ImGui::GetIO().WantCaptureKeyboard)
+            {
+                const glm::vec3 position = avatars[labUser].transform.Position;
+                const glm::vec2 switchOffset(position.x - 5.17f, position.z + 17.95f);
+                if (std::abs(position.y - 8.0f) < 1.0f && glm::length(switchOffset) < 1.6f)
+                {
+                    labFanSpeed = (labFanSpeed + 1) % 4;
+                    std::cout << "[Ventilador Lab C] Velocidad " << labFanSpeed << '\n';
+                }
+            }
+            labFanKeyWasDown = labFanKeyDown;
+            constexpr float fanDegreesPerSecond[] = {0.0f, 360.0f, 660.0f, 960.0f};
+            labFanRotor.transform.Rotation.y = normalizeAngle(labFanRotor.transform.Rotation.y +
+                fanDegreesPerSecond[labFanSpeed] * deltaTime);
             const auto& hz = sim.hazards();
             glm::vec3 particleOrigin = hz.fireActive ? hz.fireOrigin + glm::vec3(0, 1.0f, 0)
                                                      : (!hz.debris.empty() ? hz.debris.front().position : glm::vec3(43.0f, 8.2f, -11.0f));
@@ -441,8 +480,14 @@ int main(int argc, char** argv)
             for (size_t i = 0; i < avatars.size(); ++i)
                 if (sim.agents()[g_teamAgent[i]].state != AgentState::Evacuated) avatars[i].draw(modelShader);
             if (showCrowd) { sim.animateCrowd(deltaTime); sim.draw(modelShader, false); }
+            labFanRotor.draw(modelShader);
             sim.drawHazards(modelShader);
             doorSystem.draw(modelShader);
+            glassShader.use();
+            glassShader.setMat4("view", view);
+            glassShader.setMat4("projection", projection);
+            glassShader.setVec3("viewPos", camera.Position + viewOffset);
+            doorSystem.drawGlass(glassShader, camera.Position + viewOffset);
             particleSystem.draw(view, projection);
 
             profMark("pase_principal", profT);

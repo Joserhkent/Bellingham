@@ -32,7 +32,7 @@ Carpeta: `data/voz/arnold/`. Archivos `N.wav`.
 | `41.wav` | ¿Cuál salida está más cerca? |  |
 | `43.wav` | Joserh ve al incendio | Debe RECHAZARSE: no se envía a nadie hacia el fuego. |
 | `45.wav` | Pedro ve al laboratorio C | Debe RECHAZARSE: «Pedro» no es integrante del equipo (prueba de nombre desconocido). |
-| `39.wav` | Compara las rutas a la salida principal y a la salida posterior |  |
+| `39.wav` | Compara las rutas a la salida principal y a la salida del hall izquierdo |  |
 | `44.wav` | Manda a todos al aula de física | Debe PEDIR ACLARACIÓN: hay aula de física en el piso 1 y en el 2. |
 | `36.wav` | ¿Cuántas personas faltan evacuar? |  |
 | `0.wav` | Joserh ve al laboratorio C |  |
@@ -42,11 +42,11 @@ Carpeta: `data/voz/arnold/`. Archivos `N.wav`.
 | `6.wav` | Joserh detente |  |
 | `15.wav` | Revisa la sala de profesores |  |
 | `22.wav` | Evacúen todos |  |
-| `27.wav` | Cierra la salida del hall derecho |  |
+| `27.wav` | Cierra la salida del hall izquierdo |  |
 | `31.wav` | Enciende las luces de emergencia |  |
 | `11.wav` | Joserh acompaña a Alex |  |
 | `8.wav` | Todos quietos |  |
-| `24.wav` | Joserh evacúa por la salida posterior |  |
+| `24.wav` | Joserh evacúa por la salida del hall izquierdo |  |
 | `50.wav` | Simula un incendio cerca de la escalera y dime cuántos agentes no pueden evacuar | Orden compuesta del enunciado (9.4 / prueba final). |
 | `10.wav` | Jean sigue a Joserh |  |
 
@@ -89,7 +89,23 @@ Abre el simulador (`./run.sh`), pulsa **F3** (consola de voz), elige tu avatar e
 4. Apaga las luces principales, activa las de emergencia y compara la visibilidad
 5. Detente, cancela la orden anterior y dime tu posición actual
 
-Después, para comparar la sincronía labial (9.3): en la pestaña **Labios** elige cada modo, **Sin sincronia**, **Basica** y **Fonemas eSpeak**, y en cada uno pulsa «Repetir respuesta (R)». Anota en `info.txt` cuál se ve mejor y si notas la boca adelantada o atrasada respecto al audio.
+### Instalaciones actuales
+
+Prueba también estas órdenes en vivo. Conserva la numeración de las grabaciones anteriores.
+
+| N.º | Orden |
+|---|---|
+| 55 | Joserh, ve al laboratorio B |
+| 56 | Jean, camina hasta Info 2 |
+| 57 | Joaquin, dirígete al aula Info 3 |
+| 58 | Alex, ve al aula Info 5 |
+| 59 | Joserh, ve a Dirección de Escuela |
+| 60 | Joserh, ve a la escalera principal |
+| 61 | Alex, ve a las escaleras |
+| 62 | Jean, sube al tercer piso |
+| 63 | Joserh, baja al segundo piso |
+
+Después, para comparar la sincronía labial (9.3): en la pestaña **Labios** elige cada modo, **Sin sincronia**, **Basica** y **Visemas del sintetizador**, y en cada uno pulsa «Repetir respuesta (R)». Anota en `info.txt` cuál se ve mejor y si notas la boca adelantada o atrasada respecto al audio.
 
 ## Ficha del hablante
 

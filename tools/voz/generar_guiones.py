@@ -223,9 +223,14 @@ def guion(key, name, corpus, libres):
           "`logs/voz/interacciones_<fecha>.csv`.", ""]
     for n, i in enumerate(BLOQUE_D, 1):
         L.append(f"{n}. {hablado(corpus[i]['texto'])}")
+    L += ["", "### Instalaciones actuales", "",
+          "Prueba también estas órdenes en vivo. Conserva la numeración de las grabaciones anteriores.", "",
+          "| N.º | Orden |", "|---|---|"]
+    for i, f in enumerate(corpus[55:], 55):
+        L.append(f"| {i} | {hablado(f['texto'])} |")
     L += ["",
           "Después, para comparar la sincronía labial (9.3): en la pestaña **Labios** elige cada modo, "
-          "**Sin sincronia**, **Basica** y **Fonemas eSpeak**, y en cada uno pulsa «Repetir respuesta (R)». Anota en `info.txt` cuál se ve mejor y si notas la boca adelantada o atrasada "
+          "**Sin sincronia**, **Basica** y **Visemas del sintetizador**, y en cada uno pulsa «Repetir respuesta (R)». Anota en `info.txt` cuál se ve mejor y si notas la boca adelantada o atrasada "
           "respecto al audio.", "",
           "## Ficha del hablante", ""] + FICHA + ["",
           "Desde el celular: graba en cualquier formato y convierte con "
@@ -296,6 +301,10 @@ def main():
     for i in BLOQUE_A:
         f = corpus[i]
         I.append(f"| {i} | {hablado(f['texto'])} | {f['intencion']} | {'sí' if f.get('aceptar', True) else 'no (rechazo correcto)'} |")
+    I += ["", "## Órdenes adicionales para las instalaciones actuales", "",
+          "| N.º | Frase | Destino esperado |", "|---|---|---|"]
+    for i, f in enumerate(corpus[55:], 55):
+        I.append(f"| {i} | {hablado(f['texto'])} | {f['destino']} |")
     I += ["", "## Consignas del bloque B", "", "| Archivo | Consigna | Intención esperada | ¿Se ejecuta? |", "|---|---|---|---|"]
     for i in BLOQUE_B:
         f = libres[i]

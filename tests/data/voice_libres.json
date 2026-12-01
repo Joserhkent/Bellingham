@@ -1,7 +1,7 @@
 {
   "descripcion": "Bloque B de los guiones de voz: consignas que cada hablante dice CON SUS PROPIAS PALABRAS. Sirven para medir la generalizacion del interprete con frases que no existen en voice_corpus.json. NO ajustar RuleInterpreter mirando estas grabaciones: si se hace, dejan de medir generalizacion. 'texto' queda vacio porque cada hablante formula la orden a su manera; la etiqueta es la intencion, el destino y si debe ejecutarse.",
   "frases": [
-    { "consigna": "Pide que Alex vaya a la sala de profesores.", "texto": "", "intencion": "moverse", "destino": "P3_SALA_PROFESORES", "aceptar": true },
+    { "consigna": "Pide que Alex vaya a la sala de profesores.", "texto": "", "intencion": "moverse", "destino": "P3_SALA_REUNIONES_PROFESORES", "aceptar": true },
     { "consigna": "Pide que Arnold se quede quieto donde está.", "texto": "", "intencion": "detenerse", "aceptar": true },
     { "consigna": "Pide que Joaquin acompañe a Jean.", "texto": "", "intencion": "seguir", "destino": "jean", "aceptar": true },
     { "consigna": "Pide que alguien revise el laboratorio C.", "texto": "", "intencion": "inspeccionar", "destino": "P3_LAB_C", "aceptar": true },

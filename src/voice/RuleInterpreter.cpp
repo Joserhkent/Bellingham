@@ -494,6 +494,23 @@ Interpretation RuleInterpreter::interpret(const std::string& transcript) const
             }
         }
 
+        if (has(clause, { "escalera" }) &&
+            (cmd.intent == Intent::Moverse || clause == "a las escalera" || clause == "a las escaleras"))
+        {
+            if (cmd.floor == 0 && has(clause, { "baja", "baje", "sube", "suba" }))
+            {
+                out.needsClarification = true;
+                out.clarification = "¿A qué piso quieres ir? Por ejemplo: Joserh, baja al segundo piso.";
+                continue;
+            }
+            cmd.intent = Intent::Moverse;
+            if (cmd.target.empty())
+            {
+                cmd.targetKind = TargetKind::Stair;
+                cmd.target = "@generica";
+            }
+        }
+
         if (cmd.agents.empty() && plural) cmd.agents.push_back("todos");
         if (cmd.agents.empty() && !inherited.empty() && cmd.intent != Intent::ConsultarEstado &&
             cmd.intent != Intent::ActivarLuces && cmd.intent != Intent::BloquearRuta && cmd.intent != Intent::CompararRutas)

@@ -108,16 +108,36 @@ bool CommandExecutor::resolvePosition(TargetKind k, const std::string& id, int f
     {
         // Pie/cabeza de la escalera en el piso del agente: nodo de escalera más cercano en ese nivel
         const int f = floorHint > 0 ? floorHint : NavMesh::floorFromHeight(from.y);
-        const float wantX = id == "ESCALERA_PRINCIPAL" ? 5.0f : 79.0f;   // x medio de las aristas stairs_* del grafo
+        if (id == "@generica")
+        {
+            float best = 1e9f;
+            for (const char* stair : { "ESCALERA_PRINCIPAL", "ESCALERA_POSTERIOR" })
+            {
+                glm::vec3 candidate;
+                std::string candidateLabel;
+                if (!resolvePosition(TargetKind::Stair, stair, f, from, candidate, candidateLabel)) continue;
+                const auto path = m_nav.findPathTo(from, candidate);
+                if (path.found() && path.length < best)
+                {
+                    best = path.length;
+                    out = candidate;
+                    label = candidateLabel;
+                }
+            }
+            return best < 1e8f;
+        }
+        label = id == "ESCALERA_PRINCIPAL" ? "la escalera principal" : "la escalera posterior";
+        const bool principal = id == "ESCALERA_PRINCIPAL";
         float best = 1e9f;
         for (size_t i = 0; i < m_nav.nodeCount(); ++i)
         {
             const int n = static_cast<int>(i);
-            if (m_nav.nodeKind(n) == NavNodeKind::Floor) continue;
-            const glm::vec3& p = m_nav.nodePosition(n);
-            if (std::abs(p.y - NavMesh::floorElevation(f)) > 0.3f) continue;
-            const float score = std::abs(p.x - wantX);
-            if (score < best) { best = score; out = p; }
+            if (m_nav.nodeKind(n) == NavNodeKind::Floor || m_nav.isBlocked(n)) continue;
+            const auto& p = m_nav.nodePosition(n);
+            if (std::abs(p.y - NavMesh::floorElevation(f)) > 0.08f ||
+                (principal ? p.x >= 10.0f : p.x <= 70.0f)) continue;
+            const auto route = m_nav.findPathTo(from, p);
+            if (route.found() && route.length < best) { best = route.length; out = p; }
         }
         return best < 1e8f;
     }
@@ -246,7 +266,7 @@ ExecResult CommandExecutor::moveAgents(const Command& c)
                                          " atraviesa humo denso (" + std::to_string(static_cast<int>(smoke * 100)) + "%).");
         }
         const float eta = path.length / std::max(0.3f, a.desiredSpeed);
-        parts.push_back(firstName(a.name) + " va hacia " + label + ": " + formatMeters(path.length) + ", aprox. " + formatSeconds(eta));
+        parts.push_back(firstName(a.name) + " va hacia " + label + ": " + formatMeters(path.length) + ", aproximadamente " + formatSeconds(eta));
         if (!a.memberKey.empty()) m_lastOrder[a.memberKey] = "ir a " + label;
         facts.push_back({ { "agente", a.name }, { "destino", label }, { "distancia_m", path.length },
                           { "eta_s", eta }, { "cambios_de_piso", stairsUsed(path) }, { "humo_max", smoke } });
@@ -668,7 +688,7 @@ ExecResult CommandExecutor::compare(const Command& c, const std::string& activeA
         }
         const float eta = o.path.length / std::max(0.3f, a.desiredSpeed);
         const float smoke = maxSmokeAlong(o.path);
-        ss << o.label << " " << formatMeters(o.path.length) << ", aprox. " << formatSeconds(eta);
+        ss << o.label << " " << formatMeters(o.path.length) << ", aproximadamente " << formatSeconds(eta);
         if (smoke > 0.05f) ss << ", humo maximo " << static_cast<int>(smoke * 100) << "%";
         const float dens = maxDensityAlong(o.path);
         if (dens > 0.5f) ss << ", con congestion";
@@ -999,7 +1019,7 @@ ExecResult CommandExecutor::trappedReport()
     std::ostringstream ss;
     if (trapped == 0) ss << "Ninguna persona queda sin ruta: las " << (s.total - s.evacuated - s.incapacitated)
                          << " personas en el edificio pueden llegar a una salida";
-    else ss << trapped << (trapped == 1 ? " persona no puede evacuar" : " personas no pueden evacuar") << " por falta de ruta: " << joinNames(names)
+    else ss << "Hay " << trapped << (trapped == 1 ? " persona sin ruta de evacuacion: " : " personas sin ruta de evacuacion: ") << joinNames(names)
             << (trapped > static_cast<int>(names.size()) ? " y otras" : "");
     if (s.incapacitated) ss << ". Ademas " << s.incapacitated << (s.incapacitated == 1 ? " persona esta incapacitada" : " personas estan incapacitadas");
     if (inSmoke) ss << ". " << inSmoke << (inSmoke == 1 ? " persona esta" : " personas estan") << " en humo denso";

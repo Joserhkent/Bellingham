@@ -97,7 +97,90 @@ int main()
         variantsOk = variantsOk && ok;
     }
 
-    const bool pass = variantsOk && capOk && stats.intentAccuracy() >= 0.9f && stats.successRate() >= 0.9f && stats.rejectionRate() >= 0.9f && stats.falseAccept == 0;
+    // Verify arrival in the running simulation after dispatching a recognized command.
+    const struct RouteCase { const char* actor; const char* order; glm::vec3 start; } routes[] = {
+        { "joserh", "Joserh, ve al laboratorio C", { 16.2f, 8.0f, -10.8f } },
+        { "jean", "Jean, camina al laboratorio A", { 23.125f, 8.0f, -11.125f } },
+        { "joaquin", "Joaquin, sube al segundo piso", { 7.4f, 0.0f, -15.05f } },
+        { "alex", "Alex, baja al primer piso", { 7.4f, 4.0f, -15.05f } },
+        { "arnold", "Arnold, ve a la escalera principal", { 16.2f, 8.0f, -10.8f } },
+        { "joserh", "Joserh, ve al laboratorio B", { 47.125f, 8.0f, -11.125f } },
+        { "jean", "Jean, camina hasta Info 2", { 15.125f, 8.0f, -11.125f } },
+        { "joaquin", "Joaquin, ve al aula Info 3", { 22.125f, 8.0f, -11.125f } },
+        { "alex", "Alex, ve al aula Info 5", { 34.125f, 8.0f, -11.125f } },
+        { "arnold", "Arnold, ve a Direccion de Escuela", { 13.125f, 8.0f, -11.125f } },
+        { "joserh", "Joserh, entra a Info 3", { 20.125f, 8.0f, -11.125f } },
+        { "jean", "Jean, acercate al Lab B", { 44.125f, 8.0f, -11.125f } },
+        { "joaquin", "Joaquin, regresa a Secretaria", { 18.125f, 8.0f, -11.125f } },
+        { "alex", "Alex, anda a la sala de docentes", { 15.125f, 8.0f, -11.125f } },
+        { "arnold", "Arnold, vuelve a Info 2", { 22.125f, 8.0f, -11.125f } },
+    };
+    bool routesOk = true;
+    for (const auto& route : routes)
+    {
+        auto scenario = ScenarioParams::defaults(ScenarioType::Fire);
+        scenario.agentCount = 0;
+        scenario.startAlarmImmediately = false;
+        sim.loadScenario(scenario);
+        const int index = sim.findAgentByKey(route.actor);
+        sim.setManualPosition(index, route.start, 0.0f);
+        for (auto& agent : sim.agents())
+            if (agent.id != index) agent.state = AgentState::Evacuated;
+        LightingControl lights;
+        InspectRequest inspection;
+        CommandExecutor executor(nav, sim, ctx, lights, inspection);
+        auto interpreted = RuleInterpreter(ctx).interpret(route.order);
+        bool arrived = !interpreted.needsClarification && interpreted.commands.size() == 1;
+        if (arrived)
+        {
+            auto& command = interpreted.commands.front();
+            const auto validation = CommandValidator(ctx).validate(command, "joserh");
+            const auto result = validation.ok ? executor.execute(command, "joserh") : ExecResult{};
+            arrived = validation.ok && result.ok;
+            if (!arrived) std::cout << validation.reason << " " << result.response << "\n";
+        }
+        if (arrived)
+        {
+            auto& agent = sim.agents()[index];
+            arrived = !agent.path.waypoints.empty();
+            if (arrived)
+            {
+                const auto goal = agent.path.waypoints.back();
+                for (int step = 0; step < 9000 && agent.state == AgentState::GoTo; ++step)
+                    sim.stepOnce();
+                arrived = glm::distance(agent.position, goal) < 0.65f && agent.state == AgentState::Idle;
+                if (!arrived)
+                    std::cout << "  Posicion " << agent.position.x << ", " << agent.position.y << ", " << agent.position.z
+                              << " | destino " << goal.x << ", " << goal.y << ", " << goal.z
+                              << " | waypoint " << agent.waypoint << "\n";
+                if (!arrived) for (const auto& p : agent.path.waypoints) std::cout << p.x << "," << p.y << "," << p.z << " ";
+                if (!arrived) std::cout << "\n";
+            }
+        }
+        std::cout << (arrived ? "  [OK llegada] " : "  [FAIL llegada] ") << route.order << "\n";
+        routesOk = routesOk && arrived;
+    }
+
+    const CorpusItem unscripted[] = {
+        { "Joserh, observa el laboratorio B", "inspeccionar", "P3_LAB_A_REPLICA" },
+        { "Jean, ubica a Alex", "localizar", "alex" },
+        { "Joaquin, quedate ahi", "detenerse", "" },
+        { "Alex, entra al aula Info 6", "moverse", "", false },
+        { "Arnold, acercate al laboratorio D", "moverse", "", false },
+    };
+    bool unscriptedOk = true;
+    for (const auto& item : unscripted)
+    {
+        const auto outcome = evaluateTranscript(item.text, item, nav, sim, ctx, "joserh");
+        const bool ok = item.accept ? outcome.executed && outcome.predictedIntent == item.intent &&
+                                      (item.target.empty() || outcome.predictedTarget == item.target)
+                                    : !outcome.executed;
+        std::cout << (ok ? "  [OK frase nueva] " : "  [FAIL frase nueva] ") << item.text
+                  << " -> " << outcome.predictedIntent << " [" << outcome.predictedTarget << "] " << outcome.code << "\n";
+        unscriptedOk = unscriptedOk && ok;
+    }
+
+    const bool pass = unscriptedOk && routesOk && variantsOk && capOk && stats.intentAccuracy() >= 0.9f && stats.successRate() >= 0.9f && stats.rejectionRate() >= 0.9f && stats.falseAccept == 0;
     std::cout << (pass ? "\nTEST_VOICE_COMMANDS: TODAS LAS PRUEBAS PASARON\n" : "\nTEST_VOICE_COMMANDS: HAY FALLOS\n");
     return pass ? 0 : 1;
 }

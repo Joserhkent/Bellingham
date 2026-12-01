@@ -209,6 +209,13 @@ int main()
             {
                 av.standUp();
                 for (int f = 0; f < 90; ++f) av.applyManualLocomotion(glm::vec3(0.0f), 1.0f / 60.0f, glm::vec3(0.0f));
+                glm::vec3 restLeft, restRight;
+                const bool hasRestFeet = av.boneWorldPosition("foot.L", restLeft) &&
+                                         av.boneWorldPosition("foot.R", restRight);
+                CHECK(hasRestFeet, "tobillos disponibles para medir pasos");
+                const float ankleRest = hasRestFeet
+                    ? std::max(restLeft.y, restRight.y) - av.transform.Position.y
+                    : 0.13f;
                 av.transform.Position = glm::vec3(5.55f, floorY, 3.05f);
                 av.transform.Rotation.y = Avatar::yawForDirection(glm::vec3(-1, 0, 0));   // mirando al asiento
                 av.sitOnSeatSurface(glm::vec3(5.0f, floorY + seatH, 3.0f), Avatar::yawForDirection(glm::vec3(1, 0, 0)), seatH);
@@ -228,7 +235,7 @@ int main()
                         const glm::vec3 fwd(-std::sin(glm::radians(av.transform.Rotation.y)), 0.0f, -std::cos(glm::radians(av.transform.Rotation.y)));
                         const glm::vec3 side(-fwd.z, 0.0f, fwd.x);
                         headSway = std::max(headSway, std::abs(glm::dot(hd - pv, side)));
-                        footLift = std::max(footLift, std::max(fl.y, fr.y) - (floorY + 0.13f));
+                        footLift = std::max(footLift, std::max(fl.y, fr.y) - (floorY + ankleRest));
                     }
                     float d = av.transform.Rotation.y - prevYaw;
                     while (d > 180.0f) d -= 360.0f;

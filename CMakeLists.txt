@@ -11,9 +11,7 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
-if(MSVC)
-    add_compile_options(/utf-8 $<$<COMPILE_LANGUAGE:CXX>:/EHsc> $<$<COMPILE_LANGUAGE:CXX>:/bigobj>)
-elseif(MINGW)
+if(MINGW)
     add_link_options(-static -Wl,--stack,8388608)   # .exe sin DLL de GCC; pila de 8 MB como en Linux
 endif()
 
@@ -51,6 +49,7 @@ if(WIN32)
 endif()
 
 if(MSVC)
+    add_compile_options(/utf-8 $<$<COMPILE_LANGUAGE:CXX>:/EHsc> $<$<COMPILE_LANGUAGE:CXX>:/bigobj>)
     set(GRAFIK_WARNINGS /W3)
     set(GRAFIK_ASSERTS /UNDEBUG)
 else()
@@ -127,6 +126,10 @@ target_link_libraries(grafik_core PUBLIC
     Threads::Threads
     ${CMAKE_DL_LIBS}
 )
+if(WIN32)
+    target_link_libraries(grafik_core PUBLIC sapi ole32)
+endif()
+
 if(UNIX AND NOT APPLE)
     target_link_libraries(grafik_core PUBLIC GL m)
 elseif(APPLE)
@@ -152,6 +155,10 @@ add_executable(grafiK
 target_link_libraries(grafiK PRIVATE grafik_core grafik_imgui)
 if(WIN32)
     target_sources(grafiK PRIVATE cmake/grafik.rc)
+    if(MSVC)
+        # grafik.rc ya incrusta el manifiesto UTF-8.
+        target_link_options(grafiK PRIVATE /MANIFEST:NO)
+    endif()
 endif()
 target_compile_options(grafiK PRIVATE ${GRAFIK_WARNINGS})
 

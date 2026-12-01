@@ -32,8 +32,8 @@ std::vector<TeamMemberSpec> defaultTeam()
 {
     return {
         { "joserh", "Joserh Kent", "P3_LAB_C", { 0.10f, 0.85f, 0.70f }, 1.40f },
-        { "jean", "Jean Pierre", "P3_DEP_ACADEMICO", { 0.95f, 0.55f, 0.15f }, 1.35f },
-        { "joaquin", "Joaquin Charcape", "P3_SALA_PROFESORES", { 0.85f, 0.30f, 0.85f }, 1.30f },
+        { "jean", "Jean Pierre", "P3_SECRETARIA", { 0.95f, 0.55f, 0.15f }, 1.35f },
+        { "joaquin", "Joaquin Charcape", "P3_SALA_REUNIONES_PROFESORES", { 0.85f, 0.30f, 0.85f }, 1.30f },
         { "alex", "Alex Velasquez", "P3_LAB_A", { 0.35f, 0.90f, 0.20f }, 1.38f },
         { "arnold", "Arnold Vasquez", "P3_AULA_INFO_5", { 0.95f, 0.85f, 0.20f }, 1.28f },
     };

@@ -5,7 +5,7 @@
    "consigna": "Pide que Arnold vaya a la sala de profesores.",
    "texto": "",
    "intencion": "moverse",
-   "destino": "P3_SALA_PROFESORES",
+   "destino": "P3_SALA_REUNIONES_PROFESORES",
    "aceptar": true
   },
   {

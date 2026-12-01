@@ -349,22 +349,34 @@ namespace app
         const bool shift = down(GLFW_KEY_LEFT_SHIFT);
         const float speedFactor = flySpeedScale * (shift ? 2.2f : 1.0f);
 
+        const bool manualFollow = camera.mode == CameraMode::SEGUIMIENTO && g_manualControl &&
+                                  activeAvatar() >= 0 && g_pSim;
+        if (manualFollow)
+        {
+            constexpr float lookSpeed = 105.0f; // grados por segundo
+            const float turn = static_cast<float>(down(GLFW_KEY_RIGHT)) - static_cast<float>(down(GLFW_KEY_LEFT));
+            const float tilt = static_cast<float>(down(GLFW_KEY_UP)) - static_cast<float>(down(GLFW_KEY_DOWN));
+            camera.Yaw += turn * lookSpeed * deltaTime;
+            camera.Pitch = std::clamp(camera.Pitch + tilt * lookSpeed * deltaTime, -65.0f, 25.0f);
+            camera.updateCameraVectors();
+        }
+
         glm::vec3 hFront(camera.Front.x, 0.0f, camera.Front.z);
         hFront = glm::length(hFront) > 1e-4f ? glm::normalize(hFront) : glm::vec3(0, 0, -1);
         glm::vec3 hRight(camera.Right.x, 0.0f, camera.Right.z);
         hRight = glm::length(hRight) > 1e-4f ? glm::normalize(hRight) : glm::vec3(1, 0, 0);
         glm::vec3 wish(0.0f);
-        if (down(GLFW_KEY_W) || down(GLFW_KEY_UP)) wish += hFront;
-        if (down(GLFW_KEY_S) || down(GLFW_KEY_DOWN)) wish -= hFront;
-        if (down(GLFW_KEY_A) || down(GLFW_KEY_LEFT)) wish -= hRight;
-        if (down(GLFW_KEY_D) || down(GLFW_KEY_RIGHT)) wish += hRight;
+        if (down(GLFW_KEY_W) || (!manualFollow && down(GLFW_KEY_UP))) wish += hFront;
+        if (down(GLFW_KEY_S) || (!manualFollow && down(GLFW_KEY_DOWN))) wish -= hFront;
+        if (down(GLFW_KEY_A) || (!manualFollow && down(GLFW_KEY_LEFT))) wish -= hRight;
+        if (down(GLFW_KEY_D) || (!manualFollow && down(GLFW_KEY_RIGHT))) wish += hRight;
         if (glm::length(wish) > 1e-4f) wish = glm::normalize(wish);
 
         const bool rmb = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS;
         camera.FOV = glm::mix(camera.FOV, rmb && navMode == NavMode::FPS ? 24.0f : 45.0f, std::min(1.0f, deltaTime * 12.0f));
         const bool crouch = down(GLFW_KEY_LEFT_CONTROL) || down(GLFW_KEY_LEFT_ALT);
 
-        if (camera.mode == CameraMode::SEGUIMIENTO && g_manualControl && activeAvatar() >= 0 && g_pSim)
+        if (manualFollow)
         {
             // Integrante controlado: velocidad de marcha real del integrante (1.3-1.4 m/s; ×1.6 al correr)
             Avatar& av = (*g_pAvatars)[activeAvatar()];

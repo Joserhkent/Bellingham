@@ -25,11 +25,11 @@ Carpeta: `data/voz/jean/`. Archivos `N.wav`.
 | `30.wav` | Bloquea el laboratorio C | Debe RECHAZARSE: hay personas dentro del laboratorio C. |
 | `35.wav` | ¿Cuál es el estado de la evacuación? |  |
 | `0.wav` | Joserh ve al laboratorio C |  |
-| `39.wav` | Compara las rutas a la salida principal y a la salida posterior |  |
+| `39.wav` | Compara las rutas a la salida principal y a la salida del hall izquierdo |  |
 | `51.wav` | Acompaña al avatar más alejado de la salida y explica por qué elegiste esa ruta | Orden compuesta del enunciado (9.4 / prueba final). |
 | `45.wav` | Pedro ve al laboratorio C | Debe RECHAZARSE: «Pedro» no es integrante del equipo (prueba de nombre desconocido). |
-| `27.wav` | Cierra la salida del hall derecho |  |
-| `24.wav` | Joserh evacúa por la salida posterior |  |
+| `27.wav` | Cierra la salida del hall izquierdo |  |
+| `24.wav` | Joserh evacúa por la salida del hall izquierdo |  |
 | `49.wav` | Dirígete al laboratorio, verifica si la salida está bloqueada y busca una ruta alternativa | Orden compuesta del enunciado (9.4 / prueba final). |
 | `14.wav` | Inspecciona el laboratorio A |  |
 | `50.wav` | Simula un incendio cerca de la escalera y dime cuántos agentes no pueden evacuar | Orden compuesta del enunciado (9.4 / prueba final). |
@@ -89,7 +89,23 @@ Abre el simulador (`./run.sh`), pulsa **F3** (consola de voz), elige tu avatar e
 4. Apaga las luces principales, activa las de emergencia y compara la visibilidad
 5. Detente, cancela la orden anterior y dime tu posición actual
 
-Después, para comparar la sincronía labial (9.3): en la pestaña **Labios** elige cada modo, **Sin sincronia**, **Basica** y **Fonemas eSpeak**, y en cada uno pulsa «Repetir respuesta (R)». Anota en `info.txt` cuál se ve mejor y si notas la boca adelantada o atrasada respecto al audio.
+### Instalaciones actuales
+
+Prueba también estas órdenes en vivo. Conserva la numeración de las grabaciones anteriores.
+
+| N.º | Orden |
+|---|---|
+| 55 | Joserh, ve al laboratorio B |
+| 56 | Joaquin, camina hasta Info 2 |
+| 57 | Joaquin, dirígete al aula Info 3 |
+| 58 | Alex, ve al aula Info 5 |
+| 59 | Arnold, ve a Dirección de Escuela |
+| 60 | Joserh, ve a la escalera principal |
+| 61 | Alex, ve a las escaleras |
+| 62 | Joaquin, sube al tercer piso |
+| 63 | Arnold, baja al segundo piso |
+
+Después, para comparar la sincronía labial (9.3): en la pestaña **Labios** elige cada modo, **Sin sincronia**, **Basica** y **Visemas del sintetizador**, y en cada uno pulsa «Repetir respuesta (R)». Anota en `info.txt` cuál se ve mejor y si notas la boca adelantada o atrasada respecto al audio.
 
 ## Ficha del hablante
 

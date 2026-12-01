@@ -17,6 +17,7 @@ struct ColliderAABB
 {
     glm::vec3 minPoint;
     glm::vec3 maxPoint;
+    bool noStep{false};
 
     bool intersects(const glm::vec3& boxMin, const glm::vec3& boxMax) const
     {
@@ -114,7 +115,8 @@ public:
             {
                 wallColliders.push_back({
                     glm::vec3(std::min(curMin.x, curMax.x), std::min(curMin.y, curMax.y), std::min(curMin.z, curMax.z)),
-                    glm::vec3(std::max(curMin.x, curMax.x), std::max(curMin.y, curMax.y), std::max(curMin.z, curMax.z))
+                    glm::vec3(std::max(curMin.x, curMax.x), std::max(curMin.y, curMax.y), std::max(curMin.z, curMax.z)),
+                    line.find("\"no_step\": true") != std::string::npos
                 });
                 hasMin = false;
                 hasMax = false;
@@ -125,7 +127,7 @@ public:
         return !wallColliders.empty();
     }
 
-    bool checkCollision(const glm::vec3& footPos, float bottomClearance = 0.28f) const
+    bool checkCollision(const glm::vec3& footPos, float bottomClearance = 0.28f, float stepLift = 0.0f) const
     {
         // Se evalúa desde y + bottomClearance hasta la cabeza para no bloquearse con zócalos o peldaños
         glm::vec3 boxMin = footPos + glm::vec3(-playerRadius, bottomClearance, -playerRadius);
@@ -134,12 +136,15 @@ public:
         // a un marco de puerta con su caja de 0.36 m), ese colisionador solo bloquea si el paso lo hunde más:
         // se puede salir del solape pero no entrar más. Sin esto el integrante quedaba inmóvil con WASD.
         auto blocks = [&](const ColliderAABB& col) {
-            if (!col.intersects(boxMin, boxMax)) return false;
+            const glm::vec3 lift(0.0f, col.noStep ? stepLift : 0.0f, 0.0f);
+            const glm::vec3 targetMin = boxMin - lift;
+            const glm::vec3 targetMax = boxMax - lift;
+            if (!col.intersects(targetMin, targetMax)) return false;
             if (!m_moveFrom) return true;
             const glm::vec3 fMin = *m_moveFrom + glm::vec3(-playerRadius, bottomClearance, -playerRadius);
             const glm::vec3 fMax = *m_moveFrom + glm::vec3(playerRadius, playerHeight - 0.08f, playerRadius);
             if (!col.intersects(fMin, fMax)) return true;
-            return overlapXZ(col, boxMin, boxMax) > overlapXZ(col, fMin, fMax) + 1e-7f;
+            return overlapXZ(col, targetMin, targetMax) > overlapXZ(col, fMin, fMax) + 1e-7f;
         };
         for (const auto& col : wallColliders)
             if (blocks(col)) return true;
@@ -212,7 +217,7 @@ public:
             // Auto Step-Up si hay un obstáculo bajo en la dirección de avance
             glm::vec3 stepTarget = targetFull + glm::vec3(0.0f, stepUpHeight, 0.0f);
             bool canStepUp = false;
-            if (!checkCollision(stepTarget, 0.10f))
+            if (!checkCollision(stepTarget, 0.10f, stepUpHeight))
             {
                 if (buildingEntity)
                 {
@@ -247,7 +252,7 @@ public:
                     {
                         // Step-up asistido en X
                         glm::vec3 testXUp = testX + glm::vec3(0.0f, stepUpHeight, 0.0f);
-                        if (!checkCollision(testXUp, 0.10f))
+                        if (!checkCollision(testXUp, 0.10f, stepUpHeight))
                         {
                             footPos.x = testX.x;
                         }
@@ -266,7 +271,7 @@ public:
                     {
                         // Step-up asistido en Z
                         glm::vec3 testZUp = testZ + glm::vec3(0.0f, stepUpHeight, 0.0f);
-                        if (!checkCollision(testZUp, 0.10f))
+                        if (!checkCollision(testZUp, 0.10f, stepUpHeight))
                         {
                             footPos.z = testZ.z;
                         }

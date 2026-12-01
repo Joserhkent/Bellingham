@@ -25,11 +25,14 @@ struct TeamMemberSpec
 
 // Simulador de evacuación con fuerzas sociales (Helbing-Molnár / Helbing-Farkas-Vicsek) sobre la malla de
 // navegación de Blender. El paso de simulación es fijo (acumulador) e independiente de la tasa de render.
+class DoorSystem;
+
 class CrowdSimulator
 {
 public:
     CrowdSimulator();
     ~CrowdSimulator();
+    void setDoorSystem(const DoorSystem* doors) { m_doors = doors; }
 
     void init(NavMesh* nav, const std::vector<TeamMemberSpec>& team);
     void loadScenario(const ScenarioParams& params);   // reinicia agentes y peligros
@@ -103,6 +106,7 @@ public:
     SFM::Parameters sfm;
 
 private:
+    const DoorSystem* m_doors = nullptr;
     void spawnAgents();
     void updateHazards(float dt);
     void updateDensity();

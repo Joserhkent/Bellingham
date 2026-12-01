@@ -1,4 +1,5 @@
 #include "CrowdSimulator.h"
+#include "../core/DoorSystem.h"
 #include "CrowdRenderer.h"
 #include "../core/CapsuleMesh.h"
 #include "../core/CubeMesh.h"
@@ -92,7 +93,8 @@ glm::vec3 CrowdSimulator::randomCellInRoom(const NavRoom& room, int attempts)
     {
         glm::vec3 p(ux(m_rng), room.position.y, uz(m_rng));
         const int c = m_nav->cellAt(p);
-        if (c >= 0 && !m_nav->isBlocked(c) && m_nav->nodeKind(c) == NavNodeKind::Floor)
+        if (c >= 0 && !m_nav->isBlocked(c) && m_nav->nodeKind(c) == NavNodeKind::Floor &&
+            m_nav->findPath(c, room.nodeId).found())
         {
             p.y = m_nav->nodePosition(c).y;
             bool clear = true;
@@ -233,7 +235,9 @@ void CrowdSimulator::spawnAgents()
     }
 
     std::vector<const NavRoom*> rooms;
-    for (const auto& r : m_nav->rooms()) rooms.push_back(&r);
+    for (const auto& r : m_nav->rooms())
+        if (r.id != "P3_SECRETARIA" && r.id != "P3_SALA_REUNIONES_PROFESORES") rooms.push_back(&r);
+    if (rooms.empty()) return;
     std::uniform_int_distribution<size_t> pickRoom(0, rooms.size() - 1);
     std::uniform_real_distribution<float> u01(0.0f, 1.0f);
     for (int i = 0; i < m_params.agentCount; ++i)
@@ -498,9 +502,23 @@ bool CrowdSimulator::followPath(CrowdAgent& a, glm::vec3& dir, float& speedFacto
 {
     const auto& wps = a.path.waypoints;
     onStairs = false;
+    const auto isStairWaypoint = [&](size_t index) {
+        return index < a.path.waypointNodes.size() &&
+               m_nav->nodeKind(a.path.waypointNodes[index]) != NavNodeKind::Floor;
+    };
+    const auto isStairSegment = [&](size_t index) {
+        return isStairWaypoint(index) || (index > 0 && isStairWaypoint(index - 1));
+    };
     while (a.waypoint < wps.size())
     {
         const glm::vec3 d = laneWaypoint(a, a.waypoint) - a.position;
+        if (isStairSegment(a.waypoint))
+        {
+            // Complete each stair or landing segment in 3D before changing direction.
+            if (glm::length(d) >= 0.06f) break;
+            ++a.waypoint;
+            continue;
+        }
         const bool vertical = std::abs(d.y) > 0.12f;
         const float h = glm::length(glm::vec2(d.x, d.z));
         if (h >= (vertical ? 0.12f : kArriveRadius) || std::abs(d.y) >= 0.35f) break;
@@ -516,16 +534,15 @@ bool CrowdSimulator::followPath(CrowdAgent& a, glm::vec3& dir, float& speedFacto
     if (a.waypoint >= wps.size()) return false;
 
     // Atajo: si hay línea de visión al siguiente waypoint, se apunta a él (recupera empujones laterales)
-    if ((a.id + static_cast<int>(m_time / m_params.fixedDt)) % 8 == 0 && a.waypoint + 1 < wps.size())
+    if ((a.id + static_cast<int>(m_time / m_params.fixedDt)) % 8 == 0 && a.waypoint + 1 < wps.size() &&
+        !isStairSegment(a.waypoint) && !isStairWaypoint(a.waypoint + 1))
     {
         const glm::vec3& nxt = wps[a.waypoint + 1];
         if (std::abs(nxt.y - a.position.y) < 0.1f && m_nav->lineOfSight(a.position, nxt)) a.waypoint++;
     }
     const glm::vec3 t = laneWaypoint(a, a.waypoint);
     glm::vec3 d = t - a.position;
-    const bool targetIsStair = a.waypoint < a.path.waypointNodes.size() &&
-                               m_nav->nodeKind(a.path.waypointNodes[a.waypoint]) != NavNodeKind::Floor;
-    onStairs = targetIsStair || std::abs(d.y) > 0.12f || m_nav->cellAt(a.position) < 0;
+    onStairs = isStairSegment(a.waypoint) || std::abs(d.y) > 0.12f || m_nav->cellAt(a.position) < 0;
     if (!onStairs) d.y = 0.0f;
     const float len = glm::length(d);
     dir = len > 1e-4f ? d / len : glm::vec3(0.0f);
@@ -775,6 +792,11 @@ void CrowdSimulator::stepAgent(CrowdAgent& a, size_t index, float dt)
             const float maxStep3 = maxStep / hl;   // el paso se da sobre la dirección 3D de la escalera
             if (maxStep3 < step) step = std::max(0.0f, maxStep3);
         }
+        if (m_doors && m_doors->blocksAgentStep(a.position, a.position + dir * step, a.radius))
+        {
+            step = 0.0f;
+            a.velocity = glm::vec3(0.0f);
+        }
         a.position += dir * step;
         a.distanceTravelled += step;
         a.desiredDirection = glm::vec3(0.0f);
@@ -888,6 +910,14 @@ void CrowdSimulator::applyForces(float dt)
         // Integración con restricción a la malla: si el paso entra en un muro se desliza por el eje libre
         const glm::vec3 step = a.velocity * dt;
         glm::vec3 np = a.position + step;
+        const auto doorBlocks = [&](const glm::vec3& pos) {
+            return m_doors && m_doors->blocksAgentStep(a.position, pos, a.radius);
+        };
+        if (doorBlocks(np))
+        {
+            a.velocity = glm::vec3(0.0f);
+            continue;
+        }
         const bool inside = m_nav->walkable(a.position);
         if (inside && !m_nav->walkable(np))
         {
@@ -895,8 +925,8 @@ void CrowdSimulator::applyForces(float dt)
             const glm::vec3 pz(a.position.x, a.position.y, a.position.z + step.z);
             // Contacto con muro: se anula la componente normal (impulso de contacto, se registra como colisión)
             const float minSlide = 0.1f * a.desiredSpeed * dt;   // un deslizamiento que no avanza no cuenta
-            if (m_nav->walkable(px) && std::abs(step.x) > minSlide) { np = px; a.velocity.z = 0.0f; }
-            else if (m_nav->walkable(pz) && std::abs(step.z) > minSlide) { np = pz; a.velocity.x = 0.0f; }
+            if (!doorBlocks(px) && m_nav->walkable(px) && std::abs(step.x) > minSlide) { np = px; a.velocity.z = 0.0f; }
+            else if (!doorBlocks(pz) && m_nav->walkable(pz) && std::abs(step.z) > minSlide) { np = pz; a.velocity.x = 0.0f; }
             else
             {
                 // Esquina (p. ej. jamba de una puerta): la fuerza del muro puede anular la de avance y dejar al
@@ -911,7 +941,7 @@ void CrowdSimulator::applyForces(float dt)
                     {
                         const float c = std::cos(ang), sn = std::sin(ang);
                         const glm::vec3 r(want.x * c - want.z * sn, 0.0f, want.x * sn + want.z * c);
-                        if (m_nav->walkable(a.position + r)) { np = a.position + r; break; }
+                        if (!doorBlocks(a.position + r) && m_nav->walkable(a.position + r)) { np = a.position + r; break; }
                     }
                 }
             }
@@ -990,6 +1020,9 @@ void CrowdSimulator::separateAgents()
                 const float wb = 1.0f - wa;
                 // Se prueba la dirección natural (de centro a centro) y, si choca con un muro o marco de puerta,
                 // giros de 45° hasta encontrar un desplazamiento transitable (p. ej. dos agentes en un umbral)
+                const auto canPush = [&](const CrowdAgent& agent, const glm::vec3& pos) {
+                    return m_nav->walkable(pos) && (!m_doors || !m_doors->blocksAgentStep(agent.position, pos, agent.radius));
+                };
                 bool resolved = false;
                 glm::vec3 pa = a.position, pb = b.position;
                 for (int r = 0; r < 8 && !resolved; ++r)
@@ -1000,9 +1033,9 @@ void CrowdSimulator::separateAgents()
                     // la componente a lo largo de d debe deshacer el solape: se alarga el empuje al girar
                     const float push = pen / std::max(0.35f, glm::dot(dr, d));
                     const glm::vec3 ca = a.position + dr * (push * wa), cb = b.position - dr * (push * wb);
-                    if ((wa == 0.0f || m_nav->walkable(ca)) && (wb == 0.0f || m_nav->walkable(cb))) { pa = ca; pb = cb; resolved = true; }
-                    else if (!fixB && (wb == 0.0f || wa > 0.0f) && m_nav->walkable(b.position - dr * push)) { pa = a.position; pb = b.position - dr * push; resolved = true; }
-                    else if (!fixA && m_nav->walkable(a.position + dr * push)) { pa = a.position + dr * push; pb = b.position; resolved = true; }
+                    if ((wa == 0.0f || canPush(a, ca)) && (wb == 0.0f || canPush(b, cb))) { pa = ca; pb = cb; resolved = true; }
+                    else if (!fixB && (wb == 0.0f || wa > 0.0f) && canPush(b, b.position - dr * push)) { pa = a.position; pb = b.position - dr * push; resolved = true; }
+                    else if (!fixA && canPush(a, a.position + dr * push)) { pa = a.position + dr * push; pb = b.position; resolved = true; }
                 }
                 if (!resolved) continue;   // encajonados entre muros: lo resuelven las fuerzas
                 // Corrección solo de posición: la velocidad la siguen gobernando las fuerzas (aceleración acotada)
