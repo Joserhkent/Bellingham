@@ -42,6 +42,10 @@ public:
     bool alphaMask{false};
     float alphaCutoff{0.5f};
     bool doubleSided{false};
+    // roughnessFactor de pbrMetallicRoughness (glTF); -1 si el material no lo declara
+    float roughnessFactor{-1.0f};
+    // Oculta la malla en Avatar::draw (herramientas de revisión: ver dientes sin la cabeza, etc.)
+    bool hidden{false};
 
     AABB localAABB;
     BVH bvh;

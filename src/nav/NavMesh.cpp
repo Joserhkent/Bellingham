@@ -126,6 +126,36 @@ bool NavMesh::load(const std::string& navGraphPath, const std::string& roomsPath
         if (r.a < 0 || r.b < 0 || r.a >= static_cast<int>(n) || r.b >= static_cast<int>(n)) continue;
         raw.push_back(r);
     }
+    // Descansos sin conexión con el piso que tienen pegado: en el piso 2 el descanso de bajada de la escalera oeste
+    // solo se unía a una franja de una celda (25 cm) y toda la evacuación del piso 2 y del 3 pasaba por ahí. Cada
+    // descanso se une a los nodos de piso a menos de 0.35 m en planta y a su misma cota (salvo que ya lo estén).
+    {
+        std::unordered_map<long long, bool> existe;
+        auto clave = [](int a, int b) { return (static_cast<long long>(std::min(a, b)) << 32) | static_cast<unsigned>(std::max(a, b)); };
+        for (const auto& r : raw) existe[clave(r.a, r.b)] = true;
+        int nuevas = 0;
+        for (size_t i = 0; i < n; ++i)
+        {
+            if (m_kind[i] != NavNodeKind::Landing) continue;
+            const int f = m_floor[i];
+            if (std::abs(m_pos[i].y - floorElevation(f)) > 0.05f) continue;
+            const int cx = static_cast<int>(std::floor(m_pos[i].x / m_cell));
+            const int cy = static_cast<int>(std::floor(-m_pos[i].z / m_cell));
+            for (int dx = -2; dx <= 2; ++dx)
+                for (int dy = -2; dy <= 2; ++dy)
+                {
+                    auto it = m_cells.find(cellKey(f, cx + dx, cy + dy));
+                    if (it == m_cells.end()) continue;
+                    const int j = it->second;
+                    const float d = glm::distance(m_pos[i], m_pos[j]);
+                    if (d > 0.35f || existe[clave(static_cast<int>(i), j)]) continue;
+                    raw.push_back({ static_cast<int>(i), j, d, 0, -1 });
+                    existe[clave(static_cast<int>(i), j)] = true;
+                    ++nuevas;
+                }
+        }
+        if (nuevas) std::cout << "[NavMesh] " << nuevas << " aristas descanso-piso agregadas\n";
+    }
     m_doorLocked.assign(m_doorIds.size(), 0);
     m_edgeCount = raw.size();
 
@@ -197,6 +227,98 @@ bool NavMesh::load(const std::string& navGraphPath, const std::string& roomsPath
         m_exits.push_back(ex);
     }
 
+    // Celdas de piso "fantasma" sobre los tramos de escalera: en el piso 3 la malla conserva celdas encima del primer
+    // tramo de la escalera oeste. Un agente que bajaba quedaba sobre una de ellas, se le volvía a fijar la cota del
+    // piso (8 m) y no podía descender (y se veía temblar). Se quitan de la rejilla las celdas de un piso que estén a
+    // menos de 0.7 m en planta de un nodo de escalera situado por debajo de la cota de ese piso (hasta 2 m).
+    {
+        int quitadas = 0;
+        for (size_t i = 0; i < n; ++i)
+        {
+            if (m_kind[i] != NavNodeKind::Stair) continue;
+            for (int f = 1; f <= 3; ++f)
+            {
+                const float h = floorElevation(f) - m_pos[i].y;
+                if (h <= 0.05f || h > 2.0f) continue;
+                const int cx = static_cast<int>(std::floor(m_pos[i].x / m_cell));
+                const int cy = static_cast<int>(std::floor(-m_pos[i].z / m_cell));
+                const int r = static_cast<int>(std::ceil(0.7f / m_cell));
+                for (int dx = -r; dx <= r; ++dx)
+                    for (int dy = -r; dy <= r; ++dy)
+                    {
+                        auto it = m_cells.find(cellKey(f, cx + dx, cy + dy));
+                        if (it == m_cells.end()) continue;
+                        const glm::vec3 q = m_pos[it->second];
+                        if (glm::distance(glm::vec2(q.x, q.z), glm::vec2(m_pos[i].x, m_pos[i].z)) > 0.7f) continue;
+                        m_cells.erase(it);
+                        ++quitadas;
+                    }
+            }
+        }
+        if (quitadas) std::cout << "[NavMesh] " << quitadas << " celdas de piso sobre tramos de escalera retiradas\n";
+    }
+    // Pasillos de una celda (25 cm) de ancho: una persona (0.48 m) no cabe y la fila se trababa. Costo extra fijo
+    // para que A* prefiera pasos donde sí cabe (en el piso 2, la franja de 4 celdas junto a la escalera oeste).
+    m_narrow.assign(n, 0.0f);
+    {
+        int angostos = 0;
+        for (size_t i = 0; i < n; ++i)
+        {
+            if (m_kind[i] != NavNodeKind::Floor) continue;
+            const int f = m_floor[i];
+            const int cx = static_cast<int>(std::floor(m_pos[i].x / m_cell));
+            const int cy = static_cast<int>(std::floor(-m_pos[i].z / m_cell));
+            auto hay = [&](int dx, int dy) { return m_cells.count(cellKey(f, cx + dx, cy + dy)) > 0; };
+            if (!hay(0, 0)) continue;
+            const bool sinLados = !hay(-1, 0) && !hay(1, 0);
+            const bool sinFrente = !hay(0, -1) && !hay(0, 1);
+            if (sinLados || sinFrente) { m_narrow[i] = 0.0f; ++angostos; }
+        }
+        if (angostos) std::cout << "[NavMesh] " << angostos << " celdas en pasillos de una celda (costo extra)\n";
+    }
+    m_off.assign(n, 0);   // sin nodos retirados: retirar el pasillo de una celda junto al descanso cortaba la bajada del piso 3
+    // Pasillo de una celda (25 cm) junto a un descanso (piso 2, escalera oeste): no cabe una persona y los del piso 2
+    // quedaban trabados frente a él. Costo alto a sus celdas y al conector de la escalera (llega a él una arista
+    // directa que cruza el pasillo): quien baja del piso 3 no tiene alternativa y lo sigue usando; los del piso 2
+    // eligen la franja ancha unida al descanso.
+    {
+        std::vector<int> descansos;
+        for (size_t i = 0; i < n; ++i)
+            if (m_kind[i] == NavNodeKind::Landing && std::abs(m_pos[i].y - floorElevation(m_floor[i])) < 0.05f)
+                descansos.push_back(static_cast<int>(i));
+        int caros = 0;
+        for (size_t i = 0; i < n; ++i)
+        {
+            if (m_kind[i] != NavNodeKind::Floor) continue;
+            const int f = m_floor[i];
+            const int cx = static_cast<int>(std::floor(m_pos[i].x / m_cell));
+            const int cy = static_cast<int>(std::floor(-m_pos[i].z / m_cell));
+            auto hay = [&](int dx, int dy) { return m_cells.count(cellKey(f, cx + dx, cy + dy)) > 0; };
+            if (hay(-1, 0) || hay(1, 0)) continue;
+            float dmin = 1e9f;
+            for (int d : descansos)
+                if (m_floor[d] == f)
+                    dmin = std::min(dmin, glm::distance(glm::vec2(m_pos[d].x, m_pos[d].z), glm::vec2(m_pos[i].x, m_pos[i].z)));
+            if (dmin > 1.2f) continue;
+            m_narrow[i] = 20.0f;
+            ++caros;
+        }
+        if (caros) std::cout << "[NavMesh] " << caros << " celdas de pasillos de una celda junto a descansos (costo alto)\n";
+    }
+    // Nodos conectados con alguna salida. Tras el cambio del piso 3 quedaron celdas sin aristas junto a la
+    // escalera oeste: un agente parado en una de ellas no encontraba ruta, pasaba a "esperar" y tapaba la escalera.
+    m_reach.assign(n, 0);
+    {
+        std::vector<int> cola;
+        for (const auto& ex : m_exits) { m_reach[ex.nodeId] = 1; cola.push_back(ex.nodeId); }
+        while (!cola.empty())
+        {
+            const int a = cola.back();
+            cola.pop_back();
+            for (uint32_t k = m_adjStart[a]; k < m_adjStart[a + 1]; ++k)
+                if (!m_reach[m_adj[k].to]) { m_reach[m_adj[k].to] = 1; cola.push_back(m_adj[k].to); }
+        }
+    }
     m_revision++;
     std::cout << "[NavMesh] " << n << " celdas, " << m_edgeCount << " aristas, " << m_rooms.size()
               << " ambientes, " << m_exits.size() << " salidas, " << m_doorIds.size() << " puertas en ruta.\n";
@@ -275,6 +397,7 @@ int NavMesh::nearestNode(const glm::vec3& p, float maxDist, bool allowBlocked) c
                     if (it == m_cells.end()) continue;
                     int id = it->second;
                     if (!allowBlocked && m_block[id]) continue;
+                    if (!m_reach.empty() && !m_reach[id]) continue;   // nodo aislado: no sirve de origen
                     glm::vec3 d = m_pos[id] - p;
                     d.y = 0.0f;
                     float d2 = glm::dot(d, d);
@@ -290,6 +413,7 @@ int NavMesh::nearestNode(const glm::vec3& p, float maxDist, bool allowBlocked) c
     {
         if (m_kind[i] == NavNodeKind::Floor) continue;
         if (!allowBlocked && m_block[i]) continue;
+        if (!m_reach.empty() && !m_reach[i]) continue;
         glm::vec3 d = m_pos[i] - p;
         float d2 = d.x * d.x + d.z * d.z + 4.0f * d.y * d.y;
         if (d2 < bestD2) { bestD2 = d2; best = static_cast<int>(i); }
@@ -460,11 +584,12 @@ NavPath NavMesh::runAStar(int start, const std::vector<int>& goals, const std::v
         for (uint32_t k = m_adjStart[cur]; k < m_adjStart[cur + 1]; ++k)
         {
             const Edge& e = m_adj[k];
-            if (closed[e.to] || m_block[e.to]) continue;
+            if (closed[e.to] || m_block[e.to] || (!m_off.empty() && m_off[e.to])) continue;
             if (e.doorIndex >= 0 && m_doorLocked[e.doorIndex]) continue;
             if (e.kind >= 2 && m_stairBlocked[e.kind - 2]) continue;
             float c = e.length * ((e.kind >= 2) ? stairCostFactor : 1.0f) *
-                      (1.0f + m_extra[e.to] + (m_density.empty() ? 0.0f : m_density[e.to]));
+                      (1.0f + m_extra[e.to] + (m_density.empty() ? 0.0f : m_density[e.to]) +
+                       (m_narrow.empty() ? 0.0f : m_narrow[e.to]));
             float tentative = gScore[cur] + c;
             if (tentative < gScore[e.to])
             {

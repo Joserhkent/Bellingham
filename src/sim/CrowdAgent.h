@@ -55,6 +55,8 @@ struct CrowdAgent
     size_t waypoint{0};
     float replanTimer{0.0f};
     bool needsReplan{false};
+    float railWait{0.0f};
+    float sweepPath{-1.0f};         // integrante: recorrido hasta la salida medido al empezar a esperar (< 0: sin medir)           // tiempo detenido por la fila de la escalera (anti-bloqueo)
     std::string targetRoom;
     int followTarget{-1};
     int assistTarget{-1};           // agente que este integrante auxilia

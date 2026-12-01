@@ -4,7 +4,7 @@
     { "texto": "Joserh ve al laboratorio C", "intencion": "moverse", "destino": "P3_LAB_C", "aceptar": true },
     { "texto": "Jean, dirigete a la sala de profesores", "intencion": "moverse", "destino": "P3_SALA_REUNIONES_PROFESORES", "aceptar": true },
     { "texto": "Alex camina hasta la direccion de escuela", "intencion": "moverse", "destino": "P3_DIRECCION_ESCUELA", "aceptar": true },
-    { "texto": "Arnold anda al laboratorio D de electronica", "intencion": "moverse", "destino": "P1_LAB_D_ELECTRONICA", "aceptar": false },
+    { "texto": "Arnold anda al laboratorio D de electronica", "intencion": "moverse", "destino": "P1_LAB_D_ELECTRONICA", "aceptar": true },
     { "texto": "Joaquin baja al primer piso", "intencion": "moverse", "destino": "1", "aceptar": true },
     { "texto": "Kent muevete al aula info 5", "intencion": "moverse", "destino": "P3_AULA_INFO_5", "aceptar": true },
     { "texto": "Joserh detente", "intencion": "detenerse", "aceptar": true },

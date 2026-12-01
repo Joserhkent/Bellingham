@@ -197,48 +197,488 @@
     "side": -1,
     "estimated": false
   },
-{
-  "id": "P3_TECNICOS_1",
-  "name": "Técnicos 1",
-  "floor": 3,
-  "type": "office",
-  "bounds_m": [
-    54.675000000000004,
-    59.575,
-    9.445,
-    12.33,
-    8,
-    10.88
-  ],
-  "door": [
-    54.5835,
-    10.144,
-    8
-  ],
-  "door_width": 1.0,
-  "side": -1,
-  "estimated": true
-},
-{
-  "id": "P3_TECNICOS_2",
-  "name": "Técnicos 2",
-  "floor": 3,
-  "type": "office",
-  "bounds_m": [
-    59.675000000000004,
-    64.245,
-    9.445,
-    13.805,
-    8,
-    10.88
-  ],
-  "door": [
-    59.5835,
-    13.068999999999999,
-    8
-  ],
-  "door_width": 1.0,
-  "side": -1,
-  "estimated": true
-}
+  {
+    "id": "P3_TECNICOS_1",
+    "name": "Técnicos 1",
+    "floor": 3,
+    "type": "office",
+    "bounds_m": [
+      54.675000000000004,
+      59.575,
+      9.445,
+      12.33,
+      8,
+      10.88
+    ],
+    "door": [
+      54.5835,
+      10.144,
+      8
+    ],
+    "door_width": 1,
+    "side": -1,
+    "estimated": true
+  },
+  {
+    "id": "P3_TECNICOS_2",
+    "name": "Técnicos 2",
+    "floor": 3,
+    "type": "office",
+    "bounds_m": [
+      59.675000000000004,
+      64.245,
+      9.445,
+      13.805,
+      8,
+      10.88
+    ],
+    "door": [
+      59.5835,
+      13.068999999999999,
+      8
+    ],
+    "door_width": 1,
+    "side": -1,
+    "estimated": true
+  },
+  {
+    "id": "P1_FISICA_DER_1",
+    "name": "FISICA / AULA 1 B",
+    "floor": 1,
+    "type": "classroom",
+    "bounds_m": [
+      3,
+      12,
+      0.25,
+      9,
+      0,
+      3.75
+    ],
+    "door": [
+      5,
+      9.125,
+      0
+    ],
+    "door_width": 1.9,
+    "side": -1,
+    "estimated": true
+  },
+  {
+    "id": "P1_FISICA_DER_2",
+    "name": "FISICA / AULA 2 B",
+    "floor": 1,
+    "type": "classroom",
+    "bounds_m": [
+      12,
+      26,
+      0.25,
+      9,
+      0,
+      3.75
+    ],
+    "door": [
+      14,
+      9.125,
+      0
+    ],
+    "door_width": 1.9,
+    "side": -1,
+    "estimated": true
+  },
+  {
+    "id": "P1_FISICA_DER_3",
+    "name": "FISICA / AULA 3 B",
+    "floor": 1,
+    "type": "classroom",
+    "bounds_m": [
+      26,
+      40,
+      0.25,
+      9,
+      0,
+      3.75
+    ],
+    "door": [
+      28,
+      9.125,
+      0
+    ],
+    "door_width": 1.9,
+    "side": -1,
+    "estimated": true
+  },
+  {
+    "id": "P1_FISICA_DER_4",
+    "name": "FISICA / AULA 4 B",
+    "floor": 1,
+    "type": "classroom",
+    "bounds_m": [
+      46,
+      60,
+      0.25,
+      9,
+      0,
+      3.75
+    ],
+    "door": [
+      49.6,
+      9.125,
+      0
+    ],
+    "door_width": 1.9,
+    "side": -1,
+    "estimated": true
+  },
+  {
+    "id": "P1_FISICA_DER_5",
+    "name": "FISICA / AULA 5 B",
+    "floor": 1,
+    "type": "classroom",
+    "bounds_m": [
+      60,
+      74,
+      0.25,
+      9,
+      0,
+      3.75
+    ],
+    "door": [
+      62,
+      9.125,
+      0
+    ],
+    "door_width": 1.9,
+    "side": -1,
+    "estimated": true
+  },
+  {
+    "id": "P1_FISICA_DER_6",
+    "name": "FISICA / AULA 6 B",
+    "floor": 1,
+    "type": "classroom",
+    "bounds_m": [
+      74,
+      86,
+      0.25,
+      9,
+      0,
+      3.75
+    ],
+    "door": [
+      76,
+      9.125,
+      0
+    ],
+    "door_width": 1.9,
+    "side": -1,
+    "estimated": true
+  },
+  {
+    "id": "P1_FISICA_IZQ_1",
+    "name": "FISICA / AULA 1 A",
+    "floor": 1,
+    "type": "classroom",
+    "bounds_m": [
+      12,
+      26,
+      13,
+      21.75,
+      0,
+      3.75
+    ],
+    "door": [
+      14,
+      12.875,
+      0
+    ],
+    "door_width": 1.9,
+    "side": 1,
+    "estimated": true
+  },
+  {
+    "id": "P1_FISICA_IZQ_2",
+    "name": "FISICA / AULA 2 A",
+    "floor": 1,
+    "type": "classroom",
+    "bounds_m": [
+      26,
+      40,
+      13,
+      21.75,
+      0,
+      3.75
+    ],
+    "door": [
+      28,
+      12.875,
+      0
+    ],
+    "door_width": 1.9,
+    "side": 1,
+    "estimated": true
+  },
+  {
+    "id": "P1_LAB_D_ELECTRONICA",
+    "name": "LAB D ELECTRONICA",
+    "floor": 1,
+    "type": "physics_lab",
+    "bounds_m": [
+      46,
+      60,
+      13,
+      21.75,
+      0,
+      3.75
+    ],
+    "door": [
+      49.6,
+      12.875,
+      0
+    ],
+    "door_width": 1.9,
+    "side": 1,
+    "estimated": true
+  },
+  {
+    "id": "P1_FISICA_IZQ_4",
+    "name": "FISICA / AULA 4 A",
+    "floor": 1,
+    "type": "classroom",
+    "bounds_m": [
+      60,
+      74,
+      13,
+      21.75,
+      0,
+      3.75
+    ],
+    "door": [
+      62,
+      12.875,
+      0
+    ],
+    "door_width": 1.9,
+    "side": 1,
+    "estimated": true
+  },
+  {
+    "id": "P2_FISICA_DER_1",
+    "name": "FISICA / AULA 1 B",
+    "floor": 2,
+    "type": "classroom",
+    "bounds_m": [
+      3,
+      12,
+      0.25,
+      9,
+      4,
+      7.75
+    ],
+    "door": [
+      5,
+      9.125,
+      4
+    ],
+    "door_width": 1.9,
+    "side": -1,
+    "estimated": true
+  },
+  {
+    "id": "P2_FISICA_DER_2",
+    "name": "FISICA / AULA 2 B",
+    "floor": 2,
+    "type": "classroom",
+    "bounds_m": [
+      12,
+      26,
+      0.25,
+      9,
+      4,
+      7.75
+    ],
+    "door": [
+      14,
+      9.125,
+      4
+    ],
+    "door_width": 1.9,
+    "side": -1,
+    "estimated": true
+  },
+  {
+    "id": "P2_FISICA_DER_3",
+    "name": "FISICA / AULA 3 B",
+    "floor": 2,
+    "type": "classroom",
+    "bounds_m": [
+      26,
+      40,
+      0.25,
+      9,
+      4,
+      7.75
+    ],
+    "door": [
+      28,
+      9.125,
+      4
+    ],
+    "door_width": 1.9,
+    "side": -1,
+    "estimated": true
+  },
+  {
+    "id": "P2_FISICA_DER_4",
+    "name": "FISICA / AULA 4 B",
+    "floor": 2,
+    "type": "classroom",
+    "bounds_m": [
+      46,
+      60,
+      0.25,
+      9,
+      4,
+      7.75
+    ],
+    "door": [
+      49.6,
+      9.125,
+      4
+    ],
+    "door_width": 1.9,
+    "side": -1,
+    "estimated": true
+  },
+  {
+    "id": "P2_FISICA_DER_5",
+    "name": "FISICA / AULA 5 B",
+    "floor": 2,
+    "type": "classroom",
+    "bounds_m": [
+      60,
+      74,
+      0.25,
+      9,
+      4,
+      7.75
+    ],
+    "door": [
+      62,
+      9.125,
+      4
+    ],
+    "door_width": 1.9,
+    "side": -1,
+    "estimated": true
+  },
+  {
+    "id": "P2_FISICA_DER_6",
+    "name": "FISICA / AULA 6 B",
+    "floor": 2,
+    "type": "classroom",
+    "bounds_m": [
+      74,
+      86,
+      0.25,
+      9,
+      4,
+      7.75
+    ],
+    "door": [
+      76,
+      9.125,
+      4
+    ],
+    "door_width": 1.9,
+    "side": -1,
+    "estimated": true
+  },
+  {
+    "id": "P2_FISICA_IZQ_1",
+    "name": "FISICA / AULA 1 A",
+    "floor": 2,
+    "type": "classroom",
+    "bounds_m": [
+      12,
+      26,
+      13,
+      21.75,
+      4,
+      7.75
+    ],
+    "door": [
+      14,
+      12.875,
+      4
+    ],
+    "door_width": 1.9,
+    "side": 1,
+    "estimated": true
+  },
+  {
+    "id": "P2_FISICA_IZQ_2",
+    "name": "FISICA / AULA 2 A",
+    "floor": 2,
+    "type": "classroom",
+    "bounds_m": [
+      26,
+      40,
+      13,
+      21.75,
+      4,
+      7.75
+    ],
+    "door": [
+      28,
+      12.875,
+      4
+    ],
+    "door_width": 1.9,
+    "side": 1,
+    "estimated": true
+  },
+  {
+    "id": "P2_FISICA_IZQ_3",
+    "name": "FISICA / AULA 3 A",
+    "floor": 2,
+    "type": "classroom",
+    "bounds_m": [
+      46,
+      60,
+      13,
+      21.75,
+      4,
+      7.75
+    ],
+    "door": [
+      49.6,
+      12.875,
+      4
+    ],
+    "door_width": 1.9,
+    "side": 1,
+    "estimated": true
+  },
+  {
+    "id": "P2_FISICA_IZQ_4",
+    "name": "FISICA / AULA 4 A",
+    "floor": 2,
+    "type": "classroom",
+    "bounds_m": [
+      60,
+      74,
+      13,
+      21.75,
+      4,
+      7.75
+    ],
+    "door": [
+      62,
+      12.875,
+      4
+    ],
+    "door_width": 1.9,
+    "side": 1,
+    "estimated": true
+  }
 ]

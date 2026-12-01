@@ -3,11 +3,14 @@
   "key": "jean",
   "bones_count": 53,
   "has_jaw_bone": false,
-  "clips_count": 5,
+  "clips_count": 8,
   "clips": [
     "idle",
     "react",
+    "run",
     "sit",
+    "stairs_down",
+    "stairs_up",
     "turn",
     "walk"
   ],
@@ -26,5 +29,16 @@
     "has_uvs": true,
     "height_m": 1.8
   },
-  "notes": "Rig de 53 huesos con nombres del motor; clip sit precompensado para Avatar::fixSitClip"
+  "notes": "Rig de 53 huesos con nombres del motor; clips de captura de movimiento con dedos, columna y pies",
+  "clip_speed_mps": {
+    "idle": 0.0,
+    "walk": 1.578,
+    "turn": 0.024,
+    "react": 0.061,
+    "sit": 0.0,
+    "run": 5.232,
+    "stairs_up": 0.338,
+    "stairs_down": 0.338
+  },
+  "animation_source": "Mixamo (Adobe), captura de movimiento: Breathing Idle, Walking, Left Turn, Looking Around, Sitting Idle, Running; retarget con tools/avatares_mpfb/retarget_mixamo.py"
 }

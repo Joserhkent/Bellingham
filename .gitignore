@@ -46,3 +46,9 @@ data/voz/
 # Resultados regenerables (experimentos, métricas, capturas automáticas)
 results/
 screenshot_manual.png
+
+# Ejecutables compilados o empaquetados (se generan con run.bat / empaquetar_windows.sh)
+*.exe
+
+# Clips de Mixamo (licencia de Adobe: se usan dentro del proyecto, no se redistribuyen sueltos)
+data/mixamo/

@@ -403,6 +403,7 @@ Mesh Model::processMesh(aiMesh* mesh, const aiScene* scene)
                                                 filePath.compare(filePath.size() - 5, 5, ".gltf") == 0);
     bool alphaMaskMat = false, doubleSidedMat = false;
     float alphaCutoffMat = 0.5f;
+    float roughnessMat = -1.0f;
     if (mesh->mMaterialIndex < scene->mNumMaterials)
     {
         aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
@@ -434,6 +435,8 @@ Mesh Model::processMesh(aiMesh* mesh, const aiScene* scene)
             }
             int twoSided = 0;
             if (material->Get(AI_MATKEY_TWOSIDED, twoSided) == AI_SUCCESS) doubleSidedMat = twoSided != 0;
+            float rough = -1.0f;
+            if (material->Get(AI_MATKEY_ROUGHNESS_FACTOR, rough) == AI_SUCCESS) roughnessMat = rough;
         }
         else if (!diffuseMaps.empty())
         {
@@ -519,6 +522,7 @@ Mesh Model::processMesh(aiMesh* mesh, const aiScene* scene)
     resultMesh.alphaMask = alphaMaskMat;
     resultMesh.alphaCutoff = alphaCutoffMat;
     resultMesh.doubleSided = doubleSidedMat;
+    resultMesh.roughnessFactor = roughnessMat;
     if (mesh->mMaterialIndex < scene->mNumMaterials) resultMesh.materialName = scene->mMaterials[mesh->mMaterialIndex]->GetName().C_Str();
 
     // 5. Carga de Morph Targets (Shape Keys / Visemas faciales) desde Assimp

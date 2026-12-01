@@ -18,6 +18,7 @@ namespace
     constexpr float kSeparationMargin = 0.05f; // m: holgura mínima entre cuerpos de agentes (no se tocan)
     constexpr int kSeparationIters = 3;
     constexpr float kStairLaneOffset = 0.30f;  // m a la derecha del eje del tramo de escalera        // pasadas de proyección de posiciones por paso
+    constexpr float kRailDeadlockTime = 6.0f;  // s detenido en la fila de la escalera antes de avanzar rozando (anti-bloqueo)
     constexpr float kMaxAccel = 6.0f;          // m/s²: cota física (la marcha cómoda está en 1-2 m/s²)
     constexpr float kArriveRadius = 0.35f;
     constexpr float kStairSpeedFactor = 0.62f; // velocidad horizontal en escaleras (Fruin 1971: ~0.6 v0)
@@ -93,7 +94,7 @@ glm::vec3 CrowdSimulator::randomCellInRoom(const NavRoom& room, int attempts)
     {
         glm::vec3 p(ux(m_rng), room.position.y, uz(m_rng));
         const int c = m_nav->cellAt(p);
-        if (c >= 0 && !m_nav->isBlocked(c) && m_nav->nodeKind(c) == NavNodeKind::Floor &&
+        if (c >= 0 && !m_nav->isBlocked(c) && m_nav->nodeKind(c) == NavNodeKind::Floor && m_nav->isReachable(c) &&
             m_nav->findPath(c, room.nodeId).found())
         {
             p.y = m_nav->nodePosition(c).y;
@@ -103,11 +104,15 @@ glm::vec3 CrowdSimulator::randomCellInRoom(const NavRoom& room, int attempts)
             if (clear) return p;
         }
     }
-    return room.position;
+    // Sin celda libre conectada: el nodo conectado más cercano al ambiente (nunca una zona aislada del grafo)
+    const int n = m_nav->nearestNode(room.position, 4.0f);
+    return n >= 0 ? m_nav->nodePosition(n) : room.position;
 }
 
 void CrowdSimulator::loadScenario(const ScenarioParams& params)
 {
+    m_civilRestTime = -1.0f;
+    m_lastCivilExit = 0.0f;
     m_params = params;
     m_rng.seed(params.seed);
     m_agents.clear();
@@ -162,13 +167,19 @@ void CrowdSimulator::loadScenario(const ScenarioParams& params)
                 const glm::vec3 p = m_nav->nodePosition(id);
                 bool farEnough = true;
                 for (const auto& d : m_hazards.debris) if (glm::distance(d.position, p) < 8.0f) farEnough = false;
+                // ni encima de una persona (quedaba atrapada dentro del bloqueo)
+                for (const auto& ag : m_agents)
+                    if (std::abs(ag.position.y - p.y) < 1.5f && glm::distance(ag.position, p) < params.debrisRadius + 1.0f) farEnough = false;
                 if (!farEnough) continue;
                 m_hazards.debris.push_back({ p, params.debrisRadius });
                 m_nav->blockSphere(p, params.debrisRadius, BLOCK_DEBRIS);
             }
-            // El edificio debe seguir siendo evacuable desde el piso 3 (si no, se re-sortea la configuración)
-            const NavRoom* probe = m_nav->findRoom("P3_LAB_C");
-            if (!probe || m_nav->findPathToNearestExit(probe->position, true).found()) break;
+            // Todos los ambientes (los tres pisos) deben seguir teniendo salida; si no, se re-sortea la configuración.
+            // Antes solo se comprobaba LAB C del piso 3 y los escombros podían dejar encerrada un aula de los pisos 1-2.
+            bool todos = true;
+            for (const auto& room : m_nav->rooms())
+                if (!m_nav->findPathToNearestExit(room.position, true).found()) { todos = false; break; }
+            if (todos) break;
         }
         m_hazards.powerOut = params.powerOutage;
         m_metrics.addEvent(0.0f, -1, "escenario", "sismo",
@@ -477,6 +488,31 @@ bool CrowdSimulator::planEvacuation(CrowdAgent& a)
     if (changed) m_metrics.addEvent(m_time, a.id, a.name, "cambio_salida", p.exitId);
     a.path = std::move(p);
     a.waypoint = 0;
+    // La ruta arranca en el nodo más cercano, que puede quedar detrás del agente (en una escalera o un descanso lo
+    // hacía caminar en contra de la fila y chocar de frente). Se empieza en el punto de los primeros que deja el
+    // recorrido total más corto: distancia hasta él + lo que resta de la ruta desde él.
+    {
+        const auto& w = a.path.waypoints;
+        float mejor = 1e9f;
+        size_t kMejor = 0;
+        float resto = 0.0f;
+        std::vector<float> desde(w.size(), 0.0f);
+        for (size_t k = w.size(); k-- > 0;)
+        {
+            desde[k] = resto;
+            if (k > 0) resto += glm::distance(w[k - 1], w[k]);
+        }
+        for (size_t k = 0; k < w.size() && k < 6; ++k)
+        {
+            // solo puntos a la vista (en línea recta a través de un muro el recorrido parecía más corto y el
+            // agente quedaba empujando la pared)
+            if (k > 0 && std::abs(w[k].y - a.position.y) < 0.3f && !m_nav->lineOfSight(a.position, w[k])) continue;
+            if (k > 0 && std::abs(w[k].y - a.position.y) >= 0.3f && glm::distance(a.position, w[k]) > 1.5f) continue;
+            const float total = glm::distance(a.position, w[k]) + desde[k];
+            if (total < mejor - 1e-3f) { mejor = total; kMejor = k; }
+        }
+        a.waypoint = kMejor;
+    }
     if (a.plannedLength <= 0.0f) a.plannedLength = a.path.length;
     a.needsReplan = false;
     return true;
@@ -490,7 +526,9 @@ glm::vec3 CrowdSimulator::laneWaypoint(const CrowdAgent& a, size_t k) const
     if (k >= wps.size() || k >= a.path.waypointNodes.size() ||
         m_nav->nodeKind(a.path.waypointNodes[k]) == NavNodeKind::Floor)
         return wps[k];
-    glm::vec3 seg = k > 0 ? wps[k] - wps[k - 1] : wps[k] - a.position;
+    // Dirección del tramo (no la del agente al punto: estando casi encima del punto esa dirección es aleatoria y el
+    // objetivo saltaba de lado a lado; el agente giraba alrededor del descanso sin avanzar y se veía temblar)
+    glm::vec3 seg = k > 0 ? wps[k] - wps[k - 1] : (k + 1 < wps.size() ? wps[k + 1] - wps[k] : wps[k] - a.position);
     seg.y = 0.0f;
     const float l = glm::length(seg);
     if (l < 1e-3f) return wps[k];
@@ -606,6 +644,18 @@ void CrowdSimulator::stepAgent(CrowdAgent& a, size_t index, float dt)
                 if (&o != &a && o.state == AgentState::Warn && glm::distance(o.position, a.position) < 8.0f)
                     o.preMovementTime = std::min(o.preMovementTime, o.stateTimer + 1.5f);
         }
+        // Brigadistas: los 5 integrantes evacúan al final. Se quedan en su ambiente avisando hasta que a todo ocupante
+        // en marcha le falte menos del 30 % de su recorrido y luego cierran la marcha. Esperan en el
+        // ambiente y no en los pasillos, para no estorbar. Límite: 150 s antes del tiempo máximo.
+        if (a.isTeamMember && m_time - m_alarmTime < m_params.maxSimTime - 150.0f)
+        {
+            if (a.sweepPath < 0.0f)
+            {
+                const NavPath r = m_nav->findPathToNearestExit(a.position, true);
+                a.sweepPath = r.found() ? r.length : 0.0f;
+            }
+            if (civilRemaining() > 0.3f * a.sweepPath) break;   // la fila de la escalera avanza a ~0.5 m/s; ellos a ~1.2
+        }
         if (!m_hazards.shaking || a.stateTimer > m_params.shakeDuration)
         {
             if (a.stateTimer >= a.preMovementTime)
@@ -685,12 +735,18 @@ void CrowdSimulator::stepAgent(CrowdAgent& a, size_t index, float dt)
             a.replanTimer = 4.0f;
             if (a.localDensity >= 3) planEvacuation(a);
         }
+        // Brigadistas al final: mientras algún ocupante tenga más recorrido pendiente, el integrante cierra la marcha
+        // con paso más lento (sin detenerse: en un pasillo angosto bloquearía la fila).
+        if (a.isTeamMember && a.assistTarget < 0 && m_time - m_alarmTime < m_params.maxSimTime - 45.0f &&
+            civilRemaining() > remainingPathLength(a) - 1.0f)
+            speedFactor *= 0.7f;
         if (!followPath(a, dir, speedFactor, onStairs))
         {
             const NavExit* ex = m_nav->findExit(a.exitId);
             if (ex && glm::distance(ex->position, a.position) < kExitReach + 0.6f)
             {
                 a.evacuationTime = m_time - m_alarmTime;
+                if (!a.isTeamMember) m_lastCivilExit = m_time;
                 a.velocity = glm::vec3(0.0f);
                 enterState(a, AgentState::Evacuated, a.exitId);
             }
@@ -749,6 +805,29 @@ void CrowdSimulator::stepAgent(CrowdAgent& a, size_t index, float dt)
     if (m_hazards.fireActive) speedFactor *= 1.0f - (1.0f - m_params.smokeSpeedFactor) * m_hazards.smokeAt(a.position);
     a.desiredDirection = dir;
 
+    if (onStairs && isMovingState(a.state) && glm::length(dir) > 0.0f && m_nav->walkable(a.position))
+    {
+        // Entrada controlada a la escalera: desde el piso solo se entra si nadie ocupa la boca del tramo. Quien espera
+        // queda en el piso (fuerzas sociales + separación ordenan la fila); antes varios entraban al raíl a la vez
+        // desde distintos lados, convergían en el mismo punto del descanso y quedaban encimados sin poder separarse.
+        const glm::vec3 boca = laneWaypoint(a, a.waypoint);
+        const float miDist = glm::distance(glm::vec2(a.position.x, a.position.z), glm::vec2(boca.x, boca.z));
+        for (const auto& o : m_agents)
+        {
+            if (&o == &a || !o.isActive() || !isMovingState(o.state)) continue;
+            if (std::abs(o.position.y - boca.y) > 0.6f) continue;
+            const float suDist = glm::distance(glm::vec2(o.position.x, o.position.z), glm::vec2(boca.x, boca.z));
+            // ocupa la boca quien ya está en la escalera, o quien está más cerca de ella que yo (entra primero)
+            const bool ocupa = o.onRail ? suDist < o.radius + a.radius + kSeparationMargin + 0.15f
+                                        : (suDist < miDist - 0.02f || (std::abs(suDist - miDist) <= 0.02f && o.id < a.id)) &&
+                                              suDist < o.radius + a.radius + kSeparationMargin + 0.15f;
+            if (ocupa)
+            {
+                a.desiredDirection = glm::vec3(0.0f);
+                return;
+            }
+        }
+    }
     if (onStairs && isMovingState(a.state) && glm::length(dir) > 0.0f)
     {
         // Escaleras: se sigue la polilínea 3D de la malla (los peldaños están en los nodos stair/landing)
@@ -757,40 +836,72 @@ void CrowdSimulator::stepAgent(CrowdAgent& a, size_t index, float dt)
         {
             if (&o == &a || !o.isActive()) continue;
             const glm::vec3 rel = o.position - a.position;
-            if (glm::length(rel) < 0.75f && glm::dot(rel, dir) > 0.0f) v *= 0.3f;   // cola en la escalera
+            // (la distancia mínima de la fila la impone la regla de orden de más abajo; aquí solo se modera la marcha)
+            if (glm::length(rel) < 0.75f && glm::dot(rel, dir) > 0.0f) v *= 0.8f;
         }
         const glm::vec3 target = laneWaypoint(a, a.waypoint);
         const float dist = glm::distance(target, a.position);
         // Aceleración acotada también sobre la escalera (sin saltos de velocidad)
+        const glm::vec3 v0 = a.velocity;
         glm::vec3 dv = dir * v - a.velocity;
         const float dvm = glm::length(dv);
         if (dvm > kMaxAccel * dt) dv *= kMaxAccel * dt / dvm;
         a.velocity += dv;
         float step = std::min(dist, std::max(0.0f, glm::dot(a.velocity, dir)) * dt);
-        // Cola sin contacto: el avance se recorta para no quedar a menos de r_a + r_b + margen de quien va delante
-        for (const auto& o : m_agents)
+        // Fila sin contacto ordenada por lo que falta recorrer de la ruta: en la escalera (un carril por tramo) y en
+        // el descanso, donde el tramo gira 180°, "quien va delante" es quien está más cerca de su salida medido sobre
+        // la ruta, no quien queda frente a la dirección de marcha. Nadie da un paso que lo acerque a menos de
+        // r_a + r_b + margen de alguien más adelantado. Al ser un orden total, el primero nunca queda bloqueado
+        // (antes, con la regla por dirección, hubo solapes de 0.49 m y la fila se trababa en el descanso).
+        const float pasoLibre = step;
+        if (a.railWait < kRailDeadlockTime)
         {
-            // Solo entre quienes van por la escalera (cola real); a quien está parado en el rellano lo aparta
-            // separateAgents, así no hay bloqueos frente a frente
-            if (&o == &a || !o.isActive() || !o.onRail) continue;
-            glm::vec3 rel = o.position - a.position;
-            if (std::abs(rel.y) > 1.2f) continue;
-            rel.y = 0.0f;   // separación entre cuerpos: en planta
-            glm::vec3 dirH(dir.x, 0.0f, dir.z);
-            const float hl = glm::length(dirH);
-            if (hl < 1e-4f) continue;
-            dirH /= hl;
-            const float along = glm::dot(rel, dirH);
-            if (along <= 0.0f || along > 2.0f) continue;
-            // Bloqueo mutuo (ambos se ven "delante", p. ej. confluyendo en un descanso): pasa primero el de menor id
-            glm::vec3 od(o.velocity.x, 0.0f, o.velocity.z);
-            if (glm::length(od) > 1e-3f && glm::dot(-rel, glm::normalize(od)) > 0.0f && a.id < o.id) continue;
-            const float minDist = a.radius + o.radius + kSeparationMargin;
-            const float lat2 = glm::dot(rel, rel) - along * along;
-            if (lat2 >= minDist * minDist) continue;
-            const float maxStep = along - std::sqrt(minDist * minDist - lat2);
-            const float maxStep3 = maxStep / hl;   // el paso se da sobre la dirección 3D de la escalera
-            if (maxStep3 < step) step = std::max(0.0f, maxStep3);
+            const float restA = remainingPathLength(a);
+            const glm::vec3 next = a.position + dir * step;
+            for (const auto& o : m_agents)
+            {
+                if (&o == &a || !o.isActive() || !o.onRail) continue;
+                glm::vec3 rel = o.position - a.position;
+                if (std::abs(rel.y) > 1.2f) continue;
+                rel.y = 0.0f;
+                const float minDist = a.radius + o.radius + kSeparationMargin;
+                const float d0 = glm::length(rel);
+                if (d0 > minDist + 0.6f) continue;
+                const float restO = remainingPathLength(o);
+                if (!(restO < restA - 0.01f || (std::abs(restO - restA) <= 0.01f && o.id < a.id))) continue;
+                glm::vec3 rel1 = o.position - next;
+                rel1.y = 0.0f;
+                const float d1 = glm::length(rel1);
+                if (d1 >= minDist || d1 >= d0) continue;
+                // se acerca solo hasta la distancia mínima a lo largo de su dirección
+                glm::vec3 dirH(dir.x, 0.0f, dir.z);
+                const float hl = glm::length(dirH);
+                float allowed = 0.0f;
+                if (hl > 1e-4f)
+                {
+                    dirH /= hl;
+                    const float along = glm::dot(rel, dirH);
+                    const float lat2 = std::max(0.0f, d0 * d0 - along * along);
+                    if (lat2 < minDist * minDist && along > 0.0f)
+                        allowed = std::max(0.0f, (along - std::sqrt(minDist * minDist - lat2)) / hl);
+                }
+                step = std::min(step, allowed);
+            }
+        }
+        else
+        {
+            // Bloqueo circular (agentes hacia salidas distintas en el mismo tramo): avanza a paso lento rozando
+            step = std::min(pasoLibre, 0.3f * a.desiredSpeed * dt);
+        }
+        a.railWait = step < 0.05f * a.desiredSpeed * dt ? a.railWait + dt : 0.0f;
+        // La velocidad acompaña al paso real recortado por la fila, con la aceleración acotada del modelo
+        // (antes se reducía a la mitad en un paso: frenadas de ~30 m/s2)
+        {
+            const glm::vec3 vReal = dt > 0.0f ? dir * (step / dt) : glm::vec3(0.0f);
+            glm::vec3 dvr = vReal - v0;   // un solo cambio por paso, respecto de la velocidad al inicio
+            const float m = glm::length(dvr);
+            if (m > kMaxAccel * dt) dvr *= kMaxAccel * dt / m;
+            a.velocity = v0 + dvr;
         }
         if (m_doors && m_doors->blocksAgentStep(a.position, a.position + dir * step, a.radius))
         {
@@ -1221,6 +1332,7 @@ void CrowdSimulator::setManualPosition(int idx, const glm::vec3& pos, float dt)
             {
                 a.exitId = e.id;
                 a.evacuationTime = m_time - m_alarmTime;
+                if (!a.isTeamMember) m_lastCivilExit = m_time;
                 enterState(a, AgentState::Evacuated, e.id + " (control manual)");
             }
 }
@@ -1394,4 +1506,31 @@ void CrowdSimulator::releaseGL()
     m_capsule.reset();
     m_bodies.reset();
     m_bodiesTried = false;
+}
+
+float CrowdSimulator::civilRemaining()
+{
+    if (m_civilRestTime == m_time) return m_civilRest;
+    m_civilRestTime = m_time;
+    m_civilRest = 0.0f;
+    // Válvula: si en 30 s no salió ningún ocupante, los que quedan están atascados o encerrados y no se los espera
+    if (m_time - std::max(m_alarmTime, m_lastCivilExit) > 30.0f && m_time - m_alarmTime > 60.0f) return m_civilRest;
+    for (const auto& o : m_agents)
+    {
+        if (o.isTeamMember || !o.isActive()) continue;
+        if (o.state == AgentState::Evacuate || o.state == AgentState::Assist)
+            m_civilRest = std::max(m_civilRest, remainingPathLength(o));
+        else
+            m_civilRest = std::max(m_civilRest, 1e3f);   // aún sin salir (aviso, espera de ruta, orden)
+    }
+    return m_civilRest;
+}
+
+float CrowdSimulator::remainingPathLength(const CrowdAgent& a) const
+{
+    const auto& w = a.path.waypoints;
+    if (!a.path.found() || a.waypoint >= w.size()) return 0.0f;
+    float d = glm::distance(a.position, w[a.waypoint]);
+    for (size_t k = a.waypoint + 1; k < w.size(); ++k) d += glm::distance(w[k - 1], w[k]);
+    return d;
 }

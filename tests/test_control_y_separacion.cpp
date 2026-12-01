@@ -198,12 +198,14 @@ int main()
                 return false;
             };
             struct Case { std::string seat, desc; float df, dl; };
+            // Partidas reales del piso 3 relevado (commit caf870d): las filas de pupitres de INFO 2 están a 1.25 m, así que
+            // al pupitre se llega por el pasillo lateral o en diagonal; la silla del profesor, por delante o de costado.
             const Case cases[] = {
-                { "P3_LAB_C_CARPETA_CENTRAL", "carpeta: detras de la silla", -0.44f, 0.0f },
-                { "P3_LAB_C_CARPETA_CENTRAL", "carpeta: delante del escritorio", 1.06f, 0.0f },
-                { "P3_LAB_C_CARPETA_CENTRAL", "carpeta: al costado", 0.0f, 0.75f },
-                { "P1_FISICA_DER_1_DOCENTE", "escritorio docente: delante del escritorio", 1.45f, 0.0f },
-                { "P1_FISICA_DER_1_DOCENTE", "escritorio docente: detras de la silla", -0.55f, 0.0f },
+                { "P3_INFO_2_PUPITRE_3_4", "pupitre: desde el pasillo (derecha)", 0.0f, 0.75f },
+                { "P3_INFO_2_PUPITRE_3_4", "pupitre: desde el pasillo (izquierda)", 0.0f, -0.75f },
+                { "P3_INFO_2_PUPITRE_3_4", "pupitre: en diagonal", 0.35f, 0.75f },
+                { "P3_INFO_2_PROFESOR_SILLA_ASIENTO", "escritorio docente: delante del escritorio", 1.45f, 0.0f },
+                { "P3_INFO_2_PROFESOR_SILLA_ASIENTO", "escritorio docente: de costado", 0.3f, 0.9f },
             };
             for (const auto& c : cases)
             {

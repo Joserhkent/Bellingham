@@ -146,6 +146,7 @@ add_executable(grafiK
     src/app/GameHUD.cpp
     src/app/InputController.cpp
     src/app/SceneRenderer.cpp
+    src/app/SocialChat.cpp
     src/app/TeamControl.cpp
     src/ui/Inspector.cpp
     src/ui/VoicePanel.cpp
@@ -203,3 +204,12 @@ target_link_libraries(voice_eval PRIVATE grafik_core)
 
 add_executable(viseme_sheet tools/experiments/viseme_sheet.cpp)
 target_link_libraries(viseme_sheet PRIVATE grafik_core)
+
+add_executable(avatar_sheet tools/experiments/avatar_sheet.cpp)
+target_link_libraries(avatar_sheet PRIVATE grafik_core)
+
+add_executable(sim_diag tools/experiments/sim_diag.cpp)
+target_link_libraries(sim_diag PRIVATE grafik_core)
+
+add_executable(door_check tools/experiments/door_check.cpp)
+target_link_libraries(door_check PRIVATE grafik_core)

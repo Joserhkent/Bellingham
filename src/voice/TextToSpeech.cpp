@@ -8,6 +8,7 @@
 #include <fstream>
 #include <iostream>
 #ifdef _WIN32
+#include <windows.h>
 #include <limits>
 #include <sapi.h>
 #include <wrl/client.h>
@@ -54,7 +55,16 @@ namespace
         format.nBlockAlign = 2;
         format.nSamplesPerSec = sampleRate;
         format.nAvgBytesPerSec = sampleRate * format.nBlockAlign;
-        if (FAILED(stream->SetBaseStream(memory.Get(), SPDFID_WaveFormatEx, &format)) ||
+#ifdef __MINGW32__
+        // MinGW-w64's libsapi.a omits the SPDFID_WaveFormatEx GUID symbol.
+        static constexpr GUID kWaveFormatExGuid = {
+            0xc31adbae, 0x527f, 0x4ff5, {0xa2, 0x30, 0xf6, 0x2b, 0xb6, 0x1f, 0xf7, 0x0c}
+        };
+        const GUID& formatId = kWaveFormatExGuid;
+#else
+        const GUID& formatId = SPDFID_WaveFormatEx;
+#endif
+        if (FAILED(stream->SetBaseStream(memory.Get(), formatId, &format)) ||
             FAILED(voice->SetOutput(stream.Get(), FALSE)) ||
             FAILED(voice->SetInterest(SPFEI(SPEI_VISEME), SPFEI(SPEI_VISEME)))) return false;
 

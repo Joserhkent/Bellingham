@@ -8,6 +8,7 @@
 #include "app/GameHUD.h"
 #include "app/InputController.h"
 #include "app/SceneRenderer.h"
+#include "app/SocialChat.h"
 #include "app/TeamControl.h"
 #include "app/VoiceBench.h"
 #include "core/AABBRenderer.h"
@@ -331,6 +332,33 @@ int main(int argc, char** argv)
             // --- Voz (hilo principal: validación y ejecución contra el motor)
             voice.update(activeAgentKey());
             if (bench.active && bench.step(rawDt * 1000.0, voice)) glfwSetWindowShouldClose(window, GLFW_TRUE);
+            // Vida social de los integrantes: saludos, conversaciones con voz y labios, voz de alarma
+            {
+                static SocialChat social;
+                std::vector<SocialMember> grupo;
+                for (size_t i = 0; i < avatars.size(); ++i)
+                {
+                    const CrowdAgent& a = sim.agents()[g_teamAgent[i]];
+                    const bool manual = g_manualControl && static_cast<int>(i) == activeAvatar();
+                    SocialMember m;
+                    m.avatar = &avatars[i];
+                    m.key = team[i].key;
+                    m.name = team[i].name;
+                    m.position = manual ? avatars[i].transform.Position : a.position;
+                    m.velocity = manual ? glm::vec3(0.0f) : a.velocity;
+                    m.available = a.isActive() && !avatars[i].inSitTransition();
+                    grupo.push_back(m);
+                }
+                const auto subtitulo = [](const std::string& s) { notify(s, 3.5f); };
+                if (g_requestChat)
+                {
+                    g_requestChat = false;
+                    if (sim.alarmActive()) notify("Durante la alarma no se conversa: hay que evacuar", 2.5f);
+                    else if (!social.startWithNearest(activeAvatar(), grupo, &voice.tts(), subtitulo))
+                        notify("No hay otro integrante cerca para conversar (acercate a menos de 4 m)", 2.5f);
+                }
+                social.update(deltaTime, grupo, &voice.tts(), sim.alarmActive(), subtitulo);
+            }
             const std::string speaker = voice.speakingAgent();
             const MorphWeights mw = voice.visemeWeights();
             for (size_t i = 0; i < avatars.size(); ++i)

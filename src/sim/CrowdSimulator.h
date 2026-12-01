@@ -113,7 +113,14 @@ private:
     void stepAgent(CrowdAgent& a, size_t index, float dt);
     void applyForces(float dt);
     void separateAgents();
-    glm::vec3 laneWaypoint(const CrowdAgent& a, size_t k) const;   // restricción de no interpenetración con margen
+    glm::vec3 laneWaypoint(const CrowdAgent& a, size_t k) const;
+    float remainingPathLength(const CrowdAgent& a) const;   // metros que faltan de la ruta (orden de la fila)
+    // Mayor recorrido pendiente entre los ocupantes que no son del equipo (se calcula una vez por paso): los 5
+    // integrantes son brigadistas y salen después del último ocupante
+    float civilRemaining();
+    float m_civilRest{0.0f};
+    float m_civilRestTime{-1.0f};
+    float m_lastCivilExit{0.0f};   // instante en que salió el último ocupante (no integrante)
     bool planEvacuation(CrowdAgent& a);
     bool followPath(CrowdAgent& a, glm::vec3& desiredDir, float& speedFactor, bool& onStairs);
     void enterState(CrowdAgent& a, AgentState s, const std::string& detail = "");

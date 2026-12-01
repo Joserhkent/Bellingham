@@ -317,6 +317,7 @@ namespace app
         case GLFW_KEY_E:
             if (g_pDoors && !g_pDoors->toggleNearestPortal()) notify("No hay una puerta interactuable delante", 2.0f);
             break;
+        case GLFW_KEY_H: g_requestChat = true; break;
         case GLFW_KEY_L: lights.flashlight = !lights.flashlight; break;
         case GLFW_KEY_P: autoRotate = !autoRotate; break;
         case GLFW_KEY_M: lightingModel = lightingModel == LightingModel::PHONG ? LightingModel::BLINN_PHONG : LightingModel::PHONG; break;

@@ -82,6 +82,7 @@ namespace app
     inline NavMesh* g_pNav = nullptr;
     inline DoorSystem* g_pDoors = nullptr;
     inline VoicePipeline* g_pVoice = nullptr;
+    inline bool g_requestChat = false;              // [H]: el integrante activo conversa con el más cercano
     inline GLFWwindow* g_Window = nullptr;
 
     // Prueba final: el docente coloca una emergencia "no anunciada" o modifica un obstáculo con un clic

@@ -20,8 +20,16 @@ enum class AvatarAnimState
     Walk,
     Turn,
     Alert,
-    Sit
+    Sit,
+    Run,
+    StairsUp,
+    StairsDown,
+    Gesture      // clip de gesto de Mixamo ("wave", "talk", "open_door") si el GLB lo trae
 };
+
+// Gestos de una pasada. Si el GLB trae el clip de Mixamo con ese nombre se reproduce (de pie); si no, se hacen con
+// IK del brazo sobre la animación en curso (también caminando: abrir la puerta sin detenerse).
+enum class AvatarGesture { None, Wave, Talk, OpenDoor };
 
 class Avatar
 {
@@ -77,6 +85,10 @@ public:
     glm::vec3 preSitPosition{0.0f};
     float preSitYaw{0.0f};
     AvatarAnimState getAnimationState() const { return animState; }
+    void playGesture(AvatarGesture g, float seconds = 0.0f);   // 0: duración propia del gesto
+    AvatarGesture currentGesture() const { return gesture; }
+    // Gira en el sitio para mirar a 'p' (conversación) durante 'seconds' mientras esté quieto
+    void faceTowards(const glm::vec3& p, float seconds = 3.0f) { faceTarget = p; faceTargetTime = seconds; }
     const Animator& getAnimator() const { return animator; }
     Animator& getAnimator() { return animator; }
 
@@ -127,12 +139,38 @@ private:
     int targetWaypointIndex{0};
     static std::map<std::string, std::shared_ptr<Model>> s_memberModels;
     static std::shared_ptr<Model> getModelForAvatar(const std::string& name);
+    static std::string memberKeyFor(const std::string& name);
+
+    // Datos de los clips leídos de <clave>_real_manifest.json
+    struct ClipInfo
+    {
+        bool motionCapture{false};   // clips de captura (Mixamo): sin parches de los clips antiguos
+        float walkSpeed{1.35f};      // velocidad natural del clip 'walk' (m/s)
+        float runSpeed{0.0f};        // velocidad natural del clip 'run'; 0 si no hay
+        float stairsUpSpeed{0.0f};   // velocidad horizontal natural de 'stairs_up' / 'stairs_down'; 0 si no hay
+        float stairsDownSpeed{0.0f};
+    };
+    static std::map<std::string, ClipInfo> s_clipInfo;
+    const ClipInfo& clipInfo() const;
+    // Elige caminar o correr según la velocidad horizontal v (m/s) y ajusta la cadencia del clip a v
+    void setGait(float v, float blendDuration, float vy = 0.0f);
 
     Animator animator;
     enum class SitPhase { None, Approach, Down, Up };
     SitPhase sitPhase{SitPhase::None};
     float sitTimer{0.0f};
     float sitApproachDur{0.3f};
+    float sitFootDrop{0.0f};
+    // Marcha guiada por la simulación: velocidad suavizada e histéresis entre reposo y marcha. En la escalera la
+    // fila avanza y frena a cada paso; con un umbral único el avatar alternaba caminar/reposo cada fotograma (temblor).
+    glm::vec3 driveVel{0.0f};
+    float driveVy{0.0f};
+    float alertClock{-1.0f};   // < 0: sin alerta; si no, segundos desde que oyó la alarma (mirada procedural)
+    bool driveWalking{false};   // cuánto se bajan los pies del clip 'sit' para apoyarlos en el piso (piernas cortas)
+    // Rodillas en espacio de modelo, antes y después de la IK de piernas, para que las manos sigan al muslo
+    struct SeatedKnees { glm::vec3 p[2]{ glm::vec3(0.0f), glm::vec3(0.0f) }; };
+    SeatedKnees seatedKnees() const;
+    static constexpr float kHandAlongThigh = 0.6f;   // la mano descansa a ~60 % del muslo, desde la cadera
     glm::vec3 sitFrom{0.0f}, sitStand{0.0f}, sitSeated{0.0f};
     std::vector<glm::vec3> sitVia;   // puntos intermedios del acercamiento (vacío = recto)
     float sitPathLength() const;
@@ -152,6 +190,14 @@ private:
     void solveLegs(const glm::vec3& pelvisOffset, float leanRad, const glm::vec3* footTargets);
     // IK de brazos (hombro-codo-muñeca) hacia 'handTargets' en espacio de modelo; se aplica después de solveLegs
     void solveArms(const glm::vec3* handTargets);
+    void solveArm(int side, const glm::vec3& target);   // 0 = izquierdo, 1 = derecho
+    AvatarGesture gesture{AvatarGesture::None};
+    float gestureT{0.0f}, gestureDur{0.0f};
+    bool gestureClip{false};   // el gesto se reproduce con su clip (no procedural)
+    bool armsAdjusted{false};
+    glm::vec3 faceTarget{0.0f};
+    float faceTargetTime{0.0f};
+    void tickGesture(float dt, bool walking);
     // Muñecas de pie (idle) y sentado (sit) en espacio de modelo, para el recorrido de las manos en la transición
     void clipHands(const char* clip, glm::vec3 out[2]) const;
     glm::vec3 handsStand[2]{}, handsSeated[2]{};

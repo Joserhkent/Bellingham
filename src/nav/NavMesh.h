@@ -87,7 +87,15 @@ public:
 
     int nearestNode(const glm::vec3& p, float maxDist = 3.0f, bool allowBlocked = false) const;
     // Celda de piso bajo el punto (-1 si es muro / vacío). Base de la colisión de agentes contra muros.
-    int cellAt(const glm::vec3& p) const { return cellLookup(floorFromHeight(p.y), p.x, p.z); }
+    // Solo cerca de la cota del piso: en el descanso intermedio de una escalera (2 m sobre el piso) el punto no
+    // está sobre las celdas del piso de arriba aunque coincida en planta (antes los agentes del descanso se
+    // tomaban por agentes del piso 3, quedaban "esperando" y tapaban la escalera).
+    int cellAt(const glm::vec3& p) const
+    {
+        const int f = floorFromHeight(p.y);
+        if (std::abs(p.y - floorElevation(f)) > 1.2f) return -1;
+        return cellLookup(f, p.x, p.z);
+    }
     bool walkable(const glm::vec3& p, bool ignoreBlocks = false) const
     {
         const int c = cellAt(p);
@@ -102,6 +110,7 @@ public:
     int blockSphere(const glm::vec3& center, float radius, uint8_t reason, float verticalTolerance = 1.5f);
     int blockBox(const AABB& box, uint8_t reason);
     bool isBlocked(int id) const { return m_block[id] != 0; }
+    bool isReachable(int id) const { return m_reach.empty() || m_reach[id] != 0; }   // conectado con alguna salida
     uint8_t blockReason(int id) const { return m_block[id]; }
     void clearExtraCost();
     void addExtraCostSphere(const glm::vec3& center, float radius, float maxCost, float verticalTolerance = 1.5f);
@@ -151,7 +160,10 @@ private:
     std::vector<Edge> m_adj;
     size_t m_edgeCount{0};
     std::vector<uint8_t> m_block;
+    std::vector<uint8_t> m_reach;   // 1: el nodo está conectado con alguna salida (los aislados no sirven de origen)
     std::vector<float> m_extra;
+    std::vector<float> m_narrow;    // costo fijo de los pasillos de una celda de ancho (desactivado: 0)
+    std::vector<uint8_t> m_off;     // 1: nodo fuera del grafo (pasillo de una celda junto a un descanso)
     std::vector<float> m_density;
     std::vector<std::string> m_doorIds;
     std::vector<uint8_t> m_doorLocked;

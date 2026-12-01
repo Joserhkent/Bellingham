@@ -23,7 +23,7 @@
    "texto": "Joserh anda al laboratorio D de electronica",
    "intencion": "moverse",
    "destino": "P1_LAB_D_ELECTRONICA",
-   "aceptar": false
+   "aceptar": true
   },
   {
    "texto": "Joaquin baja al primer piso",

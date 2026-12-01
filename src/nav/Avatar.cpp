@@ -5,6 +5,7 @@
 #include <cmath>
 #include <algorithm>
 #include <fstream>
+#include <nlohmann/json.hpp>
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <unordered_map>
@@ -64,6 +65,16 @@ namespace
 }
 
 std::map<std::string, std::shared_ptr<Model>> Avatar::s_memberModels;
+std::map<std::string, Avatar::ClipInfo> Avatar::s_clipInfo;
+
+std::string Avatar::memberKeyFor(const std::string& name)
+{
+    if (name.find("Jean") != std::string::npos || name.find("jean") != std::string::npos) return "jean";
+    if (name.find("Joaquin") != std::string::npos || name.find("joaquin") != std::string::npos) return "joaquin";
+    if (name.find("Alex") != std::string::npos || name.find("alex") != std::string::npos) return "alex";
+    if (name.find("Arnold") != std::string::npos || name.find("arnold") != std::string::npos) return "arnold";
+    return "joserh";
+}
 
 std::shared_ptr<Animation> Avatar::s_idleAnim = nullptr;
 std::shared_ptr<Animation> Avatar::s_walkAnim = nullptr;
@@ -191,7 +202,50 @@ void Avatar::setAnimationState(AvatarAnimState newState, float blendDuration)
             else
                 animator.playAnimation(s_sitAnim, blendDuration);
             break;
+        case AvatarAnimState::Gesture:
+        {
+            const char* clip = gesture == AvatarGesture::Wave ? "wave" : gesture == AvatarGesture::Talk ? "talk" : "open_door";
+            if (model && model->hasAnimation(clip)) animator.playAnimation(model->getAnimation(clip), blendDuration);
+            break;
+        }
+        case AvatarAnimState::StairsUp:
+        case AvatarAnimState::StairsDown:
+            if (model && model->hasAnimation("walk"))
+                animator.playAnimation(model->getAnimation("walk"), blendDuration);
+            else
+                animator.playAnimation(s_walkAnim, blendDuration);
+            break;
+        case AvatarAnimState::Run:
+            if (model && model->hasAnimation("run"))
+                animator.playAnimation(model->getAnimation("run"), blendDuration);
+            else if (model && model->hasAnimation("walk"))
+                animator.playAnimation(model->getAnimation("walk"), blendDuration);
+            else
+                animator.playAnimation(s_walkAnim, blendDuration);
+            break;
     }
+}
+
+const Avatar::ClipInfo& Avatar::clipInfo() const
+{
+    static const ClipInfo kDefault;
+    getModelForAvatar(name);   // carga el modelo y su manifiesto si aún no estaban
+    auto it = s_clipInfo.find(memberKeyFor(name));
+    return it == s_clipInfo.end() ? kDefault : it->second;
+}
+
+void Avatar::setGait(float v, float blendDuration, float vy)
+{
+    (void)vy;
+    // Por encima de ~2.2 m/s una persona ya no camina (transición marcha-carrera, Hreljac 1993).
+    // Histéresis de 0.3 m/s para no alternar entre ambos clips cerca del umbral.
+    const ClipInfo& info = clipInfo();
+    const bool canRun = info.runSpeed > 0.0f;
+    const bool running = canRun && (v > 2.2f || (animState == AvatarAnimState::Run && v > 1.9f));
+    setAnimationState(running ? AvatarAnimState::Run : AvatarAnimState::Walk, blendDuration);
+    // La cadencia sigue a la velocidad real para que los pies no patinen
+    const float natural = running ? info.runSpeed : info.walkSpeed;
+    animator.setPlaybackSpeed(std::clamp(v / std::max(natural, 0.1f), 0.4f, 2.1f));
 }
 
 void Avatar::sitOnSeat(const glm::vec3& seatPos, float seatYaw)
@@ -247,8 +301,11 @@ void Avatar::sitOnSeatSurface(const glm::vec3& seatSurface, float facingYawDeg, 
         sitApproachDur = glm::clamp(std::max(dist / 1.0f, std::abs(turn) / 300.0f), 0.10f, 1.4f);
     }
     clipFeetWorld("sit", sitSeated, facingYawDeg, sitFeetSeated);
-    // Si con los glúteos apoyados las suelas quedan algo en el aire (piernas cortas en un asiento de 47 cm) se
-    // aceptan hasta 3 cm, como en la realidad: forzar los pies al piso inclinaría el muslo contra el borde del asiento.
+    // Piernas cortas en un asiento de 47 cm: con los glúteos apoyados las suelas pueden quedar en el aire (con la
+    // pose 'Sitting Idle' de captura, hasta 7.8 cm en el integrante más bajo). Se bajan los pies con la IK hasta
+    // apoyarlos, como mucho 6 cm: más que eso inclinaría el muslo contra el borde del asiento.
+    sitFootDrop = std::clamp(rootY + m.soleY - floorY - 0.005f, 0.0f, 0.06f);
+    for (int i = 0; i < 2; ++i) sitFeetSeated[i].y -= sitFootDrop;
     boneWorldPosition("foot.L", stepPlant[0]);
     boneWorldPosition("foot.R", stepPlant[1]);
     stepT[0] = stepT[1] = -1.0f;
@@ -449,6 +506,7 @@ void Avatar::standUp()
     // Se incorpora hacia el punto delante del asiento (sin teletransportar a donde estaba antes)
     sitSeated = transform.Position;
     clipFeetWorld("sit", sitSeated, transform.Rotation.y, sitFeetSeated);
+    for (int i = 0; i < 2; ++i) sitFeetSeated[i].y -= sitFootDrop;   // los mismos pies apoyados al sentarse
     clipFeetWorld("idle", sitStand, transform.Rotation.y, sitFeetStand);
     sitYawTo = transform.Rotation.y;
     clipHands("idle", handsStand);
@@ -582,21 +640,30 @@ void Avatar::applyManualLocomotion(const glm::vec3& resolvedDisplacement, float 
         while (diff < -180.0f) diff += 360.0f;
         transform.Rotation.y += diff * std::min(1.0f, dt * 15.0f);
 
-        setAnimationState(AvatarAnimState::Walk, 0.15f);
-        // Si el desplazamiento físico es no nulo, ajustar velocidad de reproducción
-        // El clip de marcha está autorado a ~1.35 m/s (igual que en driveFromAgent). Antes se dividía por 2.5 y
-        // con WASD las piernas iban a la mitad de ritmo y patinaban: el integrante parecía lento
+        // Cadencia según el desplazamiento físico real (con WASD las piernas no deben patinar)
         float effectiveSpeed = (dt > 1e-5f) ? (horizDisplacement / dt) : speed;
-        animator.setPlaybackSpeed(std::clamp(effectiveSpeed / 1.35f, 0.4f, 2.1f));
+        const float vyManual = (dt > 1e-5f) ? resolvedDisplacement.y / dt : 0.0f;
+        if (effectiveSpeed < 0.15f)
+        {
+            // Bloqueado por un muro u obstáculo: gira hacia donde se empuja pero no camina en el sitio
+            // (antes seguía el clip de marcha al mínimo de cadencia y braceaba contra la pared)
+            setAnimationState(AvatarAnimState::Idle, 0.20f);
+            animator.setPlaybackSpeed(1.0f);
+        }
+        else
+        {
+            setGait(effectiveSpeed, 0.15f, vyManual);
+        }
     }
     else
     {
-        setAnimationState(AvatarAnimState::Idle, 0.20f);
+        setAnimationState(gestureClip ? AvatarAnimState::Gesture : AvatarAnimState::Idle, 0.20f);
         animator.setPlaybackSpeed(1.0f);
     }
 
     animator.updateAnimation(dt);
     applyCrouchPose(dt);
+    if (crouchWeight <= 0.0f) tickGesture(dt, horizIntended > 0.001f);
 }
 
 void Avatar::applyManualLocomotion(const glm::vec3& moveDir, float dt, const Entity* buildingEntity)
@@ -667,8 +734,7 @@ void Avatar::update(float deltaTime, bool emergencyActive, const Entity* buildin
         }
     }
 
-    setAnimationState(AvatarAnimState::Walk, 0.15f);
-    animator.setPlaybackSpeed(std::clamp(speed / 1.35f, 0.4f, 2.1f));
+    setGait(speed, 0.15f);
     animator.updateAnimation(deltaTime);
 
     glm::vec3 target = currentPath[targetWaypointIndex];
@@ -735,24 +801,51 @@ void Avatar::driveFromAgent(const glm::vec3& position, const glm::vec3& velocity
     }
     if (sitPhase != SitPhase::None) { tickSit(dt); return; }
     transform.Position = position;
-    if (v > 0.08f)
+    // Filtro de primer orden (tau ~0.25 s) sobre la velocidad horizontal y histéresis 0.06 / 0.20 m/s
+    const float k = std::min(1.0f, dt / 0.25f);
+    driveVel += (glm::vec3(velocity.x, 0.0f, velocity.z) - driveVel) * k;
+    driveVy += (velocity.y - driveVy) * k;
+    const float vs = glm::length(driveVel);
+    driveWalking = driveWalking ? vs > 0.06f : vs > 0.20f;
+    // Alarma: antes se reproducía "Looking Around" de Mixamo (6.5 s caminando en círculo); con el agente quieto los
+    // pies patinaban y al arrancar se cortaba a la mitad. Ahora: postura de reposo + la cabeza y el pecho buscan el
+    // origen de la alarma (giro procedural suave, se desvanece al caminar).
+    const bool alerta = alert && !driveWalking;
+    if (alerta) alertClock = alertClock < 0.0f ? 0.0f : alertClock + dt;
+    else if (alertClock >= 0.0f) alertClock = -1.0f;
+    if (alertClock >= 0.0f)
     {
-        const float targetAngle = glm::degrees(std::atan2(-velocity.x, -velocity.z));
-        float diff = targetAngle - transform.Rotation.y;
-        while (diff > 180.0f) diff -= 360.0f;
-        while (diff < -180.0f) diff += 360.0f;
-        transform.Rotation.y += diff * std::min(1.0f, dt * 10.0f);
-        setAnimationState(AvatarAnimState::Walk, 0.15f);
-        // El clip de marcha está autorado a ~1.35 m/s: la cadencia sigue a la velocidad real
-        animator.setPlaybackSpeed(std::clamp(v / 1.35f, 0.4f, 1.6f));
+        const float t = alertClock;
+        const float entra = std::min(1.0f, t / 0.4f);   // sobresalto breve y luego mirada a los lados
+        const float yaw = entra * glm::radians(38.0f) * std::sin(t * 2.2f + 0.6f) * (0.6f + 0.4f * std::cos(t * 0.7f));
+        const float pitch = entra * glm::radians(-6.0f) * (1.0f - std::min(1.0f, t / 1.2f));   // levanta la cabeza al oír
+        animator.extraRotation["head"] = glm::angleAxis(yaw * 0.6f, glm::vec3(0, 1, 0)) * glm::angleAxis(pitch, glm::vec3(1, 0, 0));
+        animator.extraRotation["neck"] = glm::angleAxis(yaw * 0.25f, glm::vec3(0, 1, 0));
+        animator.extraRotation["chest"] = glm::angleAxis(yaw * 0.15f, glm::vec3(0, 1, 0));
     }
     else
     {
-        setAnimationState(alert ? AvatarAnimState::Alert : AvatarAnimState::Idle, 0.25f);
+        animator.extraRotation.erase("head");
+        animator.extraRotation.erase("neck");
+        animator.extraRotation.erase("chest");
+    }
+    if (driveWalking)
+    {
+        const float targetAngle = glm::degrees(std::atan2(-driveVel.x, -driveVel.z));
+        float diff = targetAngle - transform.Rotation.y;
+        while (diff > 180.0f) diff -= 360.0f;
+        while (diff < -180.0f) diff += 360.0f;
+        transform.Rotation.y += diff * std::min(1.0f, dt * 6.0f);
+        setGait(std::max(vs, 0.3f), 0.25f, driveVy);
+    }
+    else
+    {
+        setAnimationState(gestureClip ? AvatarAnimState::Gesture : AvatarAnimState::Idle, 0.35f);
         animator.setPlaybackSpeed(1.0f);
     }
     animator.updateAnimation(dt);
     if (crouchWeight > 0.0f) { crouchTarget = 0.0f; applyCrouchPose(dt); }   // vuelve al modo automatico: se incorpora
+    tickGesture(dt, driveWalking);
 }
 
 void Avatar::solveLegs(const glm::vec3& offset, float leanRad, const glm::vec3* footTargets)
@@ -840,15 +933,19 @@ glm::vec3 Avatar::handPath(int i, float s, bool sittingDown) const
 
 void Avatar::solveArms(const glm::vec3* hands)
 {
+    if (!hands) return;
+    solveArm(0, hands[0]);
+    solveArm(1, hands[1]);
+}
+
+void Avatar::solveArm(int sideIndex, const glm::vec3& target)
+{
     auto model = getModelForAvatar(name);
-    if (!model || !hands) return;
+    if (!model) return;
     const auto& bmap = model->getBoneInfoMap();
-    int k = 0;
-    for (const char* side : { "L", "R" })
     {
-        const std::string s(side), upper = "upper_arm." + s, fore = "forearm." + s, hand = "hand." + s, clav = "clavicle." + s;
-        const glm::vec3 target = hands[k++];
-        if (!bmap.count(upper) || !bmap.count(fore) || !bmap.count(hand) || !bmap.count(clav)) continue;
+        const std::string s(sideIndex == 0 ? "L" : "R"), upper = "upper_arm." + s, fore = "forearm." + s, hand = "hand." + s, clav = "clavicle." + s;
+        if (!bmap.count(upper) || !bmap.count(fore) || !bmap.count(hand) || !bmap.count(clav)) return;
         const glm::vec3 S = bonePos(*model, animator, upper), E = bonePos(*model, animator, fore), H = bonePos(*model, animator, hand);
         const float lu = glm::distance(S, E), lf = glm::distance(E, H);
         const float outward = S.x >= 0.0f ? 1.0f : -1.0f;
@@ -859,6 +956,81 @@ void Avatar::solveArms(const glm::vec3* hands)
         animator.extraRotation[fore] = toParentSpace(rotationBetween(H2 - E2, target - E2), rotationOf(boneGlobal(*model, animator, upper)));
         animator.reevaluate();
     }
+}
+
+void Avatar::playGesture(AvatarGesture g, float seconds)
+{
+    if (isSitting || sitPhase != SitPhase::None) return;
+    if (g == gesture && gestureT < gestureDur) return;   // ya en curso
+    gesture = g;
+    gestureT = 0.0f;
+    const char* clip = g == AvatarGesture::Wave ? "wave" : g == AvatarGesture::Talk ? "talk" : "open_door";
+    auto model = getModelForAvatar(name);
+    gestureClip = g != AvatarGesture::None && model && model->hasAnimation(clip);
+    float porDefecto = g == AvatarGesture::Wave ? 1.8f : g == AvatarGesture::Talk ? 2.6f : 1.1f;
+    if (gestureClip)
+    {
+        const auto a = model->getAnimation(clip);
+        if (a->getTicksPerSecond() > 0.0f) porDefecto = a->getDuration() / a->getTicksPerSecond();
+    }
+    gestureDur = seconds > 0.0f ? seconds : porDefecto;
+}
+
+void Avatar::tickGesture(float dt, bool walking)
+{
+    // Girar hacia el interlocutor (solo quieto)
+    if (faceTargetTime > 0.0f)
+    {
+        faceTargetTime -= dt;
+        const glm::vec3 d = faceTarget - transform.Position;
+        if (!walking && glm::length(glm::vec2(d.x, d.z)) > 0.2f)
+        {
+            float diff = glm::degrees(std::atan2(-d.x, -d.z)) - transform.Rotation.y;
+            while (diff > 180.0f) diff -= 360.0f;
+            while (diff < -180.0f) diff += 360.0f;
+            transform.Rotation.y += diff * std::min(1.0f, dt * 5.0f);
+        }
+    }
+    auto model = getModelForAvatar(name);
+    if (armsAdjusted)
+    {
+        for (const char* b : { "upper_arm.L", "forearm.L", "upper_arm.R", "forearm.R" }) animator.extraRotation.erase(b);
+        armsAdjusted = false;
+        animator.reevaluate();
+    }
+    if (gesture == AvatarGesture::None || !model) return;
+    gestureT += dt;
+    if (gestureT >= gestureDur || (gestureClip && walking) || isSitting)
+    {
+        gesture = AvatarGesture::None;
+        gestureClip = false;
+        return;
+    }
+    if (gestureClip) return;   // lo hace el clip de Mixamo (setAnimationState(Gesture) en el reposo)
+    if (walking && gesture == AvatarGesture::Talk) return;   // las manos al hablar, solo quieto (saludar y abrir: también caminando)
+
+    // Procedural: la mano va hacia un punto relativo al hombro (espacio de modelo: frente -Z, arriba +Y)
+    const float t = gestureT;
+    const float w = glm::smoothstep(0.0f, 0.35f, t) * (1.0f - glm::smoothstep(gestureDur - 0.35f, gestureDur, t));
+    for (int side : { 1, 0 })
+    {
+        if (side == 0 && gesture != AvatarGesture::Talk) continue;
+        const std::string s(side == 0 ? "L" : "R");
+        const glm::vec3 S = bonePos(*model, animator, "upper_arm." + s);
+        const glm::vec3 H0 = bonePos(*model, animator, "hand." + s);
+        const float out = S.x >= 0.0f ? 1.0f : -1.0f;
+        glm::vec3 objetivo;
+        if (gesture == AvatarGesture::Wave)
+            objetivo = S + glm::vec3(out * (0.24f + 0.07f * std::sin(t * 9.0f)), 0.32f, -0.10f);   // mano en alto, vaivén
+        else if (gesture == AvatarGesture::OpenDoor)
+            objetivo = S + glm::vec3(out * 0.04f, -0.14f, -0.52f);   // empuja la hoja a la altura del pecho
+        else
+            // manos al hablar: codos doblados junto al cuerpo, manos delante de la cintura que acompañan la frase
+            objetivo = S + glm::vec3(out * (0.03f + 0.04f * std::sin(t * 3.1f + side * 2.3f)),
+                                     -0.30f + 0.05f * std::sin(t * 4.3f + side * 1.7f), -0.30f);
+        solveArm(side, glm::mix(H0, objetivo, w));
+    }
+    armsAdjusted = true;
 }
 
 void Avatar::applyCrouchPose(float dt)
@@ -932,7 +1104,7 @@ void Avatar::tickSit(float dt)
         if (walking)
         {
             setAnimationState(AvatarAnimState::Walk, 0.15f);
-            animator.setPlaybackSpeed(std::clamp(dist / sitApproachDur / 1.35f, 0.5f, 1.4f));
+            animator.setPlaybackSpeed(std::clamp(dist / sitApproachDur / clipInfo().walkSpeed, 0.5f, 1.4f));
         }
         else
         {
@@ -999,9 +1171,17 @@ void Avatar::tickSit(float dt)
             else w = glm::mix(sitFeetSeated[i], sitFeetStand[i], smooth(t / 0.5f));
             feet[i] = glm::vec3(inv * glm::vec4(w, 1.0f));
         }
+        const SeatedKnees k0 = seatedKnees();
         solveLegs(glm::vec3(0.0f), lean, feet);
         // Manos: rodean el muslo en vez de atravesarlo (la mezcla lineal de poses las metía en muslo y cadera)
-        const glm::vec3 hands[2] = { handPath(0, t, down), handPath(1, t, down) };
+        glm::vec3 hands[2] = { handPath(0, t, down), handPath(1, t, down) };
+        if (down && sitFootDrop > 0.0f)
+        {
+            // Al final del gesto las manos acompañan al muslo que la IK bajó para apoyar los pies
+            const float w = smooth((eh - 0.7f) / 0.3f);
+            const SeatedKnees k1 = seatedKnees();
+            for (int i = 0; i < 2; ++i) hands[i] += (k1.p[i] - k0.p[i]) * (kHandAlongThigh * w);
+        }
         if (t < 1.0f) solveArms(hands);
         if (t >= 1.0f)
         {
@@ -1020,10 +1200,32 @@ void Avatar::tickSit(float dt)
             const glm::mat4 inv = glm::inverse(transform.getModelMatrix());
             glm::vec3 feet[2];
             for (int i = 0; i < 2; ++i) feet[i] = glm::vec3(inv * glm::vec4(sitFeetSeated[i], 1.0f));
+            const SeatedKnees k0 = seatedKnees();
             solveLegs(glm::vec3(0.0f), 0.0f, feet);
+            if (sitFootDrop > 0.0f)
+            {
+                // La IK bajó el muslo para apoyar los pies: las manos (apoyadas sobre el muslo del clip) lo siguen
+                auto model = getModelForAvatar(name);
+                const SeatedKnees k1 = seatedKnees();
+                glm::vec3 hands[2];
+                for (int i = 0; i < 2; ++i)
+                    hands[i] = bonePos(*model, animator, i == 0 ? "hand.L" : "hand.R") + (k1.p[i] - k0.p[i]) * kHandAlongThigh;
+                solveArms(hands);
+            }
         }
         return;
     }
+}
+
+Avatar::SeatedKnees Avatar::seatedKnees() const
+{
+    SeatedKnees k;
+    auto model = getModelForAvatar(name);
+    if (!model) return k;
+    const auto& bmap = model->getBoneInfoMap();
+    if (bmap.count("shin.L")) k.p[0] = bonePos(*model, animator, "shin.L");
+    if (bmap.count("shin.R")) k.p[1] = bonePos(*model, animator, "shin.R");
+    return k;
 }
 
 void Avatar::fixSitClip(Model& model)
@@ -1178,12 +1380,7 @@ void Avatar::relaxArms(Model& model)
 
 std::shared_ptr<Model> Avatar::getModelForAvatar(const std::string& name)
 {
-    std::string memberKey = "joserh";
-    if (name.find("Jean") != std::string::npos) memberKey = "jean";
-    else if (name.find("Joaquin") != std::string::npos) memberKey = "joaquin";
-    else if (name.find("Alex") != std::string::npos) memberKey = "alex";
-    else if (name.find("Arnold") != std::string::npos) memberKey = "arnold";
-
+    const std::string memberKey = memberKeyFor(name);
     auto it = s_memberModels.find(memberKey);
     if (it != s_memberModels.end())
     {
@@ -1199,8 +1396,39 @@ std::shared_ptr<Model> Avatar::getModelForAvatar(const std::string& name)
         auto newModel = std::make_shared<Model>(realPath);
         FaceVisemes::rebuild(*newModel);   // las shape keys originales deforman media cabeza
         s_memberModels[memberKey] = newModel;
-        fixSitClip(*newModel);
-        relaxArms(*newModel);
+
+        ClipInfo info;
+        std::ifstream mf("assets/avatars/" + memberKey + "_real_manifest.json");
+        if (mf.good())
+        {
+            const auto j = nlohmann::json::parse(mf, nullptr, false);
+            if (!j.is_discarded())
+            {
+                info.motionCapture = j.value("animation_source", std::string()).find("Mixamo") != std::string::npos;
+                if (j.contains("clip_speed_mps") && j["clip_speed_mps"].is_object())
+                {
+                    const auto& v = j["clip_speed_mps"];
+                    if (v.value("walk", 0.0) > 0.3) info.walkSpeed = v.value("walk", 1.35f);
+                    if (newModel->hasAnimation("run")) info.runSpeed = v.value("run", 0.0f);
+                    if (newModel->hasAnimation("stairs_up")) info.stairsUpSpeed = v.value("stairs_up", 0.0f);
+                    if (newModel->hasAnimation("stairs_down")) info.stairsDownSpeed = v.value("stairs_down", 0.0f);
+                }
+            }
+        }
+        s_clipInfo[memberKey] = info;
+        // Parches pensados para los clips antiguos de Personajes_UNT (rodillas invertidas en 'sit', brazos
+        // abiertos ~25°). Sobre captura de movimiento deformarían poses correctas: no se aplican. Sí se mantiene
+        // el apoyo de las manos sobre la superficie real del muslo (fixSitArms): la captura viene de otro cuerpo
+        // y sin él las manos se hunden 2-4 cm en el pantalón.
+        if (!info.motionCapture)
+        {
+            fixSitClip(*newModel);
+            relaxArms(*newModel);
+        }
+        else
+        {
+            fixSitArms(*newModel);
+        }
         return newModel;
     }
     testReal.close();
@@ -1265,8 +1493,6 @@ void Avatar::draw(const Shader& shader) const
 
     shader.setVec3("material.ambient", glm::vec3(0.35f));
     shader.setVec3("material.diffuse", glm::vec3(0.85f));
-    shader.setVec3("material.specular", glm::vec3(0.40f));
-    shader.setFloat("material.shininess", 32.0f);
     // Nota: hasTexture se conmuta de manera adaptativa por cada sub-malla en Mesh::draw
     shader.setBool("hasSpecularMap", false);
     shader.setBool("hasNormalMap", false);
@@ -1278,7 +1504,21 @@ void Avatar::draw(const Shader& shader) const
     shader.setMat4Array("finalBonesMatrices[0]", boneTransforms.data(),
                         static_cast<int>(std::min<size_t>(boneTransforms.size(), 100)));
 
-    model->draw(shader);
+    // Brillo por material a partir de la rugosidad glTF (misma equivalencia que model.frag: s = 2/r^4 - 2).
+    // Antes todo el personaje usaba especular 0.40 y s = 32: tela, pelo y piel reflejaban como plástico.
+    // Mínimo r = 0.55: el mapa de rugosidad exportado de las caras (FaceBuilder) copia el color de la piel
+    // (r ~ 0.15, casi espejo) y el motor no lo usa; la piel real está entre 0.5 y 0.7.
+    for (const auto& mesh : model->meshes)
+    {
+        if (mesh.hidden) continue;
+        const float r = std::clamp(mesh.roughnessFactor < 0.0f ? 0.7f : mesh.roughnessFactor, 0.55f, 1.0f);
+        const float r4 = r * r * r * r;
+        const float shininess = std::clamp(2.0f / r4 - 2.0f, 2.0f, 64.0f);
+        const float ks = 0.04f + 0.30f * (1.0f - r) * (1.0f - r);   // reflectancia de dieléctrico (~4 %) + lóbulo
+        shader.setVec3("material.specular", glm::vec3(ks));
+        shader.setFloat("material.shininess", shininess);
+        mesh.draw(shader);
+    }
 
     shader.setBool("u_HasAnimation", false);
 }

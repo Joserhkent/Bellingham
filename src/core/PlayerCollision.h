@@ -1,4 +1,5 @@
 #pragma once
+#include <nlohmann/json.hpp>
 
 #include <vector>
 #include <string>
@@ -85,42 +86,22 @@ public:
             }
         }
 
+        // Lector JSON real: el wall_colliders.json del piso 3 relevado (commit caf870d) trae cada número en su propia
+        // línea, y el lector anterior (que buscaba "min": [x, y, z] en una sola línea) cargaba solo 82 de 1494 muros:
+        // el personaje atravesaba casi todas las paredes y muebles nuevos.
         wallColliders.clear();
-        std::string line;
-        glm::vec3 curMin(0.0f), curMax(0.0f);
-        bool hasMin = false, hasMax = false;
-        while (std::getline(file, line))
+        const auto j = nlohmann::json::parse(file, nullptr, false);
+        if (j.is_discarded() || !j.is_array())
         {
-            size_t minPos = line.find("\"min\": [");
-            if (minPos != std::string::npos)
-            {
-                float x, y, z;
-                if (std::sscanf(line.c_str() + minPos + 8, "%f, %f, %f", &x, &y, &z) == 3)
-                {
-                    curMin = glm::vec3(x, y, z);
-                    hasMin = true;
-                }
-            }
-            size_t maxPos = line.find("\"max\": [");
-            if (maxPos != std::string::npos)
-            {
-                float x, y, z;
-                if (std::sscanf(line.c_str() + maxPos + 8, "%f, %f, %f", &x, &y, &z) == 3)
-                {
-                    curMax = glm::vec3(x, y, z);
-                    hasMax = true;
-                }
-            }
-            if (hasMin && hasMax)
-            {
-                wallColliders.push_back({
-                    glm::vec3(std::min(curMin.x, curMax.x), std::min(curMin.y, curMax.y), std::min(curMin.z, curMax.z)),
-                    glm::vec3(std::max(curMin.x, curMax.x), std::max(curMin.y, curMax.y), std::max(curMin.z, curMax.z)),
-                    line.find("\"no_step\": true") != std::string::npos
-                });
-                hasMin = false;
-                hasMax = false;
-            }
+            std::cerr << "[PlayerCollision] wall_colliders.json invalido: " << path << std::endl;
+            return false;
+        }
+        for (const auto& c : j)
+        {
+            if (!c.contains("min") || !c.contains("max") || c["min"].size() != 3 || c["max"].size() != 3) continue;
+            const glm::vec3 a(c["min"][0].get<float>(), c["min"][1].get<float>(), c["min"][2].get<float>());
+            const glm::vec3 b(c["max"][0].get<float>(), c["max"][1].get<float>(), c["max"][2].get<float>());
+            wallColliders.push_back({ glm::min(a, b), glm::max(a, b), c.value("no_step", false) });
         }
         std::cout << "[PlayerCollision] Cargados exitosamente " << wallColliders.size()
                   << " colisionadores fisicos de muros y obstaculos." << std::endl;
@@ -286,8 +267,8 @@ public:
             float targetY = 0.0f;
             bool groundFound = false;
 
-            // Probe vertical bajo los pies (desde 0.80m de altura)
-            Ray downRay(footPos + glm::vec3(0.0f, 0.80f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f));
+            // Probe vertical bajo los pies (desde 0.55m de altura, por encima de stepUpHeight y bajo techos/tramos)
+            Ray downRay(footPos + glm::vec3(0.0f, 0.55f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f));
             float tHit = 0.0f;
             glm::vec3 hitPoint(0.0f);
             if (buildingEntity->intersectRay(downRay, tHit, hitPoint, true) && tHit < 20.0f)
@@ -314,26 +295,14 @@ public:
                 }
                 else
                 {
-                    // En suelo firme: subir/bajar peldaños suavemente
+                    // En suelo firme: subir/bajar peldaños de forma continua sin saltos bruscos ni temblor
                     float diff = targetY - footPos.y;
-                    if (diff > 0.0f && diff <= 0.25f)
+                    if (diff >= -0.70f && diff <= 0.40f)
                     {
-                        // Subiendo peldaño de escalera o umbral
-                        footPos.y = targetY;
-                        verticalVelocity = 0.0f;
-                        isGrounded = true;
-                    }
-                    else if (diff > 0.25f && diff <= 0.40f)
-                    {
-                        // Desnivel mayor (rampa o umbral alto)
-                        footPos.y = glm::mix(footPos.y, targetY, std::min(1.0f, deltaTime * 50.0f));
-                        verticalVelocity = 0.0f;
-                        isGrounded = true;
-                    }
-                    else if (diff <= 0.0f && diff >= -0.70f)
-                    {
-                        // Bajando peldaño de escalera: snap continuo inmediato para que los pies NUNCA floten
-                        footPos.y = targetY;
+                        if (std::abs(diff) < 0.002f)
+                            footPos.y = targetY;
+                        else
+                            footPos.y = glm::mix(footPos.y, targetY, std::min(1.0f, deltaTime * 24.0f));
                         verticalVelocity = 0.0f;
                         isGrounded = true;
                     }

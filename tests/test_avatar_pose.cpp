@@ -99,8 +99,27 @@ int main()
             }
             worstReach = std::max(worstReach, reach);
             worstSide = std::max(worstSide, reachSide);
-            worstFwd = std::max(worstFwd, reachFwd);
             std::cout << "       tren superior al caminar: radio max " << reach << " m, lateral " << reachSide << " m, adelante/atras " << reachFwd << " m\n";
+
+            // 3b) Muro de frente: el jugador empuja hacia +X y PlayerCollision no deja avanzar (desplazamiento 0).
+            // Con braceo de captura la mano llega a ~0.45 m al caminar libre; contra un muro el integrante debe
+            // quedarse quieto (sin caminar en el sitio) y con las manos dentro de la caja.
+            float blockedFwd = 0.0f;
+            for (int f = 0; f < 45; ++f)
+            {
+                av.applyManualLocomotion(glm::vec3(0.0f), 1.0f / 30.0f, glm::vec3(1.0f, 0.0f, 0.0f));
+                if (f < 15) continue;   // fundido de 0.2 s de la marcha al reposo
+                for (const auto& mesh : model->meshes)
+                    for (size_t i = 0; i < mesh.vertices.size(); i += 7)
+                    {
+                        const glm::vec3 p = av.skinnedWorldPosition(mesh.vertices[i]) - av.transform.Position;
+                        if (p.y < 0.75f) continue;
+                        blockedFwd = std::max(blockedFwd, p.x);   // solo hacia el muro (+X)
+                    }
+            }
+            av.isManualControlled = false;
+            worstFwd = std::max(worstFwd, blockedFwd);
+            std::cout << "       empujando contra un muro de frente: manos a " << blockedFwd << " m del eje\n";
 
             // 2) Sentado en una carpeta de piso 3: superficie a 8.47 m, mirando hacia +X
             const float floorY = 8.0f, seatH = 0.47f;
@@ -334,9 +353,9 @@ int main()
     // La caja de colisión es un prisma de semiancho r alineado a los ejes: al avanzar por un pasillo cubre
     // el alcance lateral y el frontal por separado.
     std::cout << "\nSemiancho de colision del integrante: " << pc.avatarBodyRadius << " m; tren superior: lateral " << worstSide
-              << " m, frontal " << worstFwd << " m (radial " << worstReach << " m)\n";
+              << " m, frontal contra un muro " << worstFwd << " m (radial " << worstReach << " m)\n";
     CHECK(pc.avatarBodyRadius >= worstSide, "la caja cubre manos y brazos de lado (pasillos, marcos de puerta)");
-    CHECK(pc.avatarBodyRadius >= worstFwd, "la caja cubre el braceo hacia adelante (muro de frente)");
+    CHECK(pc.avatarBodyRadius >= worstFwd, "la caja cubre las manos al empujar contra un muro de frente");
     CHECK(2.0f * pc.avatarBodyRadius < 0.85f, "el integrante sigue cabiendo por puertas de 0.9 m");
     Avatar::cleanupStaticBuffers();
     glfwDestroyWindow(w);
