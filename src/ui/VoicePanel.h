@@ -25,7 +25,7 @@ public:
     };
 
     // Devuelve el índice del integrante elegido en el selector (-1 si no se cambió)
-    int render(VoicePipeline& voice, const std::vector<Member>& members, int activeIndex, bool* open);
+    int render(VoicePipeline& voice, const std::vector<Member>& members, int activeIndex, bool* open, bool focusPrivacy = false);
 
 private:
     char m_text[256]{};

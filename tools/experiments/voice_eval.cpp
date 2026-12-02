@@ -1,5 +1,5 @@
 #include <cstdlib>
-// Evaluación de la cadena de voz completa con audio (requisito 9.5):
+// Evaluación de la cadena de voz completa con audio (requisito 9.2):
 // audio -> Whisper -> intérprete -> validador -> motor, por hablante y nivel de ruido.
 //
 // Dos fuentes de audio:
@@ -15,7 +15,7 @@
 //   <hablante>_ruido/<n>.wav  frases del guion grabadas con ruido real (bloque C), sin ruido añadido
 //   <hablante>/info.txt       ficha del hablante (micrófono, lugar, fecha), se copia al informe
 //
-// Uso: voice_eval [--model ruta.bin] [--limit N] [--real data/voz]
+// Uso: voice_eval [--model ruta.bin] [--limit N] [--real data/voz] [--require-real] [--output results]
 #include "app/CommandEval.h"
 #include "core/Platform.h"
 #include "voice/AudioUtil.h"
@@ -37,13 +37,23 @@ int main(int argc, char** argv)
 {
     grafik::enterProjectRoot();
     std::string model = "models/whisper/ggml-small-q5_1.bin", realDir = "data/voz";
+    fs::path output = "results";
     int limit = 0;
-    for (int i = 1; i + 1 < argc; ++i)
+    bool requireReal = false;
+    for (int i = 1; i < argc; ++i)
     {
         const std::string a = argv[i];
-        if (a == "--model") model = argv[++i];
-        else if (a == "--limit") limit = std::atoi(argv[++i]);
-        else if (a == "--real") realDir = argv[++i];
+        if (a == "--require-real") { requireReal = true; continue; }
+        if (i + 1 >= argc || (a != "--model" && a != "--limit" && a != "--real" && a != "--output"))
+        {
+            std::cerr << "Argumento desconocido o incompleto: " << a << "\n";
+            return 1;
+        }
+        const std::string value = argv[++i];
+        if (a == "--model") model = value;
+        else if (a == "--limit") limit = std::atoi(value.c_str());
+        else if (a == "--real") realDir = value;
+        else output = value;
     }
     if (!fs::exists(model)) model = "models/whisper/ggml-base-q5_1.bin";
 
@@ -86,6 +96,11 @@ int main(int argc, char** argv)
     TextToSpeech tts;
     if (speakers.empty())
     {
+        if (requireReal)
+        {
+            std::cerr << "No se encontraron carpetas de hablantes en " << realDir << "\n";
+            return 1;
+        }
         if (!tts.init()) { std::cerr << "Sin grabaciones reales ni espeak-ng\n"; return 1; }
         speakers = { { "sintetica_grave", false, false, { "es-419", 150, 25, 40 } },
                      { "sintetica_media", false, false, { "es", 170, 50, 55 } },
@@ -163,7 +178,8 @@ int main(int argc, char** argv)
 
     for (const auto& spk : speakers)
     {
-        const auto mine = itemsFor(spk, false);
+        auto mine = itemsFor(spk, false);
+        if (limit > 0 && static_cast<int>(mine.size()) > limit) mine.resize(limit);
         const auto mineLibres = itemsFor(spk, true);
         if (spk.real)
         {
@@ -184,15 +200,25 @@ int main(int argc, char** argv)
     }
     report["global"] = global.toJson();
     if (globalLibres.total) report["global_libres"] = globalLibres.toJson();
-    report["hablantes_reales"] = !speakers.empty() && speakers.front().real;
-    fs::create_directories("results");
-    std::ofstream("results/voice_eval_audio.json") << report.dump(2);
+    unsigned realSpeakers = 0;
+    for (const auto& spk : speakers)
+        if (spk.real && !spk.realNoise && report.contains("condiciones") &&
+            report["condiciones"].contains(spk.name)) ++realSpeakers;
+    report["hablantes_reales"] = realSpeakers > 0;
+    report["hablantes_reales_con_wav"] = realSpeakers;
+    if (requireReal && realSpeakers < 3)
     {
-        std::ofstream conf("results/voice_eval_confusion.txt");
+        std::cerr << "El protocolo requiere 3 hablantes con WAV válidos. Encontrados: " << realSpeakers << "\n";
+        return 1;
+    }
+    fs::create_directories(output);
+    std::ofstream(output / "voice_eval_audio.json") << report.dump(2);
+    {
+        std::ofstream conf(output / "voice_eval_confusion.txt");
         conf << "Guion fijo (filas = esperado):\n" << global.confusionTable();
         if (globalLibres.total) conf << "\nFormulacion libre (filas = esperado):\n" << globalLibres.confusionTable();
     }
     std::cout << "\nMatriz de confusion global (filas = esperado):\n" << global.confusionTable()
-              << "\nResultados en results/voice_eval_audio.json\n";
+              << "\nResultados en " << (output / "voice_eval_audio.json") << "\n";
     return 0;
 }

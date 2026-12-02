@@ -1,0 +1,62 @@
+{
+  "condiciones": {
+    "sintetica_grave": {
+      "limpio": {
+        "aceptaciones_indebidas": 0,
+        "frases": 12,
+        "latencia_media_ms": 1663.5289249999998,
+        "latencia_p50_ms": 885.2466999999999,
+        "latencia_p90_ms": 4347.294199999999,
+        "matriz_confusion": {
+          "detenerse": {
+            "desconocido": 1,
+            "detenerse": 3
+          },
+          "moverse": {
+            "desconocido": 2,
+            "moverse": 4
+          },
+          "seguir": {
+            "comparar_rutas": 1,
+            "desconocido": 1
+          }
+        },
+        "n": 12,
+        "precision_intencion": 0.5833333134651184,
+        "stt_ms_medio": 1663.0423416666665,
+        "tasa_exito": 0.5,
+        "tasa_rechazo_correcto": 0.0,
+        "transcripcion_exacta": 0.25
+      }
+    }
+  },
+  "frases": 12,
+  "frases_libres": 12,
+  "global": {
+    "aceptaciones_indebidas": 0,
+    "frases": 12,
+    "latencia_media_ms": 1663.5289249999998,
+    "latencia_p50_ms": 885.2466999999999,
+    "latencia_p90_ms": 4347.294199999999,
+    "matriz_confusion": {
+      "detenerse": {
+        "desconocido": 1,
+        "detenerse": 3
+      },
+      "moverse": {
+        "desconocido": 2,
+        "moverse": 4
+      },
+      "seguir": {
+        "comparar_rutas": 1,
+        "desconocido": 1
+      }
+    },
+    "precision_intencion": 0.5833333134651184,
+    "tasa_exito": 0.5,
+    "tasa_rechazo_correcto": 0.0
+  },
+  "hablantes_reales": false,
+  "hablantes_reales_con_wav": 0,
+  "modelo": "ggml-small-q5_1.bin"
+}

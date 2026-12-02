@@ -1,3 +1,4 @@
+#include <string_view>
 #include "VoicePipeline.h"
 
 #include <cstdio>
@@ -231,7 +232,7 @@ void VoicePipeline::finishInterpretation(Interpretation in, const std::string& a
         logRejected("desconocida", r, &in);
         return;
     }
-    if (in.confidence < settings.minNluConfidence && m_turn.origin == "voz")
+    if (in.confidence < settings.minNluConfidence && m_turn.origin != "texto")
     {
         const std::string r = "No estoy seguro de haber entendido: " + describe(in.commands.front()) + ". Repita la orden, por favor.";
         say(r, "sistema");
@@ -304,6 +305,40 @@ void VoicePipeline::finishInterpretation(Interpretation in, const std::string& a
     say(response, speaker);
 }
 
+void VoicePipeline::submitDemoAudio(std::vector<float> samples)
+{
+    AudioCapture::Utterance utterance;
+    utterance.samples = std::move(samples);
+    utterance.endOfSpeech = std::chrono::steady_clock::now();
+    startAudioTurn(std::move(utterance), "audio_demo");
+}
+
+void VoicePipeline::startAudioTurn(AudioCapture::Utterance utterance, const char* origin)
+{
+    if (!m_stt.isLoaded())
+    {
+        m_status = "Whisper no disponible: use la entrada escrita";
+        say("El reconocimiento de voz no esta disponible. Puede escribir la orden.", "sistema");
+        return;
+    }
+    if (settings.saveRecordings && settings.consent && std::string_view(origin) == "voz")
+    {
+        const auto dir = std::filesystem::path(settings.logDir) / "audio";
+        std::error_code ec;
+        std::filesystem::create_directories(dir, ec);
+        audio::saveWav16((dir / ("turno_" + std::to_string(++m_recordingIndex) + ".wav")).string(), utterance.samples, 16000);
+    }
+    if (m_sttJob) m_stt.cancel();
+    m_turn = Turn{};
+    m_turn.origin = origin;
+    m_turn.snrDb = utterance.snrDb;
+    m_turn.hasEndOfSpeech = true;
+    m_turn.endOfSpeech = utterance.endOfSpeech;
+    if (utterance.truncated) m_turn.error = "turno truncado a " + std::to_string(static_cast<int>(m_capture.config.maxUtteranceSec)) + " s";
+    m_sttJob = m_stt.submit(std::move(utterance.samples));
+    m_stage = Stage::Transcribing;
+}
+
 void VoicePipeline::update(const std::string& activeAgent)
 {
     if (m_captureStart.valid() && m_captureStart.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
@@ -328,34 +363,8 @@ void VoicePipeline::update(const std::string& activeAgent)
     }
 
     // 3) Turno de voz terminado -> Whisper
-    AudioCapture::Utterance u;
-    if (m_capture.popUtterance(u))
-    {
-        if (!m_stt.isLoaded())
-        {
-            m_status = "Whisper no disponible: use la entrada escrita";
-            say("El reconocimiento de voz no esta disponible. Puede escribir la orden.", "sistema");
-        }
-        else
-        {
-            if (settings.saveRecordings && settings.consent)
-            {
-                const auto dir = std::filesystem::path(settings.logDir) / "audio";
-                std::error_code ec;
-                std::filesystem::create_directories(dir, ec);
-                audio::saveWav16((dir / ("turno_" + std::to_string(++m_recordingIndex) + ".wav")).string(), u.samples, 16000);
-            }
-            if (m_sttJob) m_stt.cancel();   // un turno nuevo reemplaza al anterior
-            m_turn = Turn{};
-            m_turn.origin = "voz";
-            m_turn.snrDb = u.snrDb;
-            m_turn.hasEndOfSpeech = true;
-            m_turn.endOfSpeech = u.endOfSpeech;
-            if (u.truncated) m_turn.error = "turno truncado a " + std::to_string(static_cast<int>(m_capture.config.maxUtteranceSec)) + " s";
-            m_sttJob = m_stt.submit(std::move(u.samples));
-            m_stage = Stage::Transcribing;
-        }
-    }
+    AudioCapture::Utterance utterance;
+    if (m_capture.popUtterance(utterance)) startAudioTurn(std::move(utterance), "voz");
 
     // 4) Resultado de Whisper
     SpeechToText::Result r;

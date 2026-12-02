@@ -1,0 +1,62 @@
+{
+  "agentes_total": 65,
+  "alarma_s": 0.0,
+  "celdas_congestionadas_max": 2,
+  "contactos_con_muros": 296,
+  "contactos_entre_agentes": 48,
+  "densidad_max_p_m2": 3.0,
+  "distancia_media_m": 53.90835952758789,
+  "escenario": {
+    "agentes": 60,
+    "alarma_inmediata": true,
+    "congestion": {
+      "obstaculos_dinamicos": 4,
+      "peso_densidad": 0.6000000238418579,
+      "radio_obstaculo_m": 0.6000000238418579,
+      "salida_cerrada": "EXIT_P1_HALL_IZQUIERDO",
+      "velocidad_obstaculo_ms": 0.6000000238418579
+    },
+    "fraccion_movilidad_reducida": 0.07999999821186066,
+    "incendio": {
+      "ambiente": "P3_LAB_A_REPLICA",
+      "dosis_incapacitante": 120.0,
+      "factor_velocidad_humo": 0.5,
+      "humo_ms": 0.3499999940395355,
+      "humo_radio_max_m": 30.0,
+      "humo_vertical": 0.019999999552965164,
+      "propagacion_ms": 0.03999999910593033,
+      "radio_inicial_m": 1.0,
+      "radio_max_m": 5.0
+    },
+    "paso_fijo_s": 0.019999999552965164,
+    "premovimiento_desv_s": 2.5,
+    "premovimiento_media_s": 3.0,
+    "semilla": 1000,
+    "sismo": {
+      "amplitud_m": 0.07999999821186066,
+      "corte_energia": true,
+      "duracion_s": 15.0,
+      "escalera_bloqueada": 1,
+      "escombros": 6,
+      "radio_escombro_m": 1.2000000476837158
+    },
+    "tiempo_max_s": 600.0,
+    "tipo": "sismo",
+    "velocidad_desv_ms": 0.20000000298023224,
+    "velocidad_media_ms": 1.340000033378601
+  },
+  "evacuados": 64,
+  "evacuados_por_salida": {
+    "EXIT_P1_HALL_IZQUIERDO": 19,
+    "EXIT_P1_PRINCIPAL": 45
+  },
+  "exposicion_humo_total": 0.0,
+  "incapacitados": 0,
+  "replanificaciones": 292,
+  "sin_ruta_esperando": 0,
+  "tiempo_evacuacion_medio_s": 95.86463928222656,
+  "tiempo_evacuacion_p50_s": 74.93943786621094,
+  "tiempo_evacuacion_p90_s": 197.48536682128906,
+  "tiempo_evacuacion_total_s": 219.06997680664063,
+  "tiempo_simulado_s": 600.0630493164063
+}

@@ -1,5 +1,5 @@
 // Diagnóstico del simulacro: dónde se atascan y se enciman los agentes.
-// Uso: ./build/sim_diag [incendio|sismo|congestion] [agentes]
+// Uso: ./build/sim_diag [incendio|sismo|congestion] [agentes] [tiempoMax] [pesoDensidad] [semilla]
 // Imprime cada 30 s cuántos hay en cada estado y, al final, los agentes que no evacuaron (estado, posición, piso,
 // ambiente de origen, si tienen ruta, velocidad) y los pares encimados con si su posición es transitable.
 #include "core/Platform.h"
@@ -44,6 +44,9 @@ int main(int argc, char** argv)
     sim.init(&nav, defaultTeam());
     ScenarioParams p = ScenarioParams::defaults(ty);
     if (argc > 2) p.agentCount = std::atoi(argv[2]);
+    if (argc > 3) p.maxSimTime = std::stof(argv[3]);
+    if (argc > 4) p.densityCostWeight = std::stof(argv[4]);
+    if (argc > 5) p.seed = static_cast<uint32_t>(std::stoul(argv[5]));
     sim.loadScenario(p);
     sim.triggerAlarm();
 

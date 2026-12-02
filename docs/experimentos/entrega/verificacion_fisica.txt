@@ -1,0 +1,20 @@
+Verificación actual de grafiK
+14 de 15 pruebas de CTest aprobadas.
+  [OK]   al menos ocho laboratorios con rutas por piso de Fisica
+  evacuados 61/65, incapacitados 2, esperando 0, t_sim 420.008 s (1.03194 s reales, 407.006x)
+  evacuados 64/65, incapacitados 0, esperando 0, t_sim 420.008 s (0.891595 s reales, 471.075x)
+  evacuados 179/185, incapacitados 0, esperando 0, t_sim 420.008 s (5.93424 s reales, 70.777x)
+  [OK]   DOOR_P1_FISICA_DER_2: el vano cerrado impide pasar
+  [OK]   DOOR_P1_FISICA_DER_2: la hoja girada bloquea ambos sentidos
+  [OK]   DOOR_P1_FISICA_DER_2: el vano abierto permite cruzar por el centro
+  [OK]   DOOR_P1_FISICA_IZQ_1: el vano cerrado impide pasar
+  [OK]   DOOR_P1_FISICA_IZQ_1: la hoja girada bloquea ambos sentidos
+  [OK]   DOOR_P1_FISICA_IZQ_1: el vano abierto permite cruzar por el centro
+  [OK]   DOOR_P1_PRINCIPAL: el vano cerrado impide pasar
+  [OK]   DOOR_P1_PRINCIPAL: la hoja girada bloquea ambos sentidos
+  [OK]   DOOR_P1_PRINCIPAL: el vano abierto permite cruzar por el centro
+  [OK]   evacuacion con puertas fisicas activas: 35/40, 23/24 desde pisos 1 y 2
+  [FAIL] escenario 1: holgura minima entre agentes -0.276733 m
+  [FAIL] escenario 2: holgura minima entre agentes -0.131632 m
+  [FAIL] escenario 3: holgura minima entre agentes -0.132636 m
+  Tiempo simulado = 4 s | evacuando 17 | evacuados 0 | velocidad media 0.930957 m/s

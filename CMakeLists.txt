@@ -146,7 +146,6 @@ add_executable(grafiK
     src/app/GameHUD.cpp
     src/app/InputController.cpp
     src/app/SceneRenderer.cpp
-    src/app/SocialChat.cpp
     src/app/TeamControl.cpp
     src/ui/Inspector.cpp
     src/ui/VoicePanel.cpp

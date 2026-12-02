@@ -113,7 +113,7 @@ void keyValue(const char* key, const char* fmt, ...)
 }
 }
 
-int VoicePanel::render(VoicePipeline& voice, const std::vector<Member>& members, int activeIndex, bool* open)
+int VoicePanel::render(VoicePipeline& voice, const std::vector<Member>& members, int activeIndex, bool* open, bool focusPrivacy)
 {
     int requested = -1;
     const ImGuiIO& io = ImGui::GetIO();
@@ -156,6 +156,14 @@ int VoicePanel::render(VoicePipeline& voice, const std::vector<Member>& members,
     if (activeIndex >= 0 && activeIndex < static_cast<int>(members.size()))
         ImGui::TextColored(kDim, "Las ordenes sin nombre van a %s (%s).", members[activeIndex].name.c_str(), members[activeIndex].state.c_str());
 
+    if (focusPrivacy)
+    {
+        ImGui::SeparatorText("Privacidad");
+        ImGui::TextWrapped("Para el micrófono real, autoriza la captura desde la pestaña Privacidad.");
+        bool consent = s.consent;
+        if (ImGui::Checkbox("Autorizo el uso del micrófono", &consent)) voice.setConsent(consent);
+    }
+
     // ---- 2. Turno de habla --------------------------------------------------------------------
     ImGui::Spacing();
     statusChip("STT", voice.sttStatus());
@@ -179,7 +187,7 @@ int VoicePanel::render(VoicePipeline& voice, const std::vector<Member>& members,
     case VoicePipeline::Stage::Speaking: stageText = "Respondiendo...  (hable para interrumpir)"; stageCol = ImVec4(0.18f, 0.45f, 0.62f, 1); break;
     default: if (!ptt) stageText = "Manos libres: hable cuando quiera"; break;
     }
-    if (!s.consent) stageText = "Microfono desactivado (ver Privacidad)";
+    if (!s.consent && !voice.interpretingDemoAudio()) stageText = "Microfono desactivado (ver Privacidad)";
     ImGui::PushStyleColor(ImGuiCol_Button, stageCol);
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(stageCol.x * 1.2f, stageCol.y * 1.2f, stageCol.z * 1.2f, 1));
     ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.15f, 0.62f, 0.30f, 1));
@@ -233,7 +241,9 @@ int VoicePanel::render(VoicePipeline& voice, const std::vector<Member>& members,
         if (!entries.empty())
         {
             const auto& e = entries.back();
-            keyValue(e.origin == "voz" ? "Usted dijo" : "Usted escribio", "\"%s\"", e.transcript.c_str());
+            const char* origin = e.origin == "voz" ? "Usted dijo" :
+                                 (e.origin == "audio_demo" ? "Audio de prueba" : "Usted escribio");
+            keyValue(origin, "\"%s\"", e.transcript.c_str());
             if (e.origin == "voz") keyValue("Confianza STT", "%.0f %%  (SNR %.0f dB)", e.sttConfidence * 100.0f, e.snrDb);
             keyValue("Intencion", "%s   via %s", e.intent.empty() ? "-" : e.intent.c_str(), e.interpreter.c_str());
             std::string order, facts;
@@ -341,7 +351,8 @@ int VoicePanel::render(VoicePipeline& voice, const std::vector<Member>& members,
             ImGui::TextColored(kDim, "TTS: %s", voice.ttsStatus().c_str());
             ImGui::EndTabItem();
         }
-        if (ImGui::BeginTabItem(s.consent ? "Privacidad" : "Privacidad (!)"))
+        if (ImGui::BeginTabItem(s.consent ? "Privacidad" : "Privacidad (!)", nullptr,
+                                focusPrivacy ? ImGuiTabItemFlags_SetSelected : 0))
         {
             bool consent = s.consent;
             if (ImGui::Checkbox("Autorizo usar el microfono", &consent)) voice.setConsent(consent);

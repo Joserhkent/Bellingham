@@ -1,0 +1,41 @@
+Test project C:/Users/Kent/Desktop/Bellingham-main/build-win
+      Start 15: test_control_y_separacion
+      Start  5: test_stair_locomotion
+      Start 13: test_scenarios
+      Start 14: test_avatar_pose
+ 1/15 Test  #5: test_stair_locomotion ............   Passed    5.29 sec
+      Start  9: test_navmesh
+ 2/15 Test  #9: test_navmesh .....................   Passed    1.67 sec
+      Start 11: test_compound_commands
+ 3/15 Test #13: test_scenarios ...................   Passed   11.50 sec
+      Start  4: test_bvh_performance
+ 4/15 Test #14: test_avatar_pose .................   Passed   11.89 sec
+      Start  7: test_placeholder_loading
+ 5/15 Test #11: test_compound_commands ...........   Passed   10.67 sec
+      Start  1: test_raycast
+ 6/15 Test  #4: test_bvh_performance .............   Passed    6.11 sec
+      Start 10: test_voice_commands
+ 7/15 Test #15: test_control_y_separacion ........***Failed   24.69 sec
+      Start 12: test_visemes
+ 8/15 Test #10: test_voice_commands ..............   Passed    6.11 sec
+      Start  8: test_social_forces
+ 9/15 Test  #7: test_placeholder_loading .........   Passed   11.91 sec
+      Start  6: test_skeletal_animation
+10/15 Test #12: test_visemes .....................   Passed    4.78 sec
+      Start  2: test_navmode
+11/15 Test  #8: test_social_forces ...............   Passed    3.53 sec
+      Start  3: test_pipeline_math
+12/15 Test  #6: test_skeletal_animation ..........   Passed    2.74 sec
+13/15 Test  #2: test_navmode .....................   Passed    1.79 sec
+14/15 Test  #3: test_pipeline_math ...............   Passed    0.90 sec
+15/15 Test  #1: test_raycast .....................   Passed   12.21 sec
+
+93% tests passed, 1 tests failed out of 15
+
+Total Test time (real) =  31.78 sec
+
+The following tests FAILED:
+	 15 - test_control_y_separacion (Failed)
+Errors while running CTest
+Output from these tests are in: C:/Users/Kent/Desktop/Bellingham-main/build-win/Testing/Temporary/LastTest.log
+Use "--rerun-failed --output-on-failure" to re-run the failed cases verbosely.

@@ -1,0 +1,5 @@
+Guion fijo (filas = esperado):
+    esperado\pred move dete segu insp loca evac bloq acti cons comp simu desc
+          moverse    4    0    0    0    0    0    0    0    0    0    0    2
+        detenerse    0    3    0    0    0    0    0    0    0    0    0    1
+           seguir    0    0    0    0    0    0    0    0    0    1    0    1

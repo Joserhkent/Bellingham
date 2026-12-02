@@ -193,7 +193,7 @@ void CommandExecutor::rebuildObstacleBlocks()
     for (const auto& b : m_blocks)
         if (b.kind == TargetKind::Exit)
             if (const NavExit* e = m_nav.findExit(b.id)) m_nav.blockSphere(e->position, 2.0f, BLOCK_OBSTACLE);
-    for (const auto& o : m_sim.placedObstacles()) m_nav.blockSphere(o.position, o.radius, BLOCK_OBSTACLE, 1.0f);
+    m_sim.applyPlacedObstacleBlocks();
 }
 
 ExecResult CommandExecutor::execute(const Command& cmdIn, const std::string& activeAgent)

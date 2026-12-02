@@ -397,21 +397,29 @@ void DoorSystem::update(float dt, const glm::vec3& playerEyePos, const glm::vec3
 
     for (auto& p : portals)
     {
-        // Si en el siguiente paso alguna hoja tocaría a una persona, la puerta se queda donde está
+        // Submuestrea el barrido de la hoja para que un fotograma largo no salte por encima de un cuerpo.
         if (p.state == DoorState::OPENING || p.state == DoorState::CLOSING)
         {
-            const float next = glm::clamp(p.animProgress + (p.state == DoorState::OPENING ? 1.0f : -1.0f) * dt * animSpeed, 0.0f, 1.0f);
-            const float sn = next * next * (3.0f - 2.0f * next);
+            const bool closing = p.state == DoorState::CLOSING;
+            const float next = glm::clamp(p.animProgress + (closing ? -1.0f : 1.0f) * dt * animSpeed, 0.0f, 1.0f);
+            const float eased = next * next * (3.0f - 2.0f * next);
             bool blocked = false;
-            for (size_t lIdx : p.leafIndices)
+            for (size_t index : p.leafIndices)
             {
-                const DoorLeaf& l = leaves[lIdx];
-                // Frena si el paso la deja tocando a alguien y más cerca que antes (si ya lo rozaba, puede alejarse)
-                const bool closing = p.state == DoorState::CLOSING;
-                const float gNext = leafBodyGap(l, l.targetOpenAngle * sn, closing), gNow = leafBodyGap(l, l.currentAngle, closing);
-                if (gNext < 0.03f && gNext < gNow) blocked = true;
+                const DoorLeaf& leaf = leaves[index];
+                const float target = leaf.targetOpenAngle * eased;
+                const int intervals = std::max(1, static_cast<int>(std::ceil(std::abs(target - leaf.currentAngle) / 0.012f)));
+                float before = leafBodyGap(leaf, leaf.currentAngle, closing);
+                for (int i = 1; i <= intervals; ++i)
+                {
+                    const float gap = leafBodyGap(leaf, glm::mix(leaf.currentAngle, target, static_cast<float>(i) / intervals), closing);
+                    if (gap < 0.03f && gap < before) { blocked = true; break; }
+                    before = gap;
+                }
+                if (blocked) break;
             }
             if (blocked) continue;
+            collisionNeedsUpdate = true;
         }
         if (p.state == DoorState::OPENING)
         {
@@ -466,7 +474,7 @@ void DoorSystem::update(float dt, const glm::vec3& playerEyePos, const glm::vec3
     }
 
     // 3. Sincronizar colisionadores dinámicos con el controlador físico del jugador
-    if (collisionNeedsUpdate || collidersDirty || playerCollision.dynamicColliders.empty())
+    if (collisionNeedsUpdate || collidersDirty || (playerCollision.dynamicColliders.empty() && playerCollision.doorLeaves.empty()))
     {
         updateDynamicColliders(playerCollision);
         collidersDirty = false;
@@ -479,17 +487,17 @@ float DoorSystem::leafBodyGap(const DoorLeaf& l, float angle, bool includeCloseO
     const auto pose = leafPose(l, angle);
     const glm::vec2 h(l.hinge.x, l.hinge.z);
     const glm::vec2 dir(pose.direction.x, pose.direction.z);
-    auto scan = [&](const std::vector<glm::vec3>& list) {
+    auto scan = [&](const std::vector<glm::vec3>& list, float radius) {
     for (const auto& b : list)
     {
         if (b.y < l.hinge.y - 0.6f || b.y > l.hinge.y + l.height) continue;   // otro piso
         const glm::vec2 q(b.x, b.z);
         const float u = glm::clamp(glm::dot(q - h, dir), 0.0f, l.width);
-        gap = std::min(gap, glm::distance(q, h + dir * u) - bodyRadius);   // hoja de ~4 cm: tope a 3 cm
+        gap = std::min(gap, glm::distance(q, h + dir * u) - radius);   // hoja de ~4 cm: tope a 3 cm
     }
     };
-    scan(bodies);
-    if (includeCloseOnly) scan(bodiesCloseOnly);
+    scan(bodies, bodyRadius);
+    if (includeCloseOnly) scan(bodiesCloseOnly, otherBodyRadius);
     return gap;
 }
 
@@ -500,24 +508,13 @@ void DoorSystem::updateDynamicColliders(PlayerCollision& playerCollision) const
     {
         // Si el portal está CERRADO, bloquea el vano completo de pared a pared
         if (p.state == DoorState::CLOSED)
-        {
             playerCollision.addDynamicCollider(p.closedMin, p.closedMax);
-        }
-        else if (p.state == DoorState::OPEN)
+        for (size_t index : p.leafIndices)
         {
-            // Las hojas abiertas se colocan junto a los laterales del vano.
-            for (size_t lIdx : p.leafIndices)
-            {
-                const auto& l = leaves[lIdx];
-                const auto pose = leafPose(l, l.currentAngle);
-                const glm::vec3 tip = l.hinge + pose.direction * l.width;
-                const glm::vec3 cMin = glm::min(l.hinge, tip) - glm::vec3(0.04f, 0.0f, 0.04f);
-                const glm::vec3 cMax = glm::max(l.hinge, tip) + glm::vec3(0.04f, l.height, 0.04f);
-                playerCollision.addDynamicCollider(cMin, cMax);
-            }
+            const auto& leaf = leaves[index];
+            playerCollision.doorLeaves.push_back({leaf.hinge, leafPose(leaf, leaf.currentAngle).direction,
+                                                  leaf.width, leaf.height});
         }
-        // En transición (OPENING / CLOSING): no generamos cajas AABB diagonales sobredimensionadas
-        // que atrapen al jugador en su posición al interactuar con [E].
     }
 }
 
@@ -735,30 +732,23 @@ bool DoorSystem::blocksAgentStep(const glm::vec3& from, const glm::vec3& to, flo
     for (const auto& portal : portals)
     {
         if (!sameLevel(to, portal) && !sameLevel(from, portal)) continue;
-        if (portal.state != DoorState::OPEN)
+        if (portal.state == DoorState::CLOSED)
         {
-            // Preserve a clear threshold until both leaves finish opening.
+            // Cerrado: el vano completo actúa como barrera. En movimiento mandan las hojas reales.
             const auto penetration = [&](const glm::vec3& p) {
                 return std::min({ p.x - portal.closedMin.x + radius, portal.closedMax.x - p.x + radius,
                                   p.z - portal.closedMin.z + radius, portal.closedMax.z - p.z + radius });
             };
             const float next = penetration(to);
             if (next > 0.0f && next > penetration(from) + 1e-5f) return true;
-            continue;
         }
 
         for (size_t index : portal.leafIndices)
         {
             const auto& leaf = leaves[index];
-            const auto direction = leafPose(leaf, leaf.currentAngle).direction;
-            const auto distance = [&](const glm::vec3& p) {
-                auto delta = p - leaf.hinge;
-                delta.y = 0.0f;
-                const float along = std::clamp(glm::dot(delta, direction), 0.0f, leaf.width);
-                return glm::length(delta - direction * along);
-            };
-            const float next = distance(to);
-            if (next < radius + 0.04f && next < distance(from) - 1e-5f) return true;
+            const DoorLeafCollider collider{leaf.hinge, leafPose(leaf, leaf.currentAngle).direction,
+                                            leaf.width, leaf.height};
+            if (collider.blocksStep(from, to, radius)) return true;
         }
     }
     return false;

@@ -296,3 +296,13 @@
   5. **Verificación y Pruebas Automatizadas:**
      - Pruebas unitarias aprobadas: `test_pipeline_math` (5/5), `test_social_forces` (5/5), `test_stair_locomotion` (100% PASS, 106 cotas, error $0.00048\text{ mm}$), `test_placeholder_loading` (4/4 PASS detectando modelos reales), `test_raycast_precision` (PASS) y `test_navmode` (9/9 PASS).
      - Regeneradas las 12 capturas oficiales de la entrega en `screenshots/` con los modelos reales y entorno despejado.
+
+### 01/12/2026 · Preparación de la entrega con Codex
+
+- Codex revisó el enunciado, el historial local, los recursos y la implementación. Actualizó las pruebas de escaleras y navegación para el modelo activo, añadió salida de experimentos sin borrado previo y modo estricto para evaluar grabaciones reales. Preparó el informe, el inventario, la guía y la captura reproducible del video.
+- La validación se apoya en resultados de compilación y ejecución. Testimonios, autorizaciones, captura biométrica y contribuciones fuera de Git corresponden a sus autores.
+
+### 01/12/2026 · Laboratorios, puertas y demostración de voz
+
+- Codex actualizó el OBJ, las particiones, el mobiliario y la navegación en los dos pisos de Física. Las cotas del mobiliario se tomaron de Lab C de acuerdo con la indicación del equipo.
+- Se corrigió la colisión de la hoja durante la apertura. Se incorporaron comprobaciones de rutas y de puertas del primer piso. La demostración reproduce un audio de prueba, lo transcribe con Whisper y muestra la orden aplicada por el motor.

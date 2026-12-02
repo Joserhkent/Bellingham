@@ -122,6 +122,9 @@ void CrowdSimulator::loadScenario(const ScenarioParams& params)
     m_time = 0.0f;
     m_alarmTime = -1.0f;
     m_accumulator = 0.0f;
+    m_densityTimer = 0.0f;
+    m_hazardNavTimer = 0.0f;
+    m_sampleTimer = 0.0f;
     m_alarm = false;
     m_finished = false;
     m_density.clear();
@@ -144,12 +147,22 @@ void CrowdSimulator::loadScenario(const ScenarioParams& params)
         if (stair == 2) stair = std::uniform_int_distribution<int>(0, 1)(m_rng);
         m_scenarioStair = stair;
         // Escombros en pasillos (fuera de ambientes), separados entre sí y lejos de las salidas
+        std::vector<glm::vec3> landings;
+        for (size_t i = 0; i < m_nav->nodeCount(); ++i)
+            if (m_nav->nodeKind(static_cast<int>(i)) == NavNodeKind::Landing)
+                landings.push_back(m_nav->nodePosition(static_cast<int>(i)));
+
         std::vector<int> corridor;
         for (size_t i = 0; i < m_nav->nodeCount(); i += 7)
         {
             const int id = static_cast<int>(i);
             if (m_nav->nodeKind(id) != NavNodeKind::Floor) continue;
-            if (m_nav->roomAt(m_nav->nodePosition(id))) continue;
+            const auto& pos = m_nav->nodePosition(id);
+            if (m_nav->roomAt(pos)) continue;
+            // Reservar los desembarques para que la escalera disponible tenga espacio de giro y espera.
+            if (std::any_of(landings.begin(), landings.end(), [&](const glm::vec3& landing) {
+                    return std::abs(pos.y - landing.y) < 0.45f && glm::distance(pos, landing) < params.debrisRadius + 2.4f;
+                })) continue;
             bool nearExit = false;
             for (const auto& e : m_nav->exits()) if (glm::distance(e.position, m_nav->nodePosition(id)) < 6.0f) nearExit = true;
             if (!nearExit) corridor.push_back(id);
@@ -237,7 +250,7 @@ void CrowdSimulator::spawnAgents()
         a.color = t.color;
         a.desiredSpeed = t.speed;
         a.mass = 72.0f;
-        a.radius = 0.28f;   // cuerpo visible con brazos (test_avatar_pose); la multitud de fondo son cápsulas de 0.24
+        a.radius = 0.32f;   // margen del cuerpo y brazos de los avatares principales
         a.preMovementTime = sampleNormal(1.5f, 0.4f, 0.8f, 2.5f);   // brigadistas entrenados reaccionan antes
         const NavRoom* r = m_nav->findRoom(t.homeRoom);
         a.position = r ? randomCellInRoom(*r) : m_nav->nodePosition(0);
@@ -367,7 +380,7 @@ void CrowdSimulator::earthquakeAt(const glm::vec3& p, const std::string& label)
 void CrowdSimulator::placeObstacle(const glm::vec3& p, float radius)
 {
     m_placed.push_back({ p, radius });
-    m_nav->blockSphere(p, radius, BLOCK_OBSTACLE, 1.0f);
+    applyPlacedObstacleBlocks();
     forceReplanAll();
     m_metrics.addEvent(m_time, -1, "sistema", "obstaculo", m_nav->describeLocation(p));
 }
@@ -377,10 +390,19 @@ bool CrowdSimulator::moveLastObstacle(const glm::vec3& p)
     if (m_placed.empty()) return false;
     m_placed.back().position = p;
     m_nav->clearBlocks(BLOCK_OBSTACLE);
-    for (const auto& o : m_placed) m_nav->blockSphere(o.position, o.radius, BLOCK_OBSTACLE, 1.0f);
+    applyPlacedObstacleBlocks();
     forceReplanAll();
     m_metrics.addEvent(m_time, -1, "sistema", "obstaculo_movido", m_nav->describeLocation(p));
     return true;
+}
+
+void CrowdSimulator::applyPlacedObstacleBlocks()
+{
+    for (const auto& o : m_placed)
+    {
+        const glm::vec3 clearance(o.radius + 0.28f, 0.12f, o.radius + 0.28f);
+        m_nav->blockBox(AABB(o.position - clearance, o.position + clearance), BLOCK_OBSTACLE);
+    }
 }
 
 void CrowdSimulator::clearPlacedObstacles()
@@ -805,7 +827,34 @@ void CrowdSimulator::stepAgent(CrowdAgent& a, size_t index, float dt)
     if (m_hazards.fireActive) speedFactor *= 1.0f - (1.0f - m_params.smokeSpeedFactor) * m_hazards.smokeAt(a.position);
     a.desiredDirection = dir;
 
-    if (onStairs && isMovingState(a.state) && glm::length(dir) > 0.0f && m_nav->walkable(a.position))
+    const bool singleStair = m_nav->isStairBlocked(0) || m_nav->isStairBlocked(1);
+    if (singleStair && onStairs && isMovingState(a.state) && glm::length(dir) > 0.0f &&
+        a.waypoint < a.path.waypointNodes.size() && m_nav->walkable(a.position))
+    {
+        const int mouthNode = a.path.waypointNodes[a.waypoint];
+        const glm::vec3 mouth = m_nav->nodePosition(mouthNode);
+        const float myDistance = glm::distance(a.position, mouth);
+        // Solo compiten los agentes que van a entrar por el mismo descanso. La referencia no
+        // tiene desfase de carril: comparar objetivos desplazados podía crear esperas circulares.
+        if (myDistance < 0.95f && m_nav->nodeKind(mouthNode) == NavNodeKind::Landing)
+            for (const auto& other : m_agents)
+            {
+                if (&other == &a || !other.isActive() || !isMovingState(other.state) ||
+                    std::abs(other.position.y - mouth.y) > 0.35f ||
+                    other.waypoint >= other.path.waypointNodes.size()) continue;
+                const float otherDistance = glm::distance(other.position, mouth);
+                if (otherDistance >= a.radius + other.radius + kSeparationMargin + 0.10f) continue;
+                const bool sameMouth = other.path.waypointNodes[other.waypoint] == mouthNode;
+                const bool hasPriority = otherDistance < myDistance - 0.015f ||
+                    (std::abs(otherDistance - myDistance) <= 0.015f && other.id < a.id);
+                if (sameMouth && hasPriority)
+                {
+                    a.desiredDirection = glm::vec3(0.0f);
+                    return;
+                }
+            }
+    }
+    else if (!singleStair && onStairs && isMovingState(a.state) && glm::length(dir) > 0.0f && m_nav->walkable(a.position))
     {
         // Entrada controlada a la escalera: desde el piso solo se entra si nadie ocupa la boca del tramo. Quien espera
         // queda en el piso (fuerzas sociales + separación ordenan la fila); antes varios entraban al raíl a la vez
@@ -1024,13 +1073,9 @@ void CrowdSimulator::applyForces(float dt)
         const auto doorBlocks = [&](const glm::vec3& pos) {
             return m_doors && m_doors->blocksAgentStep(a.position, pos, a.radius);
         };
-        if (doorBlocks(np))
-        {
-            a.velocity = glm::vec3(0.0f);
-            continue;
-        }
+        const bool doorHit = doorBlocks(np);
         const bool inside = m_nav->walkable(a.position);
-        if (inside && !m_nav->walkable(np))
+        if (doorHit || (inside && !m_nav->walkable(np)))
         {
             const glm::vec3 px(a.position.x + step.x, a.position.y, a.position.z);
             const glm::vec3 pz(a.position.x, a.position.y, a.position.z + step.z);
@@ -1091,9 +1136,8 @@ void CrowdSimulator::applyForces(float dt)
 }
 
 // Restricción dura de no interpenetración (proyección de posiciones, como en PBD): tras integrar las fuerzas
-// sociales, todo par de agentes del mismo nivel queda separado al menos r_i + r_j + margen. Las fuerzas de
-// Helbing ya repelen, pero con congestión no garantizan nada; esta pasada sí. Un agente manual (WASD) o en
-// raíl no se desplaza: se aparta el otro. Nunca se empuja a un agente fuera de la malla transitable.
+// sociales, se proyectan los pares hacia la distancia r_i + r_j + margen cuando hay espacio disponible.
+// Los agentes manuales y los que están sobre un peldaño no se proyectan lateralmente.
 void CrowdSimulator::separateAgents()
 {
     const size_t n = m_agents.size();
@@ -1487,16 +1531,13 @@ void CrowdSimulator::drawHazards(const Shader& shader) const
         shader.setMat4("model", glm::scale(m, glm::vec3(o.radius * 1.6f, 1.0f, o.radius * 1.6f)));
         g_cube->draw();
     }
-    // Obstáculos del docente: barrera naranja/blanca (tipo valla de obra) que bloquea el paso
+    // El cubo visible y el bloqueo de navegación comparten la misma huella.
     for (const auto& o : m_placed)
     {
-        for (int k = 0; k < 3; ++k)
-        {
-            shader.setVec3("tintColor", k % 2 ? glm::vec3(0.95f) : glm::vec3(1.0f, 0.42f, 0.05f));
-            glm::mat4 m = glm::translate(glm::mat4(1.0f), o.position + glm::vec3(0.0f, 0.2f + 0.3f * k, 0.0f));
-            shader.setMat4("model", glm::scale(m, glm::vec3(o.radius * 1.9f, 0.28f, 0.25f)));
-            g_cube->draw();
-        }
+        shader.setVec3("tintColor", glm::vec3(1.0f, 0.39f, 0.05f));
+        glm::mat4 m = glm::translate(glm::mat4(1.0f), o.position + glm::vec3(0.0f, o.radius, 0.0f));
+        shader.setMat4("model", glm::scale(m, glm::vec3(o.radius * 2.0f)));
+        g_cube->draw();
     }
 }
 

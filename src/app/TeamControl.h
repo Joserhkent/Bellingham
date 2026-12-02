@@ -9,7 +9,7 @@ namespace app
     void loadSeats(const std::string& path);
     void setCursorMode(GLFWwindow* window, bool captured);
     float normalizeAngle(float a);
-    void captureScreenshot(const std::string& path, int width, int height);
+    void captureScreenshot(const std::string& path, int width, int height, bool jpeg = false);
     int activeAvatar();
     int activeAgentIndex();
     std::string activeAgentKey();

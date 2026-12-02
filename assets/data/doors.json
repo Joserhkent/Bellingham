@@ -239,27 +239,949 @@
     "sign": 1,
     "open_rotation_z": -1.5707963267948966
   },
-  {"name": "DOOR_P3_OFICINA_DER_1_HOJA", "portal_id": "DOOR_P3_OFICINA_DER_1", "floor": 3, "hinge_world_blender": [12.021, 5.255, 8], "width": 1.028, "height": 2.414, "initial_yaw": 0, "sign": 1, "open_rotation_z": -1.5707963267948966},
-  {"name": "DOOR_P3_OFICINA_DER_2_HOJA", "portal_id": "DOOR_P3_OFICINA_DER_2", "floor": 3, "hinge_world_blender": [14.549, 5.255, 8], "width": 1.028, "height": 2.414, "initial_yaw": 0, "sign": -1, "open_rotation_z": 1.5707963267948966},
-  {"name": "DOOR_P3_DIRECCION_FACHADA_HOJA", "portal_id": "DOOR_P3_DIRECCION_FACHADA", "floor": 3, "hinge_world_blender": [10.689, 9.4275, 8], "width": 1.128, "height": 2.549, "initial_yaw": 0, "sign": -1, "open_rotation_z": 1.5707963267948966},
-  {"name": "DOOR_P3_DIRECCION_BANO_HOJA", "portal_id": "DOOR_P3_DIRECCION_BANO", "floor": 3, "hinge_world_blender": [11.966, 6.555, 8], "width": 0.928, "height": 2.414, "initial_yaw": 0, "sign": 1, "open_rotation_z": 1.5707963267948966},
-  {"name": "DOOR_P3_DIRECCION_OFICINA_HOJA", "portal_id": "DOOR_P3_DIRECCION_OFICINA", "floor": 3, "hinge_world_blender": [13.676, 6.555, 8], "width": 1.028, "height": 2.414, "initial_yaw": 0, "sign": 1, "open_rotation_z": 1.5707963267948966},
-  {"name": "DOOR_P3_INFO_2_HOJA_1", "portal_id": "DOOR_P3_INFO_2", "floor": 3, "hinge_world_blender": [17.557000000000002, 9.48, 8], "width": 0.876, "height": 2.518, "initial_yaw": 0, "sign": 1, "open_rotation_z": 1.5707963267948966},
-  {"name": "DOOR_P3_INFO_2_HOJA_2", "portal_id": "DOOR_P3_INFO_2", "floor": 3, "hinge_world_blender": [19.313, 9.48, 8], "width": 0.876, "height": 2.518, "initial_yaw": 0, "sign": -1, "open_rotation_z": -1.5707963267948966},
-  {"name": "DOOR_P3_INFO_3_HOJA_1", "portal_id": "DOOR_P3_INFO_3", "floor": 3, "hinge_world_blender": [25.557, 9.48, 8], "width": 0.876, "height": 2.518, "initial_yaw": 0, "sign": 1, "open_rotation_z": 1.5707963267948966},
-  {"name": "DOOR_P3_INFO_3_HOJA_2", "portal_id": "DOOR_P3_INFO_3", "floor": 3, "hinge_world_blender": [27.313, 9.48, 8], "width": 0.876, "height": 2.518, "initial_yaw": 0, "sign": -1, "open_rotation_z": -1.5707963267948966},
-  {"name": "DOOR_P3_AULA_INFO_5_HOJA_1", "portal_id": "DOOR_P3_AULA_INFO_5", "floor": 3, "hinge_world_blender": [39.013, 9.48, 8], "width": 0.876, "height": 2.518, "initial_yaw": 0, "sign": -1, "open_rotation_z": -1.5707963267948966},
-  {"name": "DOOR_P3_AULA_INFO_5_HOJA_2", "portal_id": "DOOR_P3_AULA_INFO_5", "floor": 3, "hinge_world_blender": [37.257, 9.48, 8], "width": 0.876, "height": 2.518, "initial_yaw": 0, "sign": 1, "open_rotation_z": 1.5707963267948966},
-  {"name": "DOOR_P3_LAB_A_HOJA_1", "portal_id": "DOOR_P3_LAB_A", "floor": 3, "hinge_world_blender": [32.584, 13.795, 8], "width": 0.75, "height": 2.55, "initial_yaw": 0, "sign": 1, "open_rotation_z": -1.5707963267948966},
-  {"name": "DOOR_P3_LAB_A_HOJA_2", "portal_id": "DOOR_P3_LAB_A", "floor": 3, "hinge_world_blender": [34.086, 13.795, 8], "width": 0.75, "height": 2.55, "initial_yaw": 0, "sign": -1, "open_rotation_z": 1.5707963267948966},
-  {"name": "DOOR_P3_LAB_A_REPLICA_HOJA_1", "portal_id": "DOOR_P3_LAB_A_REPLICA", "floor": 3, "hinge_world_blender": [50.984, 9.45, 8], "width": 0.75, "height": 2.55, "initial_yaw": 0, "sign": -1, "open_rotation_z": -1.5707963267948966},
-  {"name": "DOOR_P3_LAB_A_REPLICA_HOJA_2", "portal_id": "DOOR_P3_LAB_A_REPLICA", "floor": 3, "hinge_world_blender": [49.482, 9.45, 8], "width": 0.75, "height": 2.55, "initial_yaw": 0, "sign": 1, "open_rotation_z": 1.5707963267948966},
-  {"name": "DOOR_P3_POST_LAB_A_HOJA", "portal_id": "DOOR_P3_POST_LAB_A", "floor": 3, "hinge_world_blender": [39.053, 13.815, 8], "width": 1.0, "height": 2.364, "initial_yaw": 0, "sign": -1, "open_rotation_z": 1.5707963267948966},
-  {"name": "DOOR_P3_POST_LAB_A_SEGUNDA_1_HOJA", "portal_id": "DOOR_P3_POST_LAB_A_SEGUNDA_1", "floor": 3, "hinge_world_blender": [39.473, 13.815, 8], "width": 1.0, "height": 2.364, "initial_yaw": 0, "sign": 1, "open_rotation_z": -1.5707963267948966},
-  {"name": "DOOR_P3_POST_LAB_A_SEGUNDA_2_HOJA", "portal_id": "DOOR_P3_POST_LAB_A_SEGUNDA_2", "floor": 3, "hinge_world_blender": [43.097, 13.815, 8], "width": 1.0, "height": 2.364, "initial_yaw": 0, "sign": 1, "open_rotation_z": -1.5707963267948966},
-  {"name": "DOOR_P3_POST_LAB_A_TERCERA_HOJA", "portal_id": "DOOR_P3_POST_LAB_A_TERCERA", "floor": 3, "hinge_world_blender": [49.053, 13.815, 8], "width": 1.0, "height": 2.364, "initial_yaw": 0, "sign": -1, "open_rotation_z": 1.5707963267948966},
-  {"name": "DOOR_P3_POST_LAB_A_CUARTA_HOJA", "portal_id": "DOOR_P3_POST_LAB_A_CUARTA", "floor": 3, "hinge_world_blender": [49.517, 13.815, 8], "width": 1.0, "height": 2.364, "initial_yaw": 0, "sign": 1, "open_rotation_z": -1.5707963267948966},
-  {"name": "DOOR_P3_POST_LAB_A_QUINTA_HOJA", "portal_id": "DOOR_P3_POST_LAB_A_QUINTA", "floor": 3, "hinge_world_blender": [54.517, 13.815, 8], "width": 1.0, "height": 2.364, "initial_yaw": 0, "sign": 1, "open_rotation_z": -1.5707963267948966},
-{"name": "DOOR_P3_TECNICOS_1_HOJA", "portal_id": "DOOR_P3_TECNICOS_1", "floor": 3, "hinge_world_blender": [54.5835, 9.644, 8], "width": 1.0, "height": 2.356, "initial_yaw": 1.5707963267948966, "sign": 1, "open_rotation_z": -1.5707963267948966},
-{"name": "DOOR_P3_TECNICOS_2_HOJA", "portal_id": "DOOR_P3_TECNICOS_2", "floor": 3, "hinge_world_blender": [59.5835, 12.569, 8], "width": 1.0, "height": 2.356, "initial_yaw": 1.5707963267948966, "sign": 1, "open_rotation_z": -1.5707963267948966}
+  {
+    "name": "DOOR_P3_OFICINA_DER_1_HOJA",
+    "portal_id": "DOOR_P3_OFICINA_DER_1",
+    "floor": 3,
+    "hinge_world_blender": [
+      12.021,
+      5.255,
+      8
+    ],
+    "width": 1.028,
+    "height": 2.414,
+    "initial_yaw": 0,
+    "sign": 1,
+    "open_rotation_z": -1.5707963267948966
+  },
+  {
+    "name": "DOOR_P3_OFICINA_DER_2_HOJA",
+    "portal_id": "DOOR_P3_OFICINA_DER_2",
+    "floor": 3,
+    "hinge_world_blender": [
+      14.549,
+      5.255,
+      8
+    ],
+    "width": 1.028,
+    "height": 2.414,
+    "initial_yaw": 0,
+    "sign": -1,
+    "open_rotation_z": 1.5707963267948966
+  },
+  {
+    "name": "DOOR_P3_DIRECCION_FACHADA_HOJA",
+    "portal_id": "DOOR_P3_DIRECCION_FACHADA",
+    "floor": 3,
+    "hinge_world_blender": [
+      10.689,
+      9.4275,
+      8
+    ],
+    "width": 1.128,
+    "height": 2.549,
+    "initial_yaw": 0,
+    "sign": -1,
+    "open_rotation_z": 1.5707963267948966
+  },
+  {
+    "name": "DOOR_P3_DIRECCION_BANO_HOJA",
+    "portal_id": "DOOR_P3_DIRECCION_BANO",
+    "floor": 3,
+    "hinge_world_blender": [
+      11.966,
+      6.555,
+      8
+    ],
+    "width": 0.928,
+    "height": 2.414,
+    "initial_yaw": 0,
+    "sign": 1,
+    "open_rotation_z": 1.5707963267948966
+  },
+  {
+    "name": "DOOR_P3_DIRECCION_OFICINA_HOJA",
+    "portal_id": "DOOR_P3_DIRECCION_OFICINA",
+    "floor": 3,
+    "hinge_world_blender": [
+      13.676,
+      6.555,
+      8
+    ],
+    "width": 1.028,
+    "height": 2.414,
+    "initial_yaw": 0,
+    "sign": 1,
+    "open_rotation_z": 1.5707963267948966
+  },
+  {
+    "name": "DOOR_P3_INFO_2_HOJA_1",
+    "portal_id": "DOOR_P3_INFO_2",
+    "floor": 3,
+    "hinge_world_blender": [
+      17.557000000000002,
+      9.48,
+      8
+    ],
+    "width": 0.876,
+    "height": 2.518,
+    "initial_yaw": 0,
+    "sign": 1,
+    "open_rotation_z": 1.5707963267948966
+  },
+  {
+    "name": "DOOR_P3_INFO_2_HOJA_2",
+    "portal_id": "DOOR_P3_INFO_2",
+    "floor": 3,
+    "hinge_world_blender": [
+      19.313,
+      9.48,
+      8
+    ],
+    "width": 0.876,
+    "height": 2.518,
+    "initial_yaw": 0,
+    "sign": -1,
+    "open_rotation_z": -1.5707963267948966
+  },
+  {
+    "name": "DOOR_P3_INFO_3_HOJA_1",
+    "portal_id": "DOOR_P3_INFO_3",
+    "floor": 3,
+    "hinge_world_blender": [
+      25.557,
+      9.48,
+      8
+    ],
+    "width": 0.876,
+    "height": 2.518,
+    "initial_yaw": 0,
+    "sign": 1,
+    "open_rotation_z": 1.5707963267948966
+  },
+  {
+    "name": "DOOR_P3_INFO_3_HOJA_2",
+    "portal_id": "DOOR_P3_INFO_3",
+    "floor": 3,
+    "hinge_world_blender": [
+      27.313,
+      9.48,
+      8
+    ],
+    "width": 0.876,
+    "height": 2.518,
+    "initial_yaw": 0,
+    "sign": -1,
+    "open_rotation_z": -1.5707963267948966
+  },
+  {
+    "name": "DOOR_P3_AULA_INFO_5_HOJA_1",
+    "portal_id": "DOOR_P3_AULA_INFO_5",
+    "floor": 3,
+    "hinge_world_blender": [
+      39.013,
+      9.48,
+      8
+    ],
+    "width": 0.876,
+    "height": 2.518,
+    "initial_yaw": 0,
+    "sign": -1,
+    "open_rotation_z": -1.5707963267948966
+  },
+  {
+    "name": "DOOR_P3_AULA_INFO_5_HOJA_2",
+    "portal_id": "DOOR_P3_AULA_INFO_5",
+    "floor": 3,
+    "hinge_world_blender": [
+      37.257,
+      9.48,
+      8
+    ],
+    "width": 0.876,
+    "height": 2.518,
+    "initial_yaw": 0,
+    "sign": 1,
+    "open_rotation_z": 1.5707963267948966
+  },
+  {
+    "name": "DOOR_P3_LAB_A_HOJA_1",
+    "portal_id": "DOOR_P3_LAB_A",
+    "floor": 3,
+    "hinge_world_blender": [
+      32.584,
+      13.795,
+      8
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0,
+    "sign": 1,
+    "open_rotation_z": -1.5707963267948966
+  },
+  {
+    "name": "DOOR_P3_LAB_A_HOJA_2",
+    "portal_id": "DOOR_P3_LAB_A",
+    "floor": 3,
+    "hinge_world_blender": [
+      34.086,
+      13.795,
+      8
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0,
+    "sign": -1,
+    "open_rotation_z": 1.5707963267948966
+  },
+  {
+    "name": "DOOR_P3_LAB_A_REPLICA_HOJA_1",
+    "portal_id": "DOOR_P3_LAB_A_REPLICA",
+    "floor": 3,
+    "hinge_world_blender": [
+      50.984,
+      9.45,
+      8
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0,
+    "sign": -1,
+    "open_rotation_z": -1.5707963267948966
+  },
+  {
+    "name": "DOOR_P3_LAB_A_REPLICA_HOJA_2",
+    "portal_id": "DOOR_P3_LAB_A_REPLICA",
+    "floor": 3,
+    "hinge_world_blender": [
+      49.482,
+      9.45,
+      8
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0,
+    "sign": 1,
+    "open_rotation_z": 1.5707963267948966
+  },
+  {
+    "name": "DOOR_P3_POST_LAB_A_HOJA",
+    "portal_id": "DOOR_P3_POST_LAB_A",
+    "floor": 3,
+    "hinge_world_blender": [
+      39.053,
+      13.815,
+      8
+    ],
+    "width": 1.0,
+    "height": 2.364,
+    "initial_yaw": 0,
+    "sign": -1,
+    "open_rotation_z": 1.5707963267948966
+  },
+  {
+    "name": "DOOR_P3_POST_LAB_A_SEGUNDA_1_HOJA",
+    "portal_id": "DOOR_P3_POST_LAB_A_SEGUNDA_1",
+    "floor": 3,
+    "hinge_world_blender": [
+      39.473,
+      13.815,
+      8
+    ],
+    "width": 1.0,
+    "height": 2.364,
+    "initial_yaw": 0,
+    "sign": 1,
+    "open_rotation_z": -1.5707963267948966
+  },
+  {
+    "name": "DOOR_P3_POST_LAB_A_SEGUNDA_2_HOJA",
+    "portal_id": "DOOR_P3_POST_LAB_A_SEGUNDA_2",
+    "floor": 3,
+    "hinge_world_blender": [
+      43.097,
+      13.815,
+      8
+    ],
+    "width": 1.0,
+    "height": 2.364,
+    "initial_yaw": 0,
+    "sign": 1,
+    "open_rotation_z": -1.5707963267948966
+  },
+  {
+    "name": "DOOR_P3_POST_LAB_A_TERCERA_HOJA",
+    "portal_id": "DOOR_P3_POST_LAB_A_TERCERA",
+    "floor": 3,
+    "hinge_world_blender": [
+      49.053,
+      13.815,
+      8
+    ],
+    "width": 1.0,
+    "height": 2.364,
+    "initial_yaw": 0,
+    "sign": -1,
+    "open_rotation_z": 1.5707963267948966
+  },
+  {
+    "name": "DOOR_P3_POST_LAB_A_CUARTA_HOJA",
+    "portal_id": "DOOR_P3_POST_LAB_A_CUARTA",
+    "floor": 3,
+    "hinge_world_blender": [
+      49.517,
+      13.815,
+      8
+    ],
+    "width": 1.0,
+    "height": 2.364,
+    "initial_yaw": 0,
+    "sign": 1,
+    "open_rotation_z": -1.5707963267948966
+  },
+  {
+    "name": "DOOR_P3_POST_LAB_A_QUINTA_HOJA",
+    "portal_id": "DOOR_P3_POST_LAB_A_QUINTA",
+    "floor": 3,
+    "hinge_world_blender": [
+      54.517,
+      13.815,
+      8
+    ],
+    "width": 1.0,
+    "height": 2.364,
+    "initial_yaw": 0,
+    "sign": 1,
+    "open_rotation_z": -1.5707963267948966
+  },
+  {
+    "name": "DOOR_P3_TECNICOS_1_HOJA",
+    "portal_id": "DOOR_P3_TECNICOS_1",
+    "floor": 3,
+    "hinge_world_blender": [
+      54.5835,
+      9.644,
+      8
+    ],
+    "width": 1.0,
+    "height": 2.356,
+    "initial_yaw": 1.5707963267948966,
+    "sign": 1,
+    "open_rotation_z": -1.5707963267948966
+  },
+  {
+    "name": "DOOR_P3_TECNICOS_2_HOJA",
+    "portal_id": "DOOR_P3_TECNICOS_2",
+    "floor": 3,
+    "hinge_world_blender": [
+      59.5835,
+      12.569,
+      8
+    ],
+    "width": 1.0,
+    "height": 2.356,
+    "initial_yaw": 1.5707963267948966,
+    "sign": 1,
+    "open_rotation_z": -1.5707963267948966
+  },
+  {
+    "name": "DOOR_P1_FISICA_DER_1_HOJA_1",
+    "portal_id": "DOOR_P1_FISICA_DER_1",
+    "floor": 1,
+    "hinge_world_blender": [
+      5.75,
+      9.125,
+      0
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": 1,
+    "open_rotation_z": -1.5707963
+  },
+  {
+    "name": "DOOR_P1_FISICA_DER_1_HOJA_2",
+    "portal_id": "DOOR_P1_FISICA_DER_1",
+    "floor": 1,
+    "hinge_world_blender": [
+      7.25,
+      9.125,
+      0
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": -1,
+    "open_rotation_z": 1.5707963
+  },
+  {
+    "name": "DOOR_P1_FISICA_DER_2_HOJA_1",
+    "portal_id": "DOOR_P1_FISICA_DER_2",
+    "floor": 1,
+    "hinge_world_blender": [
+      13.25,
+      9.125,
+      0
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": 1,
+    "open_rotation_z": -1.5707963
+  },
+  {
+    "name": "DOOR_P1_FISICA_DER_2_HOJA_2",
+    "portal_id": "DOOR_P1_FISICA_DER_2",
+    "floor": 1,
+    "hinge_world_blender": [
+      14.75,
+      9.125,
+      0
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": -1,
+    "open_rotation_z": 1.5707963
+  },
+  {
+    "name": "DOOR_P1_FISICA_DER_3_HOJA_1",
+    "portal_id": "DOOR_P1_FISICA_DER_3",
+    "floor": 1,
+    "hinge_world_blender": [
+      27.25,
+      9.125,
+      0
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": 1,
+    "open_rotation_z": -1.5707963
+  },
+  {
+    "name": "DOOR_P1_FISICA_DER_3_HOJA_2",
+    "portal_id": "DOOR_P1_FISICA_DER_3",
+    "floor": 1,
+    "hinge_world_blender": [
+      28.75,
+      9.125,
+      0
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": -1,
+    "open_rotation_z": 1.5707963
+  },
+  {
+    "name": "DOOR_P1_FISICA_DER_4_HOJA_1",
+    "portal_id": "DOOR_P1_FISICA_DER_4",
+    "floor": 1,
+    "hinge_world_blender": [
+      49.35,
+      9.125,
+      0
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": 1,
+    "open_rotation_z": -1.5707963
+  },
+  {
+    "name": "DOOR_P1_FISICA_DER_4_HOJA_2",
+    "portal_id": "DOOR_P1_FISICA_DER_4",
+    "floor": 1,
+    "hinge_world_blender": [
+      50.85,
+      9.125,
+      0
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": -1,
+    "open_rotation_z": 1.5707963
+  },
+  {
+    "name": "DOOR_P1_FISICA_DER_5_HOJA_1",
+    "portal_id": "DOOR_P1_FISICA_DER_5",
+    "floor": 1,
+    "hinge_world_blender": [
+      61.25,
+      9.125,
+      0
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": 1,
+    "open_rotation_z": -1.5707963
+  },
+  {
+    "name": "DOOR_P1_FISICA_DER_5_HOJA_2",
+    "portal_id": "DOOR_P1_FISICA_DER_5",
+    "floor": 1,
+    "hinge_world_blender": [
+      62.75,
+      9.125,
+      0
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": -1,
+    "open_rotation_z": 1.5707963
+  },
+  {
+    "name": "DOOR_P1_FISICA_DER_6_HOJA_1",
+    "portal_id": "DOOR_P1_FISICA_DER_6",
+    "floor": 1,
+    "hinge_world_blender": [
+      75.25,
+      9.125,
+      0
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": 1,
+    "open_rotation_z": -1.5707963
+  },
+  {
+    "name": "DOOR_P1_FISICA_DER_6_HOJA_2",
+    "portal_id": "DOOR_P1_FISICA_DER_6",
+    "floor": 1,
+    "hinge_world_blender": [
+      76.75,
+      9.125,
+      0
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": -1,
+    "open_rotation_z": 1.5707963
+  },
+  {
+    "name": "DOOR_P1_FISICA_IZQ_1_HOJA_1",
+    "portal_id": "DOOR_P1_FISICA_IZQ_1",
+    "floor": 1,
+    "hinge_world_blender": [
+      13.25,
+      12.875,
+      0
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": 1,
+    "open_rotation_z": 1.5707963
+  },
+  {
+    "name": "DOOR_P1_FISICA_IZQ_1_HOJA_2",
+    "portal_id": "DOOR_P1_FISICA_IZQ_1",
+    "floor": 1,
+    "hinge_world_blender": [
+      14.75,
+      12.875,
+      0
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": -1,
+    "open_rotation_z": -1.5707963
+  },
+  {
+    "name": "DOOR_P1_FISICA_IZQ_2_HOJA_1",
+    "portal_id": "DOOR_P1_FISICA_IZQ_2",
+    "floor": 1,
+    "hinge_world_blender": [
+      27.25,
+      12.875,
+      0
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": 1,
+    "open_rotation_z": 1.5707963
+  },
+  {
+    "name": "DOOR_P1_FISICA_IZQ_2_HOJA_2",
+    "portal_id": "DOOR_P1_FISICA_IZQ_2",
+    "floor": 1,
+    "hinge_world_blender": [
+      28.75,
+      12.875,
+      0
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": -1,
+    "open_rotation_z": -1.5707963
+  },
+  {
+    "name": "DOOR_P1_LAB_D_ELECTRONICA_HOJA_1",
+    "portal_id": "DOOR_P1_LAB_D_ELECTRONICA",
+    "floor": 1,
+    "hinge_world_blender": [
+      48.85,
+      12.875,
+      0
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": 1,
+    "open_rotation_z": 1.5707963
+  },
+  {
+    "name": "DOOR_P1_LAB_D_ELECTRONICA_HOJA_2",
+    "portal_id": "DOOR_P1_LAB_D_ELECTRONICA",
+    "floor": 1,
+    "hinge_world_blender": [
+      50.35,
+      12.875,
+      0
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": -1,
+    "open_rotation_z": -1.5707963
+  },
+  {
+    "name": "DOOR_P1_FISICA_IZQ_4_HOJA_1",
+    "portal_id": "DOOR_P1_FISICA_IZQ_4",
+    "floor": 1,
+    "hinge_world_blender": [
+      61.25,
+      12.875,
+      0
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": 1,
+    "open_rotation_z": 1.5707963
+  },
+  {
+    "name": "DOOR_P1_FISICA_IZQ_4_HOJA_2",
+    "portal_id": "DOOR_P1_FISICA_IZQ_4",
+    "floor": 1,
+    "hinge_world_blender": [
+      62.75,
+      12.875,
+      0
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": -1,
+    "open_rotation_z": -1.5707963
+  },
+  {
+    "name": "DOOR_P2_FISICA_DER_1_HOJA_1",
+    "portal_id": "DOOR_P2_FISICA_DER_1",
+    "floor": 2,
+    "hinge_world_blender": [
+      5.75,
+      9.125,
+      4
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": 1,
+    "open_rotation_z": -1.5707963
+  },
+  {
+    "name": "DOOR_P2_FISICA_DER_1_HOJA_2",
+    "portal_id": "DOOR_P2_FISICA_DER_1",
+    "floor": 2,
+    "hinge_world_blender": [
+      7.25,
+      9.125,
+      4
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": -1,
+    "open_rotation_z": 1.5707963
+  },
+  {
+    "name": "DOOR_P2_FISICA_DER_2_HOJA_1",
+    "portal_id": "DOOR_P2_FISICA_DER_2",
+    "floor": 2,
+    "hinge_world_blender": [
+      13.25,
+      9.125,
+      4
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": 1,
+    "open_rotation_z": -1.5707963
+  },
+  {
+    "name": "DOOR_P2_FISICA_DER_2_HOJA_2",
+    "portal_id": "DOOR_P2_FISICA_DER_2",
+    "floor": 2,
+    "hinge_world_blender": [
+      14.75,
+      9.125,
+      4
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": -1,
+    "open_rotation_z": 1.5707963
+  },
+  {
+    "name": "DOOR_P2_FISICA_DER_3_HOJA_1",
+    "portal_id": "DOOR_P2_FISICA_DER_3",
+    "floor": 2,
+    "hinge_world_blender": [
+      27.25,
+      9.125,
+      4
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": 1,
+    "open_rotation_z": -1.5707963
+  },
+  {
+    "name": "DOOR_P2_FISICA_DER_3_HOJA_2",
+    "portal_id": "DOOR_P2_FISICA_DER_3",
+    "floor": 2,
+    "hinge_world_blender": [
+      28.75,
+      9.125,
+      4
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": -1,
+    "open_rotation_z": 1.5707963
+  },
+  {
+    "name": "DOOR_P2_FISICA_DER_4_HOJA_1",
+    "portal_id": "DOOR_P2_FISICA_DER_4",
+    "floor": 2,
+    "hinge_world_blender": [
+      49.35,
+      9.125,
+      4
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": 1,
+    "open_rotation_z": -1.5707963
+  },
+  {
+    "name": "DOOR_P2_FISICA_DER_4_HOJA_2",
+    "portal_id": "DOOR_P2_FISICA_DER_4",
+    "floor": 2,
+    "hinge_world_blender": [
+      50.85,
+      9.125,
+      4
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": -1,
+    "open_rotation_z": 1.5707963
+  },
+  {
+    "name": "DOOR_P2_FISICA_DER_5_HOJA_1",
+    "portal_id": "DOOR_P2_FISICA_DER_5",
+    "floor": 2,
+    "hinge_world_blender": [
+      61.25,
+      9.125,
+      4
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": 1,
+    "open_rotation_z": -1.5707963
+  },
+  {
+    "name": "DOOR_P2_FISICA_DER_5_HOJA_2",
+    "portal_id": "DOOR_P2_FISICA_DER_5",
+    "floor": 2,
+    "hinge_world_blender": [
+      62.75,
+      9.125,
+      4
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": -1,
+    "open_rotation_z": 1.5707963
+  },
+  {
+    "name": "DOOR_P2_FISICA_DER_6_HOJA_1",
+    "portal_id": "DOOR_P2_FISICA_DER_6",
+    "floor": 2,
+    "hinge_world_blender": [
+      75.25,
+      9.125,
+      4
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": 1,
+    "open_rotation_z": -1.5707963
+  },
+  {
+    "name": "DOOR_P2_FISICA_DER_6_HOJA_2",
+    "portal_id": "DOOR_P2_FISICA_DER_6",
+    "floor": 2,
+    "hinge_world_blender": [
+      76.75,
+      9.125,
+      4
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": -1,
+    "open_rotation_z": 1.5707963
+  },
+  {
+    "name": "DOOR_P2_FISICA_IZQ_1_HOJA_1",
+    "portal_id": "DOOR_P2_FISICA_IZQ_1",
+    "floor": 2,
+    "hinge_world_blender": [
+      13.25,
+      12.875,
+      4
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": 1,
+    "open_rotation_z": 1.5707963
+  },
+  {
+    "name": "DOOR_P2_FISICA_IZQ_1_HOJA_2",
+    "portal_id": "DOOR_P2_FISICA_IZQ_1",
+    "floor": 2,
+    "hinge_world_blender": [
+      14.75,
+      12.875,
+      4
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": -1,
+    "open_rotation_z": -1.5707963
+  },
+  {
+    "name": "DOOR_P2_FISICA_IZQ_2_HOJA_1",
+    "portal_id": "DOOR_P2_FISICA_IZQ_2",
+    "floor": 2,
+    "hinge_world_blender": [
+      27.25,
+      12.875,
+      4
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": 1,
+    "open_rotation_z": 1.5707963
+  },
+  {
+    "name": "DOOR_P2_FISICA_IZQ_2_HOJA_2",
+    "portal_id": "DOOR_P2_FISICA_IZQ_2",
+    "floor": 2,
+    "hinge_world_blender": [
+      28.75,
+      12.875,
+      4
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": -1,
+    "open_rotation_z": -1.5707963
+  },
+  {
+    "name": "DOOR_P2_FISICA_IZQ_3_HOJA_1",
+    "portal_id": "DOOR_P2_FISICA_IZQ_3",
+    "floor": 2,
+    "hinge_world_blender": [
+      48.85,
+      12.875,
+      4
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": 1,
+    "open_rotation_z": 1.5707963
+  },
+  {
+    "name": "DOOR_P2_FISICA_IZQ_3_HOJA_2",
+    "portal_id": "DOOR_P2_FISICA_IZQ_3",
+    "floor": 2,
+    "hinge_world_blender": [
+      50.35,
+      12.875,
+      4
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": -1,
+    "open_rotation_z": -1.5707963
+  },
+  {
+    "name": "DOOR_P2_FISICA_IZQ_4_HOJA_1",
+    "portal_id": "DOOR_P2_FISICA_IZQ_4",
+    "floor": 2,
+    "hinge_world_blender": [
+      61.25,
+      12.875,
+      4
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": 1,
+    "open_rotation_z": 1.5707963
+  },
+  {
+    "name": "DOOR_P2_FISICA_IZQ_4_HOJA_2",
+    "portal_id": "DOOR_P2_FISICA_IZQ_4",
+    "floor": 2,
+    "hinge_world_blender": [
+      62.75,
+      12.875,
+      4
+    ],
+    "width": 0.75,
+    "height": 2.55,
+    "initial_yaw": 0.0,
+    "sign": -1,
+    "open_rotation_z": -1.5707963
+  }
 ]

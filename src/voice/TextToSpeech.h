@@ -61,6 +61,7 @@ public:
     std::vector<PhonemeEvent> currentPhonemes() const;
     uint64_t currentId() const;            // 0 si no hay locución
     double currentDurationMs() const;
+    bool writeCurrentWav(const std::string& path) const;
 
     // Síntesis síncrona sin reproducir (pruebas, generación de audio para evaluación)
     bool synthesize(const std::string& text, const VoiceProfile& p, Utterance& out);

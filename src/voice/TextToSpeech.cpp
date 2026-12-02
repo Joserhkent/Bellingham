@@ -231,6 +231,16 @@ uint64_t TextToSpeech::currentId() const
     return m_current ? m_current->id : 0;
 }
 
+bool TextToSpeech::writeCurrentWav(const std::string& path) const
+{
+    std::shared_ptr<const Utterance> current;
+    {
+        std::lock_guard<std::mutex> lock(m_playMutex);
+        current = m_current;
+    }
+    return current && writeWav(path, current->pcm, sampleRate());
+}
+
 double TextToSpeech::currentDurationMs() const
 {
     std::lock_guard<std::mutex> lk(m_playMutex);

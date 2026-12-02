@@ -123,9 +123,10 @@ public:
     // hoja se detiene al tocarlo, como una puerta real, y sigue cuando la persona se aparta
     // 'people' (los integrantes) frenan la hoja al abrir y al cerrar; 'closeOnly' (agentes que la cruzan sin
     // esperar a que termine de abrirse) solo impiden que se cierre sobre ellos.
-    void setBodies(std::vector<glm::vec3> people, std::vector<glm::vec3> closeOnly = {}, float radius = 0.22f)
+    void setBodies(std::vector<glm::vec3> people, std::vector<glm::vec3> closeOnly = {}, float radius = 0.22f,
+                   float closeOnlyRadius = 0.22f)
     {
-        bodies = std::move(people); bodiesCloseOnly = std::move(closeOnly); bodyRadius = radius;
+        bodies = std::move(people); bodiesCloseOnly = std::move(closeOnly); bodyRadius = radius; otherBodyRadius = closeOnlyRadius;
     }
     // Holgura mínima entre la hoja (con este ángulo) y los cuerpos; negativa = la atraviesa
     float leafBodyGap(const DoorLeaf& leaf, float angle, bool includeCloseOnly = true) const;
@@ -147,5 +148,6 @@ private:
     bool collidersDirty{false};   // el estado cambió sin animación (applyOccupancy)
     std::vector<glm::vec3> bodies, bodiesCloseOnly;
     float bodyRadius{0.22f};
+    float otherBodyRadius{0.22f};
     void updateDynamicColliders(PlayerCollision& playerCollision) const;
 };

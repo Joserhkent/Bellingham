@@ -46,6 +46,7 @@ public:
     // Obstáculo colocado por el docente: bloquea la malla (BLOCK_OBSTACLE) y fuerza la replanificación
     void placeObstacle(const glm::vec3& p, float radius);
     void clearPlacedObstacles();
+    void applyPlacedObstacleBlocks();
     bool moveLastObstacle(const glm::vec3& p);   // "modificar al menos un obstáculo" (prueba final)
     const std::vector<DebrisPile>& placedObstacles() const { return m_placed; }
     bool finished() const { return m_finished; }

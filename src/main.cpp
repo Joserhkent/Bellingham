@@ -8,7 +8,6 @@
 #include "app/GameHUD.h"
 #include "app/InputController.h"
 #include "app/SceneRenderer.h"
-#include "app/SocialChat.h"
 #include "app/TeamControl.h"
 #include "app/VoiceBench.h"
 #include "core/AABBRenderer.h"
@@ -39,8 +38,13 @@ int main(int argc, char** argv)
     CaptureTour tour;
     VoiceBench bench;
     for (int i = 1; i + 1 < argc; ++i)
-        if (std::string(argv[i]) == "--capture") { tour.active = true; tour.dir = argv[i + 1]; }
-        else if (std::string(argv[i]) == "--bench-voz") { bench.active = true; bench.path = argv[i + 1]; }
+        if (const std::string option = argv[i]; option == "--capture" || option == "--capture-frames")
+        {
+            tour.active = true;
+            tour.videoFrames = option == "--capture-frames";
+            tour.dir = argv[++i];
+        }
+        else if (std::string(argv[i]) == "--bench-voz") { bench.active = true; bench.path = argv[++i]; }
     glfwSetErrorCallback(glfw_error_callback);
     grafik::enterProjectRoot();
     if (!grafik::initGlfw())
@@ -52,6 +56,7 @@ int main(int argc, char** argv)
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_SAMPLES, 4);
+    if (tour.active) glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
     GLFWwindow* window = glfwCreateWindow(SCR_WIDTH, SCR_HEIGHT, "Gemelo Digital UNT - Pabellon de Informatica", nullptr, nullptr);
     if (!window)
     {
@@ -332,33 +337,6 @@ int main(int argc, char** argv)
             // --- Voz (hilo principal: validación y ejecución contra el motor)
             voice.update(activeAgentKey());
             if (bench.active && bench.step(rawDt * 1000.0, voice)) glfwSetWindowShouldClose(window, GLFW_TRUE);
-            // Vida social de los integrantes: saludos, conversaciones con voz y labios, voz de alarma
-            {
-                static SocialChat social;
-                std::vector<SocialMember> grupo;
-                for (size_t i = 0; i < avatars.size(); ++i)
-                {
-                    const CrowdAgent& a = sim.agents()[g_teamAgent[i]];
-                    const bool manual = g_manualControl && static_cast<int>(i) == activeAvatar();
-                    SocialMember m;
-                    m.avatar = &avatars[i];
-                    m.key = team[i].key;
-                    m.name = team[i].name;
-                    m.position = manual ? avatars[i].transform.Position : a.position;
-                    m.velocity = manual ? glm::vec3(0.0f) : a.velocity;
-                    m.available = a.isActive() && !avatars[i].inSitTransition();
-                    grupo.push_back(m);
-                }
-                const auto subtitulo = [](const std::string& s) { notify(s, 3.5f); };
-                if (g_requestChat)
-                {
-                    g_requestChat = false;
-                    if (sim.alarmActive()) notify("Durante la alarma no se conversa: hay que evacuar", 2.5f);
-                    else if (!social.startWithNearest(activeAvatar(), grupo, &voice.tts(), subtitulo))
-                        notify("No hay otro integrante cerca para conversar (acercate a menos de 4 m)", 2.5f);
-                }
-                social.update(deltaTime, grupo, &voice.tts(), sim.alarmActive(), subtitulo);
-            }
             const std::string speaker = voice.speakingAgent();
             const MorphWeights mw = voice.visemeWeights();
             for (size_t i = 0; i < avatars.size(); ++i)
@@ -450,9 +428,19 @@ int main(int argc, char** argv)
                 for (const auto& av : avatars) people.push_back(av.transform.Position);
                 others.reserve(sim.agents().size());
                 for (const auto& a : sim.agents()) if (a.isActive()) others.push_back(a.position);
-                doorSystem.setBodies(std::move(people), std::move(others));
+                if (navMode == NavMode::FPS && !g_PlayerCollision.noclip)
+                    people.push_back(camera.Position - glm::vec3(0.0f, g_PlayerCollision.currentEyeHeight, 0.0f));
+                const float bodyRadius = g_manualControl ? g_PlayerCollision.avatarBodyRadius : 0.32f;
+                doorSystem.setBodies(std::move(people), std::move(others), bodyRadius, 0.33f);
             }
             doorSystem.update(deltaTime, eye, look, g_PlayerCollision);
+            g_PlayerCollision.propColliders.clear();
+            for (const auto& cube : sim.placedObstacles())
+            {
+                const glm::vec3 base(cube.radius, 0.0f, cube.radius);
+                g_PlayerCollision.propColliders.push_back({cube.position - base,
+                    cube.position + base + glm::vec3(0, 2*cube.radius, 0), true});
+            }
 
             const bool labFanKeyDown = glfwGetKey(window, GLFW_KEY_F5) == GLFW_PRESS;
             const int labUser = activeAvatar();
@@ -570,7 +558,7 @@ int main(int argc, char** argv)
                     const CrowdAgent& a = sim.agents()[g_teamAgent[i]];
                     members.push_back({ avatars[i].name, team[i].key, a.color, agentStateName(a.state), team[i].key == speaker });
                 }
-                const int pick = voicePanel.render(voice, members, activeAvatar(), &showVoice);
+                const int pick = voicePanel.render(voice, members, activeAvatar(), &showVoice, tour.videoFrames && tour.step == 34);
                 if (pick >= 0 && pick != activeAvatar()) switchActiveAvatar(pick);
             }
             if (showInspector)
@@ -584,6 +572,7 @@ int main(int argc, char** argv)
                                  &enableFrustumCulling, &cullStats, &enableBlackoutUi, &enableGamma, &sceneVisibility, &sim);
                 showNav = showNavUi;
             }
+            if (tour.videoFrames) tour.drawGuide();
             inspector.endFrame();
             profMark("interfaz", profT);
             if (profile && ++profFrames == 30)

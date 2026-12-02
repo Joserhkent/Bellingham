@@ -907,7 +907,7 @@ void Inspector::render(std::vector<Entity*>& entities,
                            "modelo de Blender del equipo (tools/blender/Facultad_UNT). La aplicacion solo los lee.");
         if (nav)
             ImGui::BulletText("navigation_graph.json: %zu celdas de %.2f m, %zu aristas", nav->nodeCount(), nav->cellSize(), nav->edgeCount());
-        ImGui::BulletText("Validacion de rutas contra route_tests.json: ver tests/test_navmesh.cpp");
+        ImGui::BulletText("Validacion A* frente a Dijkstra en la malla activa: test_navmesh");
     }
     ImGui::End();
 }

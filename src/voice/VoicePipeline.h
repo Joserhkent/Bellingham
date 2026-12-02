@@ -46,6 +46,7 @@ public:
 
     void init();                                  // carga Whisper/TTS; los fallos dejan el resto funcionando
     void update(const std::string& activeAgent);  // hilo principal, una vez por fotograma
+    void submitDemoAudio(std::vector<float> samples); // WAV de la demostración, mismo STT y motor
     void submitText(const std::string& text);     // entrada escrita (misma ruta desde la interpretación)
     void cancel();                                // corta STT, IA y TTS en curso
     void repeat();
@@ -61,6 +62,7 @@ public:
     double effectiveLipSyncOffsetMs() const;
 
     Stage stage() const { return m_stage; }
+    bool interpretingDemoAudio() const { return m_turn.origin == "audio_demo" && m_stage != Stage::Idle; }
     const char* stageName() const;
     std::string lastTranscript() const { return m_lastTranscript; }
     std::string lastResponse() const { return m_lastResponse; }
@@ -90,6 +92,7 @@ private:
         std::string error;
     };
 
+    void startAudioTurn(AudioCapture::Utterance utterance, const char* origin);
     void startInterpretation(Turn turn, const std::string& activeAgent);
     void finishInterpretation(Interpretation in, const std::string& activeAgent);
     void say(const std::string& text, const std::string& speaker);

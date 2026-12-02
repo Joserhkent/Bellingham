@@ -61,7 +61,7 @@ namespace app
         return a < 0.0f ? a + 360.0f : a;
     }
 
-    void captureScreenshot(const std::string& path, int width, int height)
+    void captureScreenshot(const std::string& path, int width, int height, bool jpeg)
     {
         std::vector<unsigned char> pixels(static_cast<size_t>(width) * height * 3);
         glPixelStorei(GL_PACK_ALIGNMENT, 1);
@@ -69,6 +69,11 @@ namespace app
         std::vector<unsigned char> flipped(pixels.size());
         for (int y = 0; y < height; ++y)
             std::memcpy(&flipped[static_cast<size_t>(y) * width * 3], &pixels[static_cast<size_t>(height - 1 - y) * width * 3], static_cast<size_t>(width) * 3);
+        if (jpeg)
+        {
+            stbi_write_jpg(path.c_str(), width, height, 3, flipped.data(), 82);
+            return;
+        }
         stbi_write_png(path.c_str(), width, height, 3, flipped.data(), width * 3);
         std::cout << "[Captura] " << path << "\n";
     }
@@ -101,6 +106,7 @@ namespace app
 
     void enterFloor(GLFWwindow* window, int floor)
     {
+        if (floor >= 1 && floor <= 3) g_placeFloor = floor;
         selectedEntityIndex = -1;
         for (auto* e : g_Entities) if (e) e->isSelected = false;
         if (floor >= 1 && floor <= 3)
@@ -238,28 +244,51 @@ namespace app
     bool placeAtCursor(const Ray& ray)
     {
         if (!g_pSim || !g_pNav || !g_pBuildingEntity) return false;
-        float t = 0.0f;
+        const bool cube = g_placeMode == PlaceMode::Obstacle || g_placeMode == PlaceMode::MoveObstacle;
         glm::vec3 hit(0.0f);
-        if (!g_pBuildingEntity->intersectRay(ray, t, hit, true))
+        int n = -1;
+        if (cube)
         {
-            g_placeMsg = "El clic no toco el edificio.";
-            return false;
+            const float y = NavMesh::floorElevation(g_placeFloor);
+            if (std::abs(ray.direction.y) > 1e-5f)
+            {
+                const float t = (y - ray.origin.y) / ray.direction.y;
+                if (t > 0.0f) n = g_pNav->cellAt(ray.getPoint(t));
+            }
         }
-        const int n = g_pNav->nearestNode(hit, 2.5f, true);
+        else
+        {
+            float t = 0.0f;
+            if (g_pBuildingEntity->intersectRay(ray, t, hit, true))
+                n = g_pNav->nearestNode(hit, 2.5f, true);
+        }
         if (n < 0)
         {
-            g_placeMsg = "Ese punto no es un piso transitable (use [T] Corte para ver el interior).";
+            g_placeMsg = "El punto no es transitable. Revisa el piso seleccionado y apunta hacia el suelo.";
             return false;
         }
         const glm::vec3 p = g_pNav->nodePosition(n);
         const std::string where = g_pNav->describeLocation(p);
+        if (cube)
+        {
+            for (const auto& agent : g_pSim->agents())
+            {
+                if (!agent.isActive() || NavMesh::floorFromHeight(agent.position.y) != g_placeFloor) continue;
+                const auto offset = glm::abs(agent.position - p);
+                if (offset.x < 0.9f + agent.radius && offset.z < 0.9f + agent.radius)
+                {
+                    g_placeMsg = "Hay un evacuante en esa posición. Coloca el cubo delante de él.";
+                    return false;
+                }
+            }
+        }
         switch (g_placeMode)
         {
         case PlaceMode::Fire: g_pSim->igniteAt(p, where); g_placeMsg = "Incendio iniciado en " + where + "."; break;
         case PlaceMode::Earthquake: g_pSim->earthquakeAt(p, where); g_placeMsg = "Sismo: escombros en " + where + "."; break;
-        case PlaceMode::Obstacle: g_pSim->placeObstacle(p, 0.9f); g_placeMsg = "Obstaculo colocado en " + where + "."; break;
+        case PlaceMode::Obstacle: g_pSim->placeObstacle(p, 0.9f); g_placeMsg = "Cubo colocado en " + where + "."; break;
         case PlaceMode::MoveObstacle:
-            g_placeMsg = g_pSim->moveLastObstacle(p) ? "Obstaculo movido a " + where + "." : "No hay obstaculos colocados.";
+            g_placeMsg = g_pSim->moveLastObstacle(p) ? "Cubo movido a " + where + "." : "No hay obstaculos colocados.";
             break;
         default: return false;
         }

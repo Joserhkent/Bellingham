@@ -28,6 +28,55 @@ struct ColliderAABB
     }
 };
 
+// Hoja física en el plano horizontal, con el mismo eje que se usa al dibujarla.
+struct DoorLeafCollider
+{
+    glm::vec3 hinge;
+    glm::vec3 direction;
+    float width;
+    float height;
+
+    bool blocksStep(const glm::vec3& from, const glm::vec3& to, float radius) const
+    {
+        if (std::max(from.y, to.y) + 0.8f < hinge.y || std::min(from.y, to.y) >= hinge.y + height)
+            return false;
+        const glm::vec3 normal(-direction.z, 0.0f, direction.x);
+        const auto local = [&](const glm::vec3& p) {
+            const auto d = p - hinge;
+            return glm::vec2(glm::dot(d, direction), glm::dot(d, normal));
+        };
+        const glm::vec2 a = local(from), b = local(to);
+        const glm::vec2 lo(-radius, -radius - 0.04f);
+        const glm::vec2 hi(width + radius, radius + 0.04f);
+        const auto penetration = [&](const glm::vec2& p) {
+            return std::min({ p.x - lo.x, hi.x - p.x, p.y - lo.y, hi.y - p.y });
+        };
+        if (penetration(a) >= 0.0f)
+        {
+            // Si una animación empezó rozando al jugador, permitir que se aparte por el mismo lado.
+            if (a == b) return true;
+            const bool crosses = a.y * b.y < 0.0f;
+            return crosses || penetration(b) > penetration(a) + 1e-5f;
+        }
+        float enter = 0.0f, leave = 1.0f;
+        for (int axis = 0; axis < 2; ++axis)
+        {
+            const float step = b[axis] - a[axis];
+            if (std::abs(step) < 1e-6f)
+            {
+                if (a[axis] < lo[axis] || a[axis] > hi[axis]) return false;
+                continue;
+            }
+            const float t1 = (lo[axis] - a[axis]) / step;
+            const float t2 = (hi[axis] - a[axis]) / step;
+            enter = std::max(enter, std::min(t1, t2));
+            leave = std::min(leave, std::max(t1, t2));
+            if (enter > leave) return false;
+        }
+        return true;
+    }
+};
+
 /**
  * @brief Controlador físico de colisiones y locomoción del jugador en Primera Persona (FPS).
  *
@@ -42,6 +91,8 @@ class PlayerCollision
 public:
     std::vector<ColliderAABB> wallColliders;
     std::vector<ColliderAABB> dynamicColliders;
+    std::vector<DoorLeafCollider> doorLeaves;
+    std::vector<ColliderAABB> propColliders;
 
 private:
     const glm::vec3* m_moveFrom{nullptr};   // origen del paso en curso (solo durante resolveFootMovement)
@@ -62,6 +113,7 @@ public:
     void clearDynamicColliders()
     {
         dynamicColliders.clear();
+        doorLeaves.clear();
     }
 
     void addDynamicCollider(const glm::vec3& minPt, const glm::vec3& maxPt)
@@ -131,6 +183,11 @@ public:
             if (blocks(col)) return true;
         for (const auto& col : dynamicColliders)
             if (blocks(col)) return true;
+        for (const auto& col : propColliders)
+            if (blocks(col)) return true;
+        const glm::vec3 doorTarget = footPos - glm::vec3(0.0f, stepLift, 0.0f);
+        for (const auto& leaf : doorLeaves)
+            if (leaf.blocksStep(m_moveFrom ? *m_moveFrom : doorTarget, doorTarget, playerRadius)) return true;
         return false;
     }
 

@@ -96,17 +96,23 @@ namespace app
             };
             modeButton("Incendio aqui", PlaceMode::Fire);
             modeButton("Sismo aqui", PlaceMode::Earthquake);
-            modeButton("Obstaculo", PlaceMode::Obstacle);
+            modeButton("Colocar cubo", PlaceMode::Obstacle);
             ImGui::BeginDisabled(sim.placedObstacles().empty());
-            modeButton("Mover obstaculo", PlaceMode::MoveObstacle);
+            modeButton("Mover cubo", PlaceMode::MoveObstacle);
             ImGui::SameLine();
-            if (ImGui::Button("Quitar obstaculos"))
+            if (ImGui::Button("Quitar cubos"))
             {
                 sim.clearPlacedObstacles();
                 if (g_onObstaclesChanged) g_onObstaclesChanged();
                 g_placeMsg = "Obstaculos retirados.";
             }
             ImGui::EndDisabled();
+            ImGui::SetNextItemWidth(140.0f);
+            const char* floors[] = { "Piso 1", "Piso 2", "Piso 3" };
+            int floorIndex = g_placeFloor - 1;
+            if (ImGui::Combo("Piso del cubo", &floorIndex, floors, 3)) g_placeFloor = floorIndex + 1;
+            const auto stats = sim.stats();
+            ImGui::Text("Evacuados %d/%d | Rutas recalculadas %d", stats.evacuated, stats.total, stats.replans);
             if (g_placeMode != PlaceMode::None)
                 ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.2f, 1.0f), "Haga clic sobre el piso del edificio (clic de nuevo en el boton para cancelar)");
             else if (!g_placeMsg.empty())

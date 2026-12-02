@@ -1,6 +1,6 @@
 // Experimentos reproducibles (secciones 8 y 9 del enunciado), sin ventana. Cada experimento responde una pregunta y
 // usa las MISMAS semillas en todas sus variantes, para comparar por pares.
-// Uso: run_experiments [semillas=30] [agentes=60]
+// Uso: run_experiments [semillas=30] [agentes=60] [directorio=results/experimentos]
 // Salida en results/experimentos/:
 //   resumen.csv            E1: tres escenarios (además, CSV por agente, serie y eventos de cada corrida)
 //   variantes.csv          E2 población, E3 costo de congestión, E4 escalera bloqueada, E5 humo, E6 paso de integración
@@ -23,7 +23,6 @@
 
 namespace
 {
-    const std::string kDir = "results/experimentos/";
     const char* kColumns = "agentes,evacuados,incapacitados,sin_ruta,sin_terminar,t_total_s,t_medio_s,t_p90_s,densidad_max,contactos_muro,replanificaciones,cpu_ms";
 
     struct Result { std::string row; std::vector<float> times; int unfinished{0}; };
@@ -64,9 +63,10 @@ int main(int argc, char** argv)
     grafik::enterProjectRoot();
     const int seeds = argc > 1 ? std::max(1, std::atoi(argv[1])) : 30;
     const int agents = argc > 2 ? std::max(0, std::atoi(argv[2])) : 60;
+    const std::filesystem::path output = argc > 3 ? argv[3] : "results/experimentos";
+    const std::string kDir = output.generic_string() + "/";
     NavMesh nav;
     if (!nav.load("assets/data/navigation_graph.json", "assets/data/rooms.json")) return 1;
-    std::filesystem::remove_all(kDir);
     std::filesystem::create_directories(kDir);
     auto params = [&](ScenarioType t, int s) {
         ScenarioParams p = ScenarioParams::defaults(t);

@@ -1,5 +1,7 @@
 # Gemelo Digital - Motor Gráfico 3D (OpenGL 3.3 Core)
 
+Para ejecutar, ensayar la sustentación y localizar los archivos de esta versión, consulta la [guía de entrega](docs/ENTREGA.md). Los resultados de las corridas actuales están en el [informe experimental](docs/INFORME_EXPERIMENTAL_ENTREGA.md).
+
 Proyecto universitario para la asignatura de **Computación Gráfica** (Universidad Nacional de Trujillo, 2026).
 - **Docente:** Ing. José Luis Peralta Luján
 - **Equipo de Desarrollo:**

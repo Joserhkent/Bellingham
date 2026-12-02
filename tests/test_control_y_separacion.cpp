@@ -182,6 +182,48 @@ int main()
             }
         }
 
+        // Puertas nuevas del primer piso y entrada existente: la hoja girada y el vano usan colisiones distintas.
+        for (const char* id : { "DOOR_P1_FISICA_DER_2", "DOOR_P1_FISICA_IZQ_1", "DOOR_P1_PRINCIPAL" })
+        {
+            const int index = ds.findPortal(id);
+            CHECK(index >= 0, std::string("presente: ") + id);
+            if (index < 0) continue;
+            DoorPortal& portal = ds.portals[index];
+            const glm::vec3 center = portal.doorwayCenter;
+            const glm::vec3 across = glm::normalize(glm::cross(portal.doorwayAxis, glm::vec3(0, 1, 0)));
+            const auto walk = [&](const glm::vec3& origin, const glm::vec3& step) {
+                glm::vec3 q = origin;
+                for (int i = 0; i < 110; ++i)
+                    q = pc.resolveFootMovement(q, step, nullptr, 1.0f / 60.0f);
+                return q;
+            };
+            portal.state = DoorState::CLOSED;
+            portal.animProgress = 0.0f;
+            ds.update(0.0f, center, across, pc);
+            CHECK(glm::dot(walk(center - across * 1.1f, across * 0.02f) - center, across) < 0.0f,
+                  std::string(id) + ": el vano cerrado impide pasar");
+
+            portal.state = DoorState::OPENING;
+            portal.animProgress = 0.5f;
+            ds.update(0.0f, center, across, pc);
+            const DoorLeaf& leaf = ds.leaves[portal.leafIndices.front()];
+            const float yaw = leaf.initialYaw + leaf.currentAngle;
+            const glm::vec3 dir(std::cos(yaw) * leaf.sign, 0.0f, -std::sin(yaw) * leaf.sign);
+            const glm::vec3 normal(-dir.z, 0, dir.x);
+            const auto middle = leaf.hinge + dir * (0.55f * leaf.width);
+            bool matchesVisibleLeaf = false;
+            for (const auto& collider : pc.doorLeaves)
+                if (glm::distance(collider.hinge, leaf.hinge) < 0.001f && glm::distance(collider.direction, dir) < 0.001f)
+                    matchesVisibleLeaf = collider.blocksStep(middle - normal, middle + normal, pc.playerRadius) &&
+                                         collider.blocksStep(middle + normal, middle - normal, pc.playerRadius);
+            CHECK(matchesVisibleLeaf, std::string(id) + ": la hoja girada bloquea ambos sentidos");
+
+            portal.state = DoorState::OPENING;
+            ds.update(0.25f, center, across, pc);
+            CHECK(glm::dot(walk(center - across * 1.1f, across * 0.02f) - center, across) > 0.35f,
+                  std::string(id) + ": el vano abierto permite cruzar por el centro");
+        }
+
         std::cout << "2b) Sentarse sin atravesar muebles (carpeta real y escritorio docente)\n";
         {
             nlohmann::json seats;
@@ -244,6 +286,55 @@ int main()
                 CHECK(clear && standFromSeat < 1.1f, c.desc + ": llega sin atravesar muebles (" + std::to_string(plan.via.size()) +
                       " desvio, de pie a " + std::to_string(standFromSeat) + " m del asiento)");
             }
+        }
+
+        {
+            CrowdSimulator evac;
+            evac.init(&nav, team);
+            evac.setDoorSystem(&ds);
+            ScenarioParams sp = ScenarioParams::defaults(ScenarioType::Congestion);
+            sp.agentCount = 35;
+            evac.loadScenario(sp);
+            std::map<std::string, int> occupancy;
+            for (const auto& agent : evac.agents()) ++occupancy[agent.homeRoom];
+            ds.applyOccupancy(occupancy, sp.seed);
+            std::vector<DoorTraffic> traffic;
+            std::vector<glm::vec3> teamBodies, otherBodies;
+            while (!evac.finished())
+            {
+                evac.stepOnce();
+                traffic.clear();
+                teamBodies.clear();
+                otherBodies.clear();
+                for (const auto& agent : evac.agents())
+                {
+                    if (!agent.isActive()) continue;
+                    DoorTraffic route{agent.position, {}};
+                    for (size_t k = agent.waypoint; k < agent.path.waypoints.size() && route.ahead.size() < 6; ++k)
+                        route.ahead.push_back(agent.path.waypoints[k]);
+                    traffic.push_back(std::move(route));
+                    (agent.isTeamMember ? teamBodies : otherBodies).push_back(agent.position);
+                }
+                ds.autoOpenForAgents(traffic, sp.fixedDt, true);
+                ds.setBodies(teamBodies, otherBodies, 0.32f, 0.33f);
+                ds.update(sp.fixedDt, glm::vec3(0, -50, 0), glm::vec3(1, 0, 0), pc);
+            }
+            int mainEvacuated = 0;
+            for (const auto& agent : evac.agents())
+                if (agent.isTeamMember && agent.state == AgentState::Evacuated) ++mainEvacuated;
+            CHECK(mainEvacuated == 5, "avatares principales evacuados con puertas físicas: " + std::to_string(mainEvacuated) + "/5");
+            int lowerEvacuated = 0, lowerTotal = 0;
+            for (const auto& agent : evac.agents())
+            {
+                const NavRoom* origin = nav.findRoom(agent.homeRoom);
+                if (!origin || origin->floor > 2) continue;
+                ++lowerTotal;
+                if (agent.state == AgentState::Evacuated) ++lowerEvacuated;
+            }
+            const auto result = evac.stats();
+            CHECK(result.evacuated >= 34 && lowerTotal >= 18 && lowerEvacuated * 10 >= lowerTotal * 9,
+                  "evacuacion con puertas fisicas activas: " + std::to_string(result.evacuated) + "/40, " +
+                  std::to_string(lowerEvacuated) + "/" + std::to_string(lowerTotal) + " desde pisos 1 y 2");
         }
 
         std::cout << "3) Simulacros: sin agentes encimados (holgura minima = margen)\n";
