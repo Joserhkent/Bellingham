@@ -9,6 +9,8 @@ Ni 1.450000
 d 1.000000
 illum 2
 
+map_Kd main_entrance_wood.png
+
 newmtl MAT_ALUMINIO
 Ns 128.000000
 Ka 0.600000 0.600000 0.600000

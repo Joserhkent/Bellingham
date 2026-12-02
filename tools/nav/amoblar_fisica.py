@@ -14,10 +14,12 @@ MODEL = ROOT / "assets/models/pabellon_informatica_p3.obj"
 MARKER = b"\n# GEOMETRIA_FISICA_P1_P2\n"
 PREFIX = "FISICA_INTERIOR_"
 WALL = 0.25
+UPPER_FACADES = {-1: (9.255, 9.49), 1: (13.755, 13.99)}
 DOOR_WIDTH = 1.50
 DOOR_HEIGHT = 2.55
 CELL = 0.25
-CLEARANCE = 0.35
+CLEARANCE = 0.42
+PAINT_LINE = 1.17
 
 
 def read(name):
@@ -35,16 +37,41 @@ def bounds(box):
     return [x0, y0, -z1], [x1, y1, -z0]
 
 
-def add_obj_box(lines, offset, box):
+def subtract_box(box, cutter):
+    """Split a box around the volume already occupied by another solid."""
+    overlap = tuple(value for axis in (0, 2, 4)
+                    for value in (max(box[axis], cutter[axis]),
+                                  min(box[axis+1], cutter[axis+1])))
+    if any(overlap[i+1] - overlap[i] < 1e-6 for i in (0, 2, 4)):
+        yield box
+        return
+    core = list(box)
+    for i in (0, 2, 4):
+        for end, outer in ((i+1, i), (i, i+1)):
+            if abs(core[outer] - overlap[outer]) > 1e-6:
+                piece = core.copy()
+                piece[end] = overlap[outer]
+                yield tuple(piece)
+        core[i:i+2] = overlap[i:i+2]
+
+
+def add_obj_box(lines, offset, uv_offset, box):
     lo, hi = bounds(box)
     x, y, z = lo
     X, Y, Z = hi
-    for point in ((x,y,z), (X,y,z), (X,y,Z), (x,y,Z),
-                  (x,Y,z), (X,Y,z), (X,Y,Z), (x,Y,Z)):
+    points = ((x,y,z), (X,y,z), (X,y,Z), (x,y,Z),
+              (x,Y,z), (X,Y,z), (X,Y,Z), (x,Y,Z))
+    for point in points:
         lines.append("v " + " ".join(f"{value:.5f}" for value in point))
     for face in ((0,1,2,3), (4,7,6,5), (0,4,5,1), (1,5,6,2), (2,6,7,3), (3,7,4,0)):
-        lines.append("f " + " ".join(str(offset + index + 1) for index in face))
-    return offset + 8
+        axes = sorted(range(3), key=lambda a: max(points[i][a] for i in face) -
+                      min(points[i][a] for i in face), reverse=True)[:2]
+        for i in face:
+            lines.append("vt " + " ".join(f"{points[i][a]:.5f}" for a in axes))
+        lines.append("f " + " ".join(f"{offset + i + 1}/{uv_offset + j + 1}"
+                                     for j,i in enumerate(face)))
+        uv_offset += 4
+    return offset + 8, uv_offset
 
 
 def main():
@@ -53,11 +80,12 @@ def main():
     walls = [c for c in read("wall_colliders") if not c["name"].startswith(PREFIX)]
     graph = read("navigation_graph")
     lower = [r for r in rooms if r["floor"] in (1, 2)]
-    assert len(lower) == 20
+    assert len(lower) == 21
     door_ids = {"DOOR_" + r["id"] for r in lower}
     doors = [d for d in old_doors if d["portal_id"] not in door_ids]
     meshes = defaultdict(list)
     obstacles = defaultdict(list)
+    previous_bounds = {r["id"]: r["bounds_m"][:2] for r in lower}
     building_supplied = tuple(walls)
     dividers = set()
 
@@ -89,9 +117,53 @@ def main():
     class_w = round(classroom["max"][0] - classroom["min"][0], 3)
     class_d = round(classroom["max"][2] - classroom["min"][2], 3)
 
+    structure_p2 = []
+    for collider in building_supplied:
+        if collider["name"].startswith(("P2_COLUMNA", "P2_VIGA")):
+            lo, hi = collider["min"], collider["max"]
+            structure_p2.append((lo[0], hi[0], -hi[2], -lo[2], lo[1], hi[1]))
+    facade_p2 = []
+    partitions_p2 = []
+
+    def cream_p2(box, cutouts):
+        pieces = [box]
+        for cutter in cutouts:
+            pieces = [part for piece in pieces for part in subtract_box(piece, cutter)]
+        meshes[(2, "MAT_LAB_C_CREMA")].extend(pieces)
+
     def shape(room, suffix, material, box, solid=False):
         floor = room["floor"]
-        meshes[(floor, material)].append(box)
+        if floor == 2 and suffix.startswith(("FACHADA_", "TABIQUE_", "DINTEL")):
+            is_partition = suffix.startswith("TABIQUE_")
+            cutouts = structure_p2
+            if is_partition:
+                partitions_p2.append(box)
+            else:
+                cream_p2(box, cutouts)
+            if suffix.startswith("FACHADA_"):
+                facade_p2.append(box)
+            if not suffix.startswith("DINTEL"):
+                x, X, z, Z, y, _ = box
+                if suffix.startswith("TABIQUE_"):
+                    trims = [(x-.015,x,z,Z,y,y+.105), (X,X+.015,z,Z,y,y+.105)]
+                else:
+                    trims = [(x,X,z-.015,z,y,y+.105), (x,X,Z,Z+.015,y,y+.105)]
+                for trim in trims:
+                    if is_partition:
+                        partitions_p2.append(trim)
+                    else:
+                        cream_p2(trim, cutouts)
+                    if suffix.startswith("FACHADA_"):
+                        facade_p2.append(trim)
+        elif suffix.startswith(("FACHADA_", "TABIQUE_", "DINTEL")):
+            base = 4 * (floor - 1)
+            line = base + PAINT_LINE
+            if box[4] < line:
+                meshes[(floor, "MAT_LAB_C_ZOCALO")].append((*box[:5], min(line, box[5])))
+            if box[5] > line:
+                meshes[(floor, "MAT_LAB_C_CREMA")].append((*box[:4], max(line, box[4]), box[5]))
+        else:
+            meshes[(floor, material)].append(box)
         if solid:
             low, high = bounds(box)
             name = PREFIX + room["id"] + "_" + suffix
@@ -99,8 +171,23 @@ def main():
             if box[4] < 4*(floor-1)+1.60:
                 obstacles[floor].append(box)
 
+    structural_axes = {
+        room_side: sorted({round((lo[0] + hi[0]) / 2, 3)
+                           for column in building_supplied
+                           if column["name"].startswith("P3_COLUMNA")
+                           for lo, hi in [(column["min"], column["max"])]
+                           if abs((lo[2] + hi[2]) / 2 - depth) < .35})
+        for room_side, depth in ((-1, -9.375), (1, -13.875))
+    }
+
+    def snap_boundary(x, side):
+        axes = structural_axes[side]
+        closest = min(axes, key=lambda axis: abs(axis - x), default=x)
+        return closest if abs(closest - x) <= .85 else x
+
     for room in lower:
         x0, x1, z0, z1, y, ceiling = room["bounds_m"]
+        x0, x1 = (snap_boundary(x, room["side"]) for x in (x0, x1))
         entry_x, entry_z, _ = room.get("door_reference", room["door"])
         suffix = room["id"].split("_")[-1]
         on_right = room["side"] < 0
@@ -108,16 +195,27 @@ def main():
             # La fachada comienza más adentro que el límite provisional de la sala.
             x0 = 5.125
             entry_x = 6.50
+        if room["floor"] == 2:
+            face_min, face_max = UPPER_FACADES[room["side"]]
+            entry_z = (face_min + face_max) / 2
+            if room["side"] < 0:
+                z1 = face_min
+            else:
+                z0 = face_max
         room["door_reference"] = [entry_x, entry_z, y]
         # Conserva los ejes de los pilares y ajusta el vano cuando se solapa con el área de paso.
         nearby = [(a,b) for a,b,c,d in columns[room["floor"]] if c < entry_z+.85 and d > entry_z-.85]
+        if not x0 + 1.05 <= entry_x <= x1 - 1.05:
+            entry_x = min(max(entry_x, x0 + 1.05), x1 - 1.05)
         for offset in (0.0, .25, -.25, .50, -.50, .75, -.75, 1.0, -1.0, 1.25, -1.25):
             center = entry_x + offset
             if x0+1.0 <= center <= x1-1.0 and all(
-                b <= center-.53 or a >= center+.53 for a,b in nearby):
+                b <= center-CLEARANCE-.025 or a >= center+CLEARANCE+.025 for a,b in nearby):
                 entry_x = center
                 break
-        lab = not (on_right and suffix in ("1", "6"))
+        else:
+            raise ValueError(f"No hay espacio libre entre pilares para {room['id']}")
+        lab = suffix != "0" and not (on_right and suffix in ("1", "6"))
         room.update(bounds_m=[x0, x1, z0, z1, y, ceiling], door=[entry_x, entry_z, y],
                     type="physics_lab" if lab else "classroom", door_width=DOOR_WIDTH, estimated=True)
         if room["id"] != "P1_LAB_D_ELECTRONICA":
@@ -126,6 +224,8 @@ def main():
             room["name"] = f"{label} P{room['floor']} {side}{suffix}"
 
         low_z, high_z = entry_z - WALL / 2, entry_z + WALL / 2
+        if room["floor"] == 2:
+            low_z, high_z = UPPER_FACADES[room["side"]]
         left, right = entry_x - DOOR_WIDTH / 2, entry_x + DOOR_WIDTH / 2
         shape(room,"FACHADA_IZQ","MAT_MURO_CREMA",(x0,left,low_z,high_z,y,ceiling),True)
         shape(room,"FACHADA_DER","MAT_MURO_CREMA",(right,x1,low_z,high_z,y,ceiling),True)
@@ -135,7 +235,9 @@ def main():
             if key not in dividers:
                 dividers.add(key)
                 shape(room,f"TABIQUE_{x}","MAT_MURO_CREMA",
-                      (x-WALL/2,x+WALL/2,min(z0,low_z),max(z1,high_z),y,ceiling),True)
+                      (x-WALL/2,x+WALL/2,
+                       z0 if room["side"] < 0 else low_z,
+                       high_z if room["side"] < 0 else z1,y,ceiling),True)
         portal = "DOOR_" + room["id"]
         into_room = room["side"]
         for number, x, sign in ((1,left,1),(2,right,-1)):
@@ -196,8 +298,6 @@ def main():
                 obstacles[room["floor"]].append(box)
 
         far = z0 if on_right else z1
-        mid = (x0+x1)/2
-        shape(room,"PIZARRA","MAT_BLANCO",(mid-1.25,mid+1.25,*sorted((far-into_room*0.09,far-into_room*0.15)),y+1.2,y+2.40))
         if lab:
             # Armario de instrumentos en el muro posterior, fuera de los pasillos secundarios.
             cx = x1-1.15
@@ -205,6 +305,9 @@ def main():
             shape(room,"INSTRUMENTOS","MAT_MOBILIARIO_NEGRO",(cx-0.48,cx+0.48,*ends,y,y+1.40),True)
             for h in (0.42,0.84,1.23):
                 shape(room,"ESTANTE","MAT_CARPETA_BLANCA",(cx-0.44,cx+0.44,*ends,y+h,y+h+0.04))
+
+    for box in partitions_p2:
+        cream_p2(box, structure_p2 + facade_p2)
 
     for c in building_supplied:
         low, high = c["min"], c["max"]
@@ -221,12 +324,15 @@ def main():
 
     footprints = {f:[(*r["bounds_m"][:4],r["door"][1],r["side"]) for r in rr]
                   for f,rr in rooms_by_floor.items()}
+    retired_bounds = {f: [(min(r["bounds_m"][0], previous_bounds[r["id"]][0]),
+                            max(r["bounds_m"][1], previous_bounds[r["id"]][1]),
+                            *r["bounds_m"][2:4]) for r in rr] for f,rr in rooms_by_floor.items()}
     # La sala derecha más cercana al acceso se redujo para encajar con la fachada. Retirar
     # también sus celdas provisionales del lado exterior.
     def replace_cell(node):
         x,z,_ = node["p"]
         f = node["floor"]
-        return node["kind"] == "floor" and f in (1,2) and (rebuilt(x,z,f) or (3<=x<5.125 and 0.25<=z<9.25))
+        return node["kind"] == "floor" and f in (1,2) and (rebuilt(x,z,f) or any(a <= x <= b and c <= z <= d for a,b,c,d in retired_bounds[f]) or (3<=x<5.125 and 0.25<=z<9.25))
 
     edges = graph["edges"]
     protected = set(graph["exits"].values())
@@ -306,73 +412,21 @@ def main():
         assert len(floor_ids)>90 and max(abs(nodes[i]["p"][1]-z) for i in floor_ids)>5, r["id"]
         assert any(e[3]=="door" and e[4]=="DOOR_"+r["id"] for e in result), r["id"]
         anchors[r["id"]] = min(floor_ids,key=lambda i: math.hypot(nodes[i]["p"][0]-x,nodes[i]["p"][1]-z-r["side"]*1.0))
-    # Alinear la navegación del tercer piso con las hojas físicas abiertas. Se conserva un
-    # portal si la cuadrícula de 25 cm no permite aplicar su margen sin perder una salida.
-    upper = defaultdict(list)
-    for leaf in doors:
-        if leaf["floor"] == 3:
-            upper[leaf["portal_id"]].append(leaf)
-    critical_upper = {anchors[r["id"]] for r in rooms if r["floor"] == 3}
-    stair_ends = {i for edge in result if edge[3].startswith("stairs") for i in edge[:2]}
-    filtered = set()
-    used = []
-    for portal, leaves in upper.items():
-        mask = set()
-        for leaf in leaves:
-            sx, sz, sy = leaf["hinge_world_blender"]
-            angle = leaf["initial_yaw"] + leaf["open_rotation_z"]
-            dx = math.cos(angle) * leaf["sign"]
-            dz = math.sin(angle) * leaf["sign"]
-            width = leaf["width"]
-            for i, node in enumerate(nodes):
-                if node["floor"] != 3 or node["kind"] != "floor" or i in stair_ends:
-                    continue
-                x, z, y = node["p"]
-                if abs(y-sy) > .2 or abs(x-sx) > width+.42 or abs(z-sz) > width+.42:
-                    continue
-                t = max(0.0, min(width, (x-sx)*dx + (z-sz)*dz))
-                if math.hypot(x-sx-dx*t,z-sz-dz*t) < .36:
-                    mask.add(i)
-        if not mask or mask & critical_upper:
-            continue
-        candidate = filtered | mask
-        reached = set(exits.values())
-        queue = list(reached)
-        while queue:
-            for b in adjacency[queue.pop()]:
-                if b not in reached and b not in candidate:
-                    reached.add(b)
-                    queue.append(b)
-        if critical_upper <= reached:
-            filtered = candidate
-            used.append(portal)
-    if filtered:
-        new_index = {}
-        kept = []
-        for i,node in enumerate(nodes):
-            if i not in filtered:
-                new_index[i] = len(kept)
-                kept.append(node)
-        result = [[new_index[a],new_index[b],*attrs] for a,b,*attrs in result if a in new_index and b in new_index]
-        nodes = kept
-        exits = {k:new_index[i] for k,i in exits.items()}
-        anchors = {k:new_index[i] for k,i in anchors.items()}
-
     graph.update(nodes=nodes,edges=result,exits=exits,rooms=anchors)
 
     obj = MODEL.read_bytes().split(MARKER,1)[0]
     count = obj.count(b"\nv ")
+    uv_count = obj.count(b"\nvt ")
     lines = []
     for (floor,material), boxes in sorted(meshes.items()):
         lines += [f"o {PREFIX}P{floor}_{material}", "usemtl "+material, "s off"]
         for box in boxes:
-            count = add_obj_box(lines,count,box)
+            count, uv_count = add_obj_box(lines,count,uv_count,box)
     MODEL.write_bytes(obj + MARKER + ("\n".join(lines)+"\n").encode("ascii"))
     write("rooms",rooms)
     write("doors",doors)
     write("wall_colliders",walls)
     write("navigation_graph",graph,compact=True)
-    print(f"Holgura de hojas del piso 3: {len(filtered)} celdas de {len(used)} portales.")
     print(f"{len(lower)} ambientes, {sum(r['type']=='physics_lab' for r in lower)} laboratorios, "
           f"{len(door_ids)} puertas, {len(nodes)} celdas, {len(result)} aristas.")
 

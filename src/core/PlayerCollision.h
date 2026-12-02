@@ -106,7 +106,7 @@ private:
 public:
     bool noclip{false};
     float playerRadius{0.22f}; // Radio cilíndrico del jugador optimizado para paso libre por puertas (GTA/Source style)
-    float avatarBodyRadius{0.36f}; // Integrante con cuerpo visible: cubre manos y brazos (medido en test_avatar_pose); 0.6 m < puertas de 0.9 m
+    float avatarBodyRadius{0.42f}; // Semiancho medido con el braceo de los avatares en test_avatar_pose.
     float playerHeight{1.75f}; // Altura anatómica completa
     float eyeHeight{1.65f};    // Nivel visual de ojos para cámara FPS
 

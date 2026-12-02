@@ -11,7 +11,10 @@ namespace
 {
     bool isGlassEntrance(const DoorLeaf& leaf)
     {
-        return leaf.portalId == "DOOR_P3_INGRESO";
+        return leaf.portalId == "DOOR_P3_INGRESO" || leaf.portalId == "DOOR_P2_HALL_22" || leaf.portalId == "DOOR_P2_HALL_0" ||
+               leaf.portalId == "DOOR_P2_HALL_INTERIOR" ||
+               leaf.portalId == "DOOR_P1_HALL_0" || leaf.portalId == "DOOR_P1_HALL_22" ||
+               leaf.portalId == "DOOR_P1_HALL_INTERIOR" || leaf.portalId == "DOOR_P1_HALL_B6" || leaf.portalId == "DOOR_P2_HALL_B6";
     }
 
     struct LeafPose
@@ -584,7 +587,9 @@ const Model& DoorSystem::modelForLeaf(const DoorLeaf& leaf) const
         return *postLabADoorModel;
     if (techniciansDoorModel && (leaf.portalId == "DOOR_P3_TECNICOS_1" || leaf.portalId == "DOOR_P3_TECNICOS_2"))
         return *techniciansDoorModel;
-    if (mainEntranceModel && (leaf.portalId == "DOOR_P1_PRINCIPAL" ||
+    if (mainEntranceModel && (leaf.portalId.rfind("DOOR_P2_FISICA_", 0) == 0 ||
+                              leaf.portalId.rfind("DOOR_P1_FISICA_", 0) == 0 ||
+                              leaf.portalId == "DOOR_P1_PRINCIPAL" ||
                               leaf.portalId == "DOOR_P3_SECRETARIA_SALA_PROFESORES" ||
                               leaf.portalId == "DOOR_P3_SALA_REUNIONES_PROFESORES" ||
                               leaf.portalId == "DOOR_P3_SEGUNDO_AMBIENTE" ||

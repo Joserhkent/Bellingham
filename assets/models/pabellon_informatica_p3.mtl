@@ -634,3 +634,16 @@ newmtl MAT_P2_DESCANSO_AVISO
 Ka 0.3 0.3 0.3
 Kd 1 1 1
 map_Kd p2_descanso_aviso_foto.png
+
+newmtl MAT_FISICA_BLANCO
+Ka 0.42 0.42 0.42
+Kd 0.98 0.98 0.98
+Ks 0.04 0.04 0.04
+map_Kd fisica_pintura_blanca.png
+
+newmtl MAT_P1_PASILLO_CREMA_UNIFORME
+Ka 0.70 0.67 0.61
+Kd 0.84 0.81 0.75
+Ks 0.08 0.08 0.07
+Ns 12
+illum 2

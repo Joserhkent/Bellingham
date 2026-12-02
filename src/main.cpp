@@ -11,12 +11,10 @@
 #include "app/TeamControl.h"
 #include "app/VoiceBench.h"
 #include "core/AABBRenderer.h"
-#include "core/CubeMesh.h"
 #include "core/Frustum.h"
 #include "core/Model.h"
 #include "core/ParticleSystem.h"
 #include "core/Platform.h"
-#include "core/TextureGenerator.h"
 #include "core/Transform.h"
 #include "ui/VoicePanel.h"
 #include "voice/VoiceContext.h"
@@ -95,12 +93,6 @@ int main(int argc, char** argv)
         ShadowMap shadowMap(2048, 2048);
         if (!shadowMap.init()) std::cerr << "[Sombras] No se pudo crear el mapa de sombras\n";
 
-        const unsigned int floorTex = TextureGenerator::createCheckerboard(512, 512, 32, glm::vec3(0.82f, 0.83f, 0.86f), glm::vec3(0.68f, 0.69f, 0.72f));
-        const unsigned int specGridTex = TextureGenerator::createSpecularGrid(512, 512, 32);
-        const unsigned int tileNormalMap = TextureGenerator::createTileNormalMap(512, 512, 32);
-        const unsigned int roughnessMap = TextureGenerator::createRoughnessMap(512, 512, 32);
-
-        CubeMesh cubeMesh;
         Model buildingModel("assets/models/pabellon_informatica_p3.obj");
         AABBRenderer aabbRenderer;
 
@@ -122,23 +114,6 @@ int main(int argc, char** argv)
         int labFanSpeed = 0;
         bool labFanKeyWasDown = false;
 
-        // Cubo de calibración (normal map + rugosidad + especular) en la explanada; hijo del edificio en el grafo de escena
-        Entity calibrationCube(1, "Cubo de calibracion", &cubeMesh, AABB(glm::vec3(-0.5f), glm::vec3(0.5f)));
-        calibrationCube.setInitialTransform(Transform(glm::vec3(43.0f, 0.5f, 15.0f), glm::vec3(15.0f, 25.0f, 0.0f), glm::vec3(0.8f)));
-        calibrationCube.material.ambient = glm::vec3(0.30f);
-        calibrationCube.material.diffuse = glm::vec3(0.80f);
-        calibrationCube.material.specular = glm::vec3(1.0f);
-        calibrationCube.material.shininess = 128.0f;
-        calibrationCube.material.diffuseMap = floorTex;
-        calibrationCube.material.hasDiffuseMap = true;
-        calibrationCube.material.specularMap = specGridTex;
-        calibrationCube.material.hasSpecularMap = true;
-        calibrationCube.material.normalMap = tileNormalMap;
-        calibrationCube.material.hasNormalMap = true;
-        calibrationCube.material.roughnessMap = roughnessMap;
-        calibrationCube.material.hasRoughnessMap = true;
-        entities.push_back(&calibrationCube);
-        buildingEntity.addChild(&calibrationCube);
         g_Entities = entities;
         g_pBuildingEntity = &buildingEntity;
 
@@ -212,8 +187,8 @@ int main(int argc, char** argv)
             simUi.teamAgent = g_teamAgent;
         };
         mapTeam();
-        // Punto de partida para revisar el pasadizo del segundo piso.
-        const glm::vec3 corridorStart(16.2f, 4.0f, -10.8f);
+        // Punto de partida para revisar el pasadizo del primer piso.
+        const glm::vec3 corridorStart(78.4f, 0.0f, -11.6f);
         const int corridorAgent = sim.findAgentByKey("joserh");
         if (corridorAgent >= 0)
         {
@@ -590,10 +565,6 @@ int main(int argc, char** argv)
         voice.cancel();
         g_pVoice = nullptr;
         g_onObstaclesChanged = nullptr;   // captura el ejecutor local
-        glDeleteTextures(1, &floorTex);
-        glDeleteTextures(1, &specGridTex);
-        glDeleteTextures(1, &tileNormalMap);
-        glDeleteTextures(1, &roughnessMap);
         shadowMap.cleanUp();
         nav.releaseGL();
         sim.releaseGL();
